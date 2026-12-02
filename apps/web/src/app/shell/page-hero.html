@@ -1,0 +1,29 @@
+<header class="bg-surface-1 px-4 pb-3 pt-4 md:px-8 md:pb-5 md:pt-6">
+  <nav aria-label="Breadcrumb">
+    <ol
+      class="m-0 flex list-none flex-wrap items-center gap-2 p-0 text-[10px] uppercase tracking-widest text-muted">
+      @for (crumb of trail(); track $index; let last = $last) {
+        <li class="flex items-center gap-2">
+          @if (crumb.href) {
+            <a
+              [routerLink]="crumb.href"
+              class="text-fg underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2">
+              {{ crumb.label }}
+            </a>
+          } @else if (last) {
+            <span aria-current="page">{{ crumb.label }}</span>
+          } @else {
+            <span>{{ crumb.label }}</span>
+          }
+          @if (!last) {
+            <i aria-hidden="true" class="not-italic">/</i>
+          }
+        </li>
+      }
+    </ol>
+  </nav>
+  <h1 class="mb-1 mt-2 text-2xl font-semibold tracking-tight md:text-[32px]">
+    {{ title() }}
+  </h1>
+  <ng-content select="[heroActions]" />
+</header>

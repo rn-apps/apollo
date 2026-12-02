@@ -5,7 +5,8 @@ import {
   inject,
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { NAV_ITEMS } from './navigation';
+import { currentUrl } from './current-url';
+import { NAV_ITEMS, isActiveRoute } from './navigation';
 import { Rail } from './rail';
 import { Viewport } from './viewport';
 
@@ -20,9 +21,14 @@ const TAB_HREFS = ['/', '/library', '/playlists', '/jobs', '/settings'];
 })
 export class Shell {
   protected readonly layout = inject(Viewport).layout;
+  private readonly url = currentUrl();
   protected readonly tabs = computed(() =>
     TAB_HREFS.map((href) =>
       NAV_ITEMS.find((item) => item.href === href),
     ).filter((item) => item !== undefined),
   );
+
+  protected active(href: string): boolean {
+    return isActiveRoute(href, this.url().split(/[?#]/)[0]);
+  }
 }

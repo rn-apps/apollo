@@ -23,6 +23,7 @@
       @for (item of tabs(); track item.href) {
         <a
           [routerLink]="item.href"
+          [attr.aria-current]="active(item.href) ? 'page' : null"
           class="flex flex-col items-center gap-0.5 px-2 text-xs text-muted no-underline">
           <svg
             viewBox="0 0 24 24"

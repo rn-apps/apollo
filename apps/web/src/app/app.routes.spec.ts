@@ -21,3 +21,38 @@ it('S2.5.1: every route in the model', () => {
     ).toBe(true);
   }
 });
+
+it('S2.5.4: every route loads its page', async () => {
+  for (const route of appRoutes) {
+    if (route.loadComponent) {
+      expect(typeof (await route.loadComponent())).toBe('function');
+    }
+  }
+  const all = appRoutes.map((route) => route.path);
+  for (const path of [
+    'library',
+    'library/artists',
+    'library/artists/:name',
+    'library/genres',
+    'library/genres/:name',
+    'library/composers',
+    'library/composers/:name',
+    'albums',
+    'albums/:id',
+    'searches',
+    'playlists',
+    'playlists/:id',
+    'errors',
+    'inbox',
+    'jobs',
+    'jobs/:id',
+    'history',
+    'apple',
+    'maintenance',
+    'settings',
+    'settings/annotations',
+  ]) {
+    expect(all).toContain(path);
+  }
+  expect(all[all.length - 1]).toBe('**');
+});

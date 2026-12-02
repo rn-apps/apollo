@@ -1,5 +1,5 @@
 import { TestBed } from '@angular/core/testing';
-import { provideRouter } from '@angular/router';
+import { provideRouter, Router } from '@angular/router';
 import { Shell } from './shell';
 
 const render = (width: number) => {
@@ -65,5 +65,17 @@ describe('shell', () => {
       'Jobs',
       'Settings',
     ]);
+  });
+
+  it('S2.5.4: tab bar active', async () => {
+    TestBed.configureTestingModule({
+      providers: [provideRouter([{ path: '**', children: [] }])],
+    });
+    await TestBed.inject(Router).navigateByUrl('/jobs/x');
+    const el = render(700);
+    const current = [
+      ...el.querySelectorAll('[data-testid="tab-bar"] a[aria-current="page"]'),
+    ];
+    expect(current.map((a) => a.textContent?.trim())).toEqual(['Jobs']);
   });
 });
