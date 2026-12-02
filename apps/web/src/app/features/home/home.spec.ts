@@ -4,14 +4,14 @@ import {
   provideHttpClientTesting,
 } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { App } from './app';
+import { Home } from './home';
 
-describe('App', () => {
+describe('Home', () => {
   let http: HttpTestingController;
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
-      imports: [App],
+      imports: [Home],
       providers: [provideHttpClient(), provideHttpClientTesting()],
     }).compileComponents();
     http = TestBed.inject(HttpTestingController);
@@ -19,13 +19,13 @@ describe('App', () => {
 
   afterEach(() => http.verify());
 
-  const root = (fixture: ComponentFixture<App>) =>
+  const root = (fixture: ComponentFixture<Home>) =>
     fixture.nativeElement as HTMLElement;
-  const status = (fixture: ComponentFixture<App>) =>
+  const status = (fixture: ComponentFixture<Home>) =>
     root(fixture)
       .querySelector('[data-testid="api-status"]')
       ?.textContent?.trim();
-  const retryButton = (fixture: ComponentFixture<App>) =>
+  const retryButton = (fixture: ComponentFixture<Home>) =>
     root(fixture).querySelector('[data-testid="retry"]');
   const expectLivez = () => {
     const req = http.expectOne('/livez');
@@ -34,7 +34,7 @@ describe('App', () => {
   };
 
   it('S2.7.1: shows the Apollo brand', async () => {
-    const fixture = TestBed.createComponent(App);
+    const fixture = TestBed.createComponent(Home);
     fixture.detectChanges();
     expectLivez().flush({ status: 'pass' });
     await fixture.whenStable();
@@ -47,7 +47,7 @@ describe('App', () => {
   });
 
   it('S2.7.1: reflects API reachability — Connecting before the response', async () => {
-    const fixture = TestBed.createComponent(App);
+    const fixture = TestBed.createComponent(Home);
     fixture.detectChanges();
     const req = expectLivez();
     expect(status(fixture)).toBe('Connecting…');
@@ -57,7 +57,7 @@ describe('App', () => {
   });
 
   it('S2.7.1: reflects API reachability — connected on 200 pass', async () => {
-    const fixture = TestBed.createComponent(App);
+    const fixture = TestBed.createComponent(Home);
     fixture.detectChanges();
     expectLivez().flush({ status: 'pass' });
     await fixture.whenStable();
@@ -66,7 +66,7 @@ describe('App', () => {
   });
 
   it('S2.7.1: reflects API reachability — unavailable on a request failure', async () => {
-    const fixture = TestBed.createComponent(App);
+    const fixture = TestBed.createComponent(Home);
     fixture.detectChanges();
     expectLivez().error(new ProgressEvent('error'));
     await fixture.whenStable();
@@ -78,7 +78,7 @@ describe('App', () => {
   });
 
   it('S2.7.1: reflects API reachability — unavailable on a 503', async () => {
-    const fixture = TestBed.createComponent(App);
+    const fixture = TestBed.createComponent(Home);
     fixture.detectChanges();
     expectLivez().flush(
       { status: 'fail' },
@@ -89,7 +89,7 @@ describe('App', () => {
   });
 
   it('S2.7.1: reflects API reachability — unavailable on an unexpected payload', async () => {
-    const fixture = TestBed.createComponent(App);
+    const fixture = TestBed.createComponent(Home);
     fixture.detectChanges();
     expectLivez().flush({ status: 'ok' });
     await fixture.whenStable();
@@ -97,7 +97,7 @@ describe('App', () => {
   });
 
   it('S2.7.1: reflects API reachability — Retry recovers', async () => {
-    const fixture = TestBed.createComponent(App);
+    const fixture = TestBed.createComponent(Home);
     fixture.detectChanges();
     expectLivez().error(new ProgressEvent('error'));
     await fixture.whenStable();

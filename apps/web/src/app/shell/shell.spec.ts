@@ -1,0 +1,69 @@
+import { TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
+import { Shell } from './shell';
+
+const render = (width: number) => {
+  Object.defineProperty(window, 'innerWidth', {
+    configurable: true,
+    value: width,
+  });
+  window.dispatchEvent(new Event('resize'));
+  const fixture = TestBed.createComponent(Shell);
+  fixture.detectChanges();
+  return fixture.nativeElement as HTMLElement;
+};
+
+describe('shell', () => {
+  beforeEach(() =>
+    TestBed.configureTestingModule({ providers: [provideRouter([])] }),
+  );
+
+  it('S2.5.2: breakpoints', () => {
+    let el = render(1280);
+    expect(el.querySelector('[data-layout]')?.getAttribute('data-layout')).toBe(
+      'full',
+    );
+    const rail = el.querySelector('app-rail');
+    expect(rail).not.toBeNull();
+    expect(rail?.querySelector('.sr-only')).toBeNull();
+    const songs = [...el.querySelectorAll('app-rail a span')].find(
+      (s) => s.textContent?.trim() === 'Songs',
+    );
+    expect(songs).toBeDefined();
+    expect(songs?.classList.contains('sr-only')).toBe(false);
+    expect(el.querySelector('[data-testid="tab-bar"]')).toBeNull();
+    TestBed.resetTestingModule();
+
+    TestBed.configureTestingModule({ providers: [provideRouter([])] });
+    el = render(1000);
+    expect(el.querySelector('[data-layout]')?.getAttribute('data-layout')).toBe(
+      'icons',
+    );
+    const anchors = [...el.querySelectorAll('app-rail nav a')];
+    expect(anchors.length).toBeGreaterThan(0);
+    expect(anchors.every((a) => !!a.getAttribute('title'))).toBe(true);
+    expect(el.querySelectorAll('app-rail nav a span.sr-only').length).toBe(
+      anchors.length,
+    );
+    TestBed.resetTestingModule();
+
+    TestBed.configureTestingModule({ providers: [provideRouter([])] });
+    el = render(700);
+    expect(el.querySelector('app-rail')).toBeNull();
+    const links = [...el.querySelectorAll('[data-testid="tab-bar"] a')];
+    expect(links.map((a) => a.getAttribute('href'))).toEqual([
+      '/',
+      '/library',
+      '/playlists',
+      '/jobs',
+      '/settings',
+    ]);
+    expect(links.map((a) => a.textContent?.trim())).toEqual([
+      'Home',
+      'Songs',
+      'Playlists',
+      'Jobs',
+      'Settings',
+    ]);
+  });
+});

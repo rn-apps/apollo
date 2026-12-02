@@ -1,0 +1,43 @@
+<div
+  class="flex min-h-dvh bg-surface-0 text-fg"
+  [class.flex-col]="layout() === 'tabs'"
+  [attr.data-layout]="layout()">
+  <a
+    href="#main-content"
+    class="sr-only focus:not-sr-only focus:absolute focus:left-2 focus:top-2 focus:z-10 focus:bg-surface-1 focus:p-2">
+    Skip to content
+  </a>
+  @if (layout() !== 'tabs') {
+    <aside class="sticky top-0 h-dvh flex-none">
+      <app-rail [compact]="layout() === 'icons'" />
+    </aside>
+  }
+  <main id="main-content" class="min-w-0 flex-1">
+    <ng-content />
+  </main>
+  @if (layout() === 'tabs') {
+    <nav
+      aria-label="Primary"
+      data-testid="tab-bar"
+      class="sticky bottom-0 flex justify-around border-t border-border bg-surface-1 py-1.5">
+      @for (item of tabs(); track item.href) {
+        <a
+          [routerLink]="item.href"
+          class="flex flex-col items-center gap-0.5 px-2 text-xs text-muted no-underline">
+          <svg
+            viewBox="0 0 24 24"
+            aria-hidden="true"
+            class="size-5 fill-none stroke-current"
+            stroke-width="1.6"
+            stroke-linecap="round"
+            stroke-linejoin="round">
+            @for (d of item.icon; track d) {
+              <path [attr.d]="d" />
+            }
+          </svg>
+          {{ item.label }}
+        </a>
+      }
+    </nav>
+  }
+</div>
