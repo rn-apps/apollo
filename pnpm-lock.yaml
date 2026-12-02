@@ -194,6 +194,9 @@ importers:
       '@rn-forge/ng-tailwind':
         specifier: https://github.com/rn-forge/ngkit/releases/download/v0.4.0/rn-forge-ng-tailwind-0.4.0.tgz
         version: https://github.com/rn-forge/ngkit/releases/download/v0.4.0/rn-forge-ng-tailwind-0.4.0.tgz(@angular/core@22.2.6(@angular/compiler@22.2.6)(rxjs@7.8.2))(tailwindcss@4.3.3)
+      ngxtension:
+        specifier: ~7.3.1
+        version: 7.3.1(@angular/common@22.2.6(@angular/core@22.2.6(@angular/compiler@22.2.6)(rxjs@7.8.2))(rxjs@7.8.2))(@angular/core@22.2.6(@angular/compiler@22.2.6)(rxjs@7.8.2))(rxjs@7.8.2)
       rxjs:
         specifier: ~7.8.0
         version: 7.8.2
@@ -3734,6 +3737,18 @@ packages:
 
   natural-compare@1.4.0:
     resolution: {integrity: sha512-OWND8ei3VtNC9h7V60qff3SVobHr996CTwgxubgyQYEpg290h9J0buyECNNJexkFm5sOajh5G116RYA1c8ZMSw==}
+
+  ngxtension@7.3.1:
+    resolution: {integrity: sha512-QaJUdKvBQnuxqbRtOdMrh+nRj9fL/pA//glNjHytnUsshGbxEt4MUgHzGIY9WVArXe0dVSgHuQ5wq9IhKXoT4w==}
+    engines: {node: '>=18'}
+    peerDependencies:
+      '@angular/common': '>=19.0.0'
+      '@angular/core': '>=19.0.0'
+      '@use-gesture/vanilla': ^10.0.0
+      rxjs: ^6.0.0 || ^7.0.0
+    peerDependenciesMeta:
+      '@use-gesture/vanilla':
+        optional: true
 
   node-addon-api@6.1.0:
     resolution: {integrity: sha512-+eawOlIgy680F0kBzPUNFhMZGtJ1YmqM6l4+Crf4IkImjYrO/mqPwRMh352g23uIaQKFItcQ64I7KMaJxHgAVA==}
@@ -8115,6 +8130,13 @@ snapshots:
   nanoid@3.3.20: {}
 
   natural-compare@1.4.0: {}
+
+  ngxtension@7.3.1(@angular/common@22.2.6(@angular/core@22.2.6(@angular/compiler@22.2.6)(rxjs@7.8.2))(rxjs@7.8.2))(@angular/core@22.2.6(@angular/compiler@22.2.6)(rxjs@7.8.2))(rxjs@7.8.2):
+    dependencies:
+      '@angular/common': 22.2.6(@angular/core@22.2.6(@angular/compiler@22.2.6)(rxjs@7.8.2))(rxjs@7.8.2)
+      '@angular/core': 22.2.6(@angular/compiler@22.2.6)(rxjs@7.8.2)
+      rxjs: 7.8.2
+      tslib: 2.9.1
 
   node-addon-api@6.1.0:
     optional: true

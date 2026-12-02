@@ -8,6 +8,7 @@
     "@angular/router": "~22.2.0",
     "@rn-forge/ng": "https://github.com/rn-forge/ngkit/releases/download/v0.4.0/rn-forge-ng-0.4.0.tgz",
     "@rn-forge/ng-tailwind": "https://github.com/rn-forge/ngkit/releases/download/v0.4.0/rn-forge-ng-tailwind-0.4.0.tgz",
+    "ngxtension": "~7.3.1",
     "rxjs": "~7.8.0"
   },
   "devDependencies": {
