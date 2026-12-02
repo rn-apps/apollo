@@ -1,0 +1,111 @@
+import { InjectionToken, Signal } from '@angular/core';
+import { Observable } from 'rxjs';
+
+/** One editable item: a library track or a staged inbox file. */
+export type MediaTarget =
+  { kind: 'track'; id: number } | { kind: 'inbox'; path: string };
+
+export type MediaOp =
+  'tags' | 'clean' | 'artwork' | 'trim' | 'replace' | 'check';
+
+export interface Capability {
+  available: boolean;
+  /** Why the operation is unavailable; shown as tooltip and description. */
+  reason?: string;
+}
+
+export type Capabilities = Record<MediaOp, Capability>;
+
+export type TagValue = string | number | string[] | null;
+
+export type TagValues = Record<string, TagValue>;
+
+/** How the tags form renders one field; `list` fields render as chips. */
+export interface FieldDescriptor {
+  key: string;
+  label: string;
+  kind: 'text' | 'number' | 'list';
+  readOnly?: boolean;
+}
+
+export interface CheckIssue {
+  code: string;
+  message: string;
+}
+
+export interface MediaItem {
+  target: MediaTarget;
+  title: string;
+  artist: string;
+  tags: TagValues;
+  /** In display order. */
+  fields: FieldDescriptor[];
+  check: {
+    status: 'ok' | 'warning' | 'error' | 'unchecked';
+    issues: CheckIssue[];
+  };
+  artworkUrl: string | null;
+  audioUrl: string;
+  quality: {
+    format: string;
+    bitrateKbps: number | null;
+    sampleRateHz: number | null;
+  };
+}
+
+export interface PlanItem {
+  target: MediaTarget;
+  before: TagValues;
+  after: TagValues;
+}
+
+export interface Refusal {
+  target: MediaTarget;
+  code: string;
+  message: string;
+}
+
+/** A dry run's result (ADR-0009); `token` applies exactly this plan. */
+export interface Plan {
+  items: PlanItem[];
+  refusals: Refusal[];
+  token: string;
+}
+
+export interface JobRef {
+  jobId: string;
+}
+
+export interface TrimRange {
+  startMs: number;
+  endMs: number;
+}
+
+export type ReplaceSource = { path: string } | { url: string };
+
+/** Everything the editor does to one target goes through its adapter. */
+export interface MediaAdapter {
+  load(target: MediaTarget): Observable<MediaItem>;
+  capabilities(target: MediaTarget): Signal<Capabilities>;
+  saveTags(
+    target: MediaTarget,
+    changes: TagValues,
+    dryRun: boolean,
+  ): Observable<Plan>;
+  cleanTags(target: MediaTarget, dryRun: boolean): Observable<Plan>;
+  trim(
+    target: MediaTarget,
+    range: TrimRange,
+    dryRun: boolean,
+  ): Observable<Plan | JobRef>;
+  replace(
+    target: MediaTarget,
+    source: ReplaceSource,
+    dryRun: boolean,
+  ): Observable<Plan | JobRef>;
+}
+
+/** One adapter per target kind; a screen opens the editor with a target only. */
+export const MEDIA_ADAPTERS = new InjectionToken<
+  Record<MediaTarget['kind'], MediaAdapter>
+>('MEDIA_ADAPTERS');

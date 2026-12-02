@@ -2,13 +2,14 @@
 
 |  |  |
 | -- | -- |
-| **State** | New |
+| **State** | Active |
+| **Start Date** | 2026-12-02 |
 
 <!-- BEGIN derived features -->
 
 | Feature | State | Iteration | Stories |
 | -- | -- | -- | -- |
-| [F4.1 — Media editor side panel](F4.1-media-editor.md) | New | — | 4 New |
+| [F4.1 — Media editor side panel](F4.1-media-editor.md) | Active | release-1 | 3 New · 1 Closed |
 | [F4.2 — Track workspace](F4.2-track-workspace.md) | New | — | 2 New |
 | [F4.3 — Dry-run flow](F4.3-dry-run-flow.md) | New | — | 2 New |
 | [F4.4 — Job progress](F4.4-job-progress.md) | New | — | 1 New |
