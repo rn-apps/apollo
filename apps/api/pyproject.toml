@@ -19,7 +19,7 @@ dependencies = [
     "python-multipart>=0.0.34",
     "yt-dlp>=2026.10.26",
     "uvicorn[standard]>=0.54.0",
-    "rn-forge-sqlalchemy[migrations]>=0.2.6,<0.3",
+    "rn-forge-sqlalchemy[migrations,sqlite]>=0.2.6,<0.3",
 ]
 
 [project.scripts]

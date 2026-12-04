@@ -1,7 +1,7 @@
 """The ASGI application: `task api:dev` serves `app`.
 
-The lifespan prepares the runtime tree and initialises logging to its
-`logs/` directory once at startup. Request bodies are limited to 25 MiB for
+The lifespan prepares the runtime tree, initialises logging to its `logs/`
+directory and opens `apollo.db` once at startup. Request bodies are limited to 25 MiB for
 artwork uploads.
 """
 
@@ -18,6 +18,7 @@ from rn_forge.fastapi import AppConfig, FastApiApp
 from rn_forge.fastapi.problem import log_server_errors
 from rn_forge.web import ProblemRegistry, default_registry
 
+from apollo_api.platform.db import open_database
 from apollo_api.platform.errors import ApolloError
 from apollo_api.platform.runtime import prepare
 from apollo_api.platform.settings import get_settings
@@ -29,8 +30,8 @@ _LOG = AppLogger.get_logger("apollo")
 
 
 @asynccontextmanager
-async def lifespan(_app: FastAPI) -> AsyncGenerator[None]:
-    """Prepare the runtime tree and start logging to its log file."""
+async def lifespan(app: FastAPI) -> AsyncGenerator[None]:
+    """Prepare the runtime tree, start logging to its log file and open apollo.db."""
     settings = get_settings()
     prepare(settings)
     AppLogger.initialize(
@@ -45,7 +46,11 @@ async def lifespan(_app: FastAPI) -> AsyncGenerator[None]:
         force_reconfigure=True,
     )
     _LOG.info("apollo started | state_dir={}", settings.state_dir.resolve())
-    yield
+    engine, app.state.sessions = open_database(settings.apollo_db_path)
+    try:
+        yield
+    finally:
+        await engine.dispose()
 
 
 def build_registry() -> ProblemRegistry:
