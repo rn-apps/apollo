@@ -30,7 +30,7 @@ contract and the test harness).
 | [F2.6 — Frontend layering lint](../../specs/epics/E2-frontend-foundation/F2.6-frontend-guardrails.md) | E2 | Closed |
 | [F2.7 — Branded home with a live API check](../../specs/epics/E2-frontend-foundation/F2.7-connected-home.md) | E2 | Closed |
 | [F4.1 — Media editor side panel](../../specs/epics/E4-shared-domain-components/F4.1-media-editor.md) | E4 | Active |
-| [F4.8 — Formatting](../../specs/epics/E4-shared-domain-components/F4.8-formatting.md) | E4 | Active |
+| [F4.8 — Formatting](../../specs/epics/E4-shared-domain-components/F4.8-formatting.md) | E4 | Closed |
 
 <!-- END derived scope -->
 
