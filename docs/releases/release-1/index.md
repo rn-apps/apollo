@@ -23,7 +23,7 @@ contract and the test harness).
 | [F1.2 — Settings, runtime paths and logging](../../specs/epics/E1-backend-foundation/F1.2-settings-and-runtime.md) | E1 | Closed |
 | [F1.3 — Errors, paging and the API contract](../../specs/epics/E1-backend-foundation/F1.3-api-contract.md) | E1 | Closed |
 | [F1.4 — apollo.db](../../specs/epics/E1-backend-foundation/F1.4-apollo-db.md) | E1 | Closed |
-| [F1.5 — The beets actor, projections, paging and snapshots](../../specs/epics/E1-backend-foundation/F1.5-beets-actor.md) | E1 | Active |
+| [F1.5 — The beets actor, projections, paging and snapshots](../../specs/epics/E1-backend-foundation/F1.5-beets-actor.md) | E1 | Closed |
 | [F1.9 — Test harness and layering guardrails](../../specs/epics/E1-backend-foundation/F1.9-harness-and-guardrails.md) | E1 | Closed |
 | [F2.1 — Web dependencies on current ngkit](../../specs/epics/E2-frontend-foundation/F2.1-web-dependencies.md) | E2 | Closed |
 | [F2.2 — Generated API client](../../specs/epics/E2-frontend-foundation/F2.2-generated-client.md) | E2 | Closed |
