@@ -3,7 +3,9 @@ import {
   HttpTestingController,
   provideHttpClientTesting,
 } from '@angular/common/http/testing';
+import { ApplicationInitStatus } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { provideApiClient } from '../../core/api-client';
 import { Home } from './home';
 
 describe('Home', () => {
@@ -12,8 +14,13 @@ describe('Home', () => {
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       imports: [Home],
-      providers: [provideHttpClient(), provideHttpClientTesting()],
+      providers: [
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        ...provideApiClient(),
+      ],
     }).compileComponents();
+    await TestBed.inject(ApplicationInitStatus).donePromise;
     http = TestBed.inject(HttpTestingController);
   });
 
@@ -27,7 +34,12 @@ describe('Home', () => {
       ?.textContent?.trim();
   const retryButton = (fixture: ComponentFixture<Home>) =>
     root(fixture).querySelector('[data-testid="retry"]');
-  const expectLivez = () => {
+  const settle = async (fixture: ComponentFixture<Home>) => {
+    await new Promise((resolve) => setTimeout(resolve));
+    await fixture.whenStable();
+  };
+  const expectLivez = async () => {
+    await new Promise((resolve) => setTimeout(resolve));
     const req = http.expectOne('/livez');
     expect(req.request.method).toBe('GET');
     return req;
@@ -36,8 +48,8 @@ describe('Home', () => {
   it('S2.7.1: shows the Apollo brand', async () => {
     const fixture = TestBed.createComponent(Home);
     fixture.detectChanges();
-    expectLivez().flush({ status: 'pass' });
-    await fixture.whenStable();
+    (await expectLivez()).flush({ status: 'pass' });
+    await settle(fixture);
     expect(root(fixture).querySelector('h1')?.textContent?.trim()).toBe(
       'Apollo',
     );
@@ -49,18 +61,18 @@ describe('Home', () => {
   it('S2.7.1: reflects API reachability — Connecting before the response', async () => {
     const fixture = TestBed.createComponent(Home);
     fixture.detectChanges();
-    const req = expectLivez();
+    const req = await expectLivez();
     expect(status(fixture)).toBe('Connecting…');
     expect(retryButton(fixture)).toBeNull();
     req.flush({ status: 'pass' });
-    await fixture.whenStable();
+    await settle(fixture);
   });
 
   it('S2.7.1: reflects API reachability — connected on 200 pass', async () => {
     const fixture = TestBed.createComponent(Home);
     fixture.detectChanges();
-    expectLivez().flush({ status: 'pass' });
-    await fixture.whenStable();
+    (await expectLivez()).flush({ status: 'pass' });
+    await settle(fixture);
     expect(status(fixture)).toBe('API connected');
     expect(retryButton(fixture)).toBeNull();
   });
@@ -68,8 +80,8 @@ describe('Home', () => {
   it('S2.7.1: reflects API reachability — unavailable on a request failure', async () => {
     const fixture = TestBed.createComponent(Home);
     fixture.detectChanges();
-    expectLivez().error(new ProgressEvent('error'));
-    await fixture.whenStable();
+    (await expectLivez()).error(new ProgressEvent('error'));
+    await settle(fixture);
     expect(status(fixture)).toBe('API unavailable');
     const retry = retryButton(fixture);
     expect(retry).not.toBeNull();
@@ -80,33 +92,33 @@ describe('Home', () => {
   it('S2.7.1: reflects API reachability — unavailable on a 503', async () => {
     const fixture = TestBed.createComponent(Home);
     fixture.detectChanges();
-    expectLivez().flush(
+    (await expectLivez()).flush(
       { status: 'fail' },
       { status: 503, statusText: 'Service Unavailable' },
     );
-    await fixture.whenStable();
+    await settle(fixture);
     expect(status(fixture)).toBe('API unavailable');
   });
 
   it('S2.7.1: reflects API reachability — unavailable on an unexpected payload', async () => {
     const fixture = TestBed.createComponent(Home);
     fixture.detectChanges();
-    expectLivez().flush({ status: 'ok' });
-    await fixture.whenStable();
+    (await expectLivez()).flush({ status: 'ok' });
+    await settle(fixture);
     expect(status(fixture)).toBe('API unavailable');
   });
 
   it('S2.7.1: reflects API reachability — Retry recovers', async () => {
     const fixture = TestBed.createComponent(Home);
     fixture.detectChanges();
-    expectLivez().error(new ProgressEvent('error'));
-    await fixture.whenStable();
+    (await expectLivez()).error(new ProgressEvent('error'));
+    await settle(fixture);
     (retryButton(fixture) as HTMLButtonElement).click();
     fixture.detectChanges();
-    await fixture.whenStable();
+    await settle(fixture);
     expect(status(fixture)).toBe('Connecting…');
-    expectLivez().flush({ status: 'pass' });
-    await fixture.whenStable();
+    (await expectLivez()).flush({ status: 'pass' });
+    await settle(fixture);
     expect(status(fixture)).toBe('API connected');
     expect(retryButton(fixture)).toBeNull();
   });

@@ -7,12 +7,16 @@ const eslint = new ESLint({
   overrideConfigFile: 'eslint.config.mjs',
 });
 
-async function findings(file: string, code: string): Promise<string[]> {
+async function findings(
+  file: string,
+  code: string,
+  ruleId = 'apollo/layers',
+): Promise<string[]> {
   const [result] = await eslint.lintText(code, {
     filePath: join(web, 'src/app', file),
   });
   return result.messages
-    .filter((m) => m.ruleId === 'apollo/layers')
+    .filter((m) => m.ruleId === ruleId)
     .map((m) => m.message);
 }
 
@@ -80,5 +84,23 @@ describe('layers', () => {
         "export const f = () => import('../features/x/page');",
       ),
     ).toHaveLength(1);
+  });
+
+  it('S2.2.2: no HttpClient', async () => {
+    const rule = 'no-restricted-imports';
+    expect(
+      await findings(
+        'features/x/a.ts',
+        "import { HttpClient } from '@angular/common/http';",
+        rule,
+      ),
+    ).toHaveLength(1);
+    expect(
+      await findings(
+        'features/x/a.ts',
+        "import { HttpErrorResponse, provideHttpClient } from '@angular/common/http';",
+        rule,
+      ),
+    ).toEqual([]);
   });
 });

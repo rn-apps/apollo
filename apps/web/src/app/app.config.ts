@@ -6,12 +6,14 @@ import {
 import { provideRouter } from '@angular/router';
 import { provideRnForgeCoreConfig } from '@rn-forge/ng/core';
 import { appRoutes } from './app.routes';
+import { provideApiClient } from './core/api-client';
 
 export const appConfig: ApplicationConfig = {
   providers: [
     provideBrowserGlobalErrorListeners(),
     provideRouter(appRoutes),
     provideHttpClient(withFetch()),
+    ...provideApiClient(),
     provideRnForgeCoreConfig({ appName: 'apollo' }),
   ],
 };

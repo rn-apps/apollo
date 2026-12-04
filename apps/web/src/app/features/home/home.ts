@@ -1,12 +1,11 @@
-import { HttpClient } from '@angular/common/http';
 import {
   ChangeDetectionStrategy,
   Component,
-  inject,
   OnInit,
   signal,
 } from '@angular/core';
 import { RnfButton } from '@rn-forge/ng-tailwind';
+import { livezList } from '../../api/client';
 
 export type ApiState = 'connecting' | 'connected' | 'unavailable';
 
@@ -19,22 +18,22 @@ export type ApiState = 'connecting' | 'connected' | 'unavailable';
 })
 export class Home implements OnInit {
   protected readonly state = signal<ApiState>('connecting');
-  private readonly http = inject(HttpClient);
 
   ngOnInit(): void {
-    this.check();
+    void this.check();
   }
 
   protected retry(): void {
-    this.check();
+    void this.check();
   }
 
-  private check(): void {
+  private async check(): Promise<void> {
     this.state.set('connecting');
-    this.http.get<{ status?: unknown }>('/livez').subscribe({
-      next: (body) =>
-        this.state.set(body?.status === 'pass' ? 'connected' : 'unavailable'),
-      error: () => this.state.set('unavailable'),
-    });
+    try {
+      const { data } = await livezList({ throwOnError: true });
+      this.state.set(data?.['status'] === 'pass' ? 'connected' : 'unavailable');
+    } catch {
+      this.state.set('unavailable');
+    }
   }
 }
