@@ -1,12 +1,13 @@
 """The ASGI application: `task api:dev` serves `app`.
 
 The lifespan prepares the runtime tree, initialises logging to its `logs/`
-directory and opens `apollo.db` once at startup. Request bodies are limited to 25 MiB for
+directory, migrates `apollo.db` to head and opens it once at startup. Request bodies are limited to 25 MiB for
 artwork uploads.
 """
 
 from __future__ import annotations
 
+import asyncio
 import logging
 from collections.abc import AsyncGenerator
 from contextlib import asynccontextmanager
@@ -16,8 +17,10 @@ from fastapi import FastAPI
 from rn_forge.commons import AppLogger
 from rn_forge.fastapi import AppConfig, FastApiApp
 from rn_forge.fastapi.problem import log_server_errors
+from rn_forge.sqlalchemy.migrate import run_migrations
 from rn_forge.web import ProblemRegistry, default_registry
 
+from apollo_api.migrations import SCRIPT_LOCATION
 from apollo_api.platform.db import open_database
 from apollo_api.platform.errors import ApolloError
 from apollo_api.platform.runtime import prepare
@@ -31,7 +34,7 @@ _LOG = AppLogger.get_logger("apollo")
 
 @asynccontextmanager
 async def lifespan(app: FastAPI) -> AsyncGenerator[None]:
-    """Prepare the runtime tree, start logging to its log file and open apollo.db."""
+    """Prepare the runtime tree, start logging, migrate apollo.db to head and open it."""
     settings = get_settings()
     prepare(settings)
     AppLogger.initialize(
@@ -46,6 +49,11 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None]:
         force_reconfigure=True,
     )
     _LOG.info("apollo started | state_dir={}", settings.state_dir.resolve())
+    await asyncio.to_thread(
+        run_migrations,
+        SCRIPT_LOCATION,
+        f"sqlite+aiosqlite:///{settings.apollo_db_path}",
+    )
     engine, app.state.sessions = open_database(settings.apollo_db_path)
     try:
         yield
