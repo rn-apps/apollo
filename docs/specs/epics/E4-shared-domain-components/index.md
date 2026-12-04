@@ -16,7 +16,7 @@
 | [F4.5 — Artwork picker](F4.5-artwork-picker.md) | New | — | 1 New |
 | [F4.6 — Facet view](F4.6-facet-view.md) | New | — | 1 New |
 | [F4.7 — Bulk edit panel](F4.7-bulk-edit-panel.md) | New | — | 1 New |
-| [F4.8 — Formatting](F4.8-formatting.md) | New | — | 1 New |
+| [F4.8 — Formatting](F4.8-formatting.md) | Active | release-1 | 1 New |
 
 <!-- END derived features -->
 
