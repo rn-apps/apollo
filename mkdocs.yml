@@ -93,6 +93,10 @@ nav:
               - F1.7 — Status, tools and capabilities: specs/epics/E1-backend-foundation/F1.7-status-and-capabilities.md
               - F1.8 — Audit, trash and undo core: specs/epics/E1-backend-foundation/F1.8-audit-and-trash.md
               - F1.9 — Test harness and layering guardrails: specs/epics/E1-backend-foundation/F1.9-harness-and-guardrails.md
+              - F1.10 — Errors on pykit's classes: specs/epics/E1-backend-foundation/F1.10-errors-on-pykit.md
+              - F1.11 — Current kiln and ngkit 0.8: specs/epics/E1-backend-foundation/F1.11-current-kiln-and-ngkit.md
+              - F1.12 — Retire the starter items route: specs/epics/E1-backend-foundation/F1.12-starter-items-route.md
+              - F1.13 — Settings on pykit's `EnvSettings`: specs/epics/E1-backend-foundation/F1.13-settings-on-envsettings.md
           - E2 — Frontend foundation:
               - specs/epics/E2-frontend-foundation/index.md
               - F2.1 — Web dependencies on current ngkit: specs/epics/E2-frontend-foundation/F2.1-web-dependencies.md
