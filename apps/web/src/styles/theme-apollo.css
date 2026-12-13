@@ -36,6 +36,13 @@
   --rnf-shadow-raised: 0 1px 2px rgb(0 0 0 / 0.16), 0 1px 3px rgb(0 0 0 / 0.12);
   --rnf-shadow-overlay:
     0 8px 24px rgb(0 0 0 / 0.24), 0 2px 6px rgb(0 0 0 / 0.16);
+  --rnf-drawer-width: 480px;
+  --rnf-grid-row-height: 2rem;
+  --rnf-grid-cell-padding-x: 0.5rem;
+  --rnf-grid-header-bg: var(--rnf-surface-1);
+  --rnf-grid-row-hover: var(--rnf-surface-2);
+  --rnf-grid-row-selected: var(--rnf-accent-muted);
+  --rnf-grid-check-width: 2.5rem;
   --apollo-rail-bg: #0a0c11;
   --apollo-rail-w: 66px;
   --apollo-sidebar-w: 208px;

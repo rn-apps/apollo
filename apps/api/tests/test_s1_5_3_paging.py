@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+import base64
 import re
 from collections.abc import Callable, Iterator, Sequence
 from pathlib import Path
@@ -93,6 +94,16 @@ def test_s1_5_3_3_token_round_trip() -> None:
             token = encode_page_token(offset, "artist:A", sort)
             assert re.fullmatch(r"[A-Za-z0-9_-]+", token)
             assert decode_page_token(token, "artist:A", sort) == offset
+
+
+def test_s1_11_4_1_token_bytes_stable() -> None:
+    """The wire format of a page token does not change."""
+    expected = (
+        base64.urlsafe_b64encode(b'{"o":100,"q":"artist:A","s":"year-"}')
+        .rstrip(b"=")
+        .decode()
+    )
+    assert encode_page_token(100, "artist:A", "year-") == expected
 
 
 def test_s1_5_3_4_token_rejected() -> None:

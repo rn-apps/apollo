@@ -14,7 +14,6 @@ dependencies = [
     "beets>=2.13.1",
     "mediafile>=0.17.0",
     "mutagen>=1.48.1",
-    "httpx>=0.28.1",
     "python-multipart>=0.0.34",
     "yt-dlp>=2026.10.26",
     "uvicorn[standard]>=0.54.0",
@@ -45,4 +44,4 @@ module-name = "apollo_api"
 source-exclude = ["**/.DS_Store"]
 
 [dependency-groups]
-dev = []
+dev = ["rn-forge-fastapi[testing]>=0.5.4,<0.6"]

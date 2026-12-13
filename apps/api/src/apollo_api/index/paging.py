@@ -37,7 +37,6 @@ from __future__ import annotations
 
 import base64
 import binascii
-import json
 from collections.abc import Callable
 from dataclasses import dataclass
 from typing import Any, cast
@@ -49,6 +48,7 @@ from beets.dbcore.query import InvalidQueryError as BeetsInvalidQueryError
 from beets.dbcore.sort import NullSort
 from beets.library import Item, Library, parse_query_string  # pyright: ignore[reportUnknownVariableType]
 from fastapi import Query
+from rn_forge.commons.fs.documents import JsonUtils
 from rn_forge.web import (
     DEFAULT_PAGE_SIZE_PARAM,
     DEFAULT_PAGE_TOKEN_PARAM,
@@ -135,14 +135,18 @@ def fetch_page(
 
 def encode_page_token(offset: int, query: str, sort: str | None) -> str:
     """Return the opaque token for the page starting at `offset` of this query and sort."""
-    raw = json.dumps({"o": offset, "q": query, "s": sort}, separators=(",", ":"))
+    raw = JsonUtils.serialize(
+        {"o": offset, "q": query, "s": sort}, separators=(",", ":")
+    )
     return base64.urlsafe_b64encode(raw.encode()).rstrip(b"=").decode()
 
 
 def decode_page_token(raw: str, query: str, sort: str | None) -> int:
     """Return the offset in `raw`, which must have been issued for this query and sort."""
     try:
-        data: Any = json.loads(base64.urlsafe_b64decode(raw + "=" * (-len(raw) % 4)))
+        data: Any = JsonUtils.load(
+            base64.urlsafe_b64decode(raw + "=" * (-len(raw) % 4)).decode()
+        )
     except (binascii.Error, ValueError) as exc:
         raise InvalidCursor("Malformed page token", error_code=400) from exc
     if not isinstance(data, dict):
