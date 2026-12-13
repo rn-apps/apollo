@@ -30,25 +30,18 @@ the primitive under apollo's theme. Each feature's requirements section is the
 input to ngkit's spec for that primitive. ngkit decides the API, and apollo
 records what it adopted.
 
-## Status at 2026-11-15
+## Status at 2026-12-13
 
-- **ngkit v0.4.0 ships:** `RnfButton`, ng-tailwind's `tokens.css`, `base.css`
-  and `tailwind.css`, and in `@rn-forge/ng` the problem helpers (E14), the
-  event stream (E15) and resource invalidation (E16).
+ngkit shipped every primitive here, and apollo pins it at 0.9 through
+[S1.11.1](../E1-backend-foundation/F1.11-current-kiln-and-ngkit.md#s1111-current-kiln-ngkit-and-pykit).
+Each feature's *Adopted at* section names what apollo imports and where ngkit
+differs from the requirements.
 
-- **ngkit E9 (presentation primitives) is New and deferred.** It plans
-  StatusBadge, EmptyState, StateBlock, PageSkeleton, ThemeToggle, Modal (with
-  a drawer size and a dirty guard), ConfirmDialog, Toolbar, SelectionChip,
-  ChipsInput, AutocompleteInput and FieldControl.
-
-- **Not planned in ngkit:**
-
-    - the virtual data grid and column manager;
-    - tabs, toast, progress bar, the command palette UI, the tri-state field and
-      the file drop zone.
-
-    ngkit E12 holds only the headless parts: client-side sort state (F12.4) and
-    the command registry (F12.8), both deferred.
+| ngkit release | Ships |
+| -- | -- |
+| 0.7.0 (2026-12-07) | overlays, feedback, form controls, toolbar, selection chip and tabs (ngkit E9), the virtual grid (ngkit E20), and the command registry and palette |
+| 0.8.0 (2026-12-09) | file drop zone, theme toggle on `ColorModeService`, dropdown menu; first npm release |
+| 0.9.0 (2026-12-12) | packaging only, with no API change |
 
 ## Order apollo needs them
 
@@ -61,11 +54,3 @@ records what it adopted.
 | 5 | [F3.5](F3.5-data-grid.md) data grid | track workspace (F4.2), every list screen |
 | 6 | [F3.6](F3.6-command-palette.md) command palette | shell palette (S2.5.3) |
 | 7 | [F3.7](F3.7-file-drop.md) file drop | artwork picker (F4.5) |
-
-## Open questions
-
-- **For the ngkit owner: where does the unplanned work go?** The grid, tabs,
-  toast, progress bar, palette UI, tri-state field and drop zone could join
-  E9, or go into new ngkit epics. The recommendation: schedule E9 now, in the
-  order above. Add the grid as its own ngkit epic, because it is the largest
-  piece and has a performance gate. Put the rest into E9 as features.
