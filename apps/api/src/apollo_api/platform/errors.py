@@ -24,21 +24,7 @@ class ApolloError(AppException):
         return {_camel(key): value for key, value in self.error_data.items()}
 
 
-class NotFoundError(ApolloError):
-    """A requested Apollo or beets record does not exist."""
-
-    code = "not-found"
-    status_code = 404
-
-
-class ConflictError(ApolloError):
-    """Current state diverges from a validated operation."""
-
-    code = "conflict"
-    status_code = 409
-
-
-class FileMissingError(ConflictError):
+class FileMissingError(ApolloError):
     """An indexed media path is absent from disk."""
 
     code = "file-missing"
@@ -52,13 +38,6 @@ class WriteFailedError(ApolloError):
     status_code = 500
 
 
-class ValidationError(ApolloError):
-    """A domain-level input constraint was violated."""
-
-    code = "validation"
-    status_code = 422
-
-
 class ArtworkFetchError(ApolloError):
     """An artwork URL could not be retrieved."""
 
@@ -66,7 +45,7 @@ class ArtworkFetchError(ApolloError):
     status_code = 502
 
 
-class ArtworkInvalidImageError(ValidationError):
+class ArtworkInvalidImageError(ApolloError):
     """Fetched artwork is not a supported image or exceeds the safety cap."""
 
     code = "artwork-invalid-image"
@@ -80,7 +59,7 @@ class JobFailedError(ApolloError):
     status_code = 500
 
 
-class ICloudSyncActiveError(ConflictError):
+class ICloudSyncActiveError(ApolloError):
     """A destructive action is blocked by Music Sync Library."""
 
     code = "icloud-sync-active"
@@ -94,21 +73,21 @@ class InvalidSourceError(ApolloError):
     status_code = 422
 
 
-class InboxPreviewStaleError(ConflictError):
+class InboxPreviewStaleError(ApolloError):
     """An inbox file changed after promotion was previewed."""
 
     code = "inbox-preview-stale"
     status_code = 409
 
 
-class TrimRangeError(ValidationError):
+class TrimRangeError(ApolloError):
     """Requested trim endpoints do not form a valid range."""
 
     code = "trim-range"
     status_code = 422
 
 
-class TrimResultTooShortError(ValidationError):
+class TrimResultTooShortError(ApolloError):
     """Requested trim would retain less than five seconds."""
 
     code = "trim-result-too-short"
@@ -129,7 +108,7 @@ class InvalidQueryError(ApolloError):
     status_code = 422
 
 
-class PlanStaleError(ConflictError):
+class PlanStaleError(ApolloError):
     """A plan was made against state that has since changed."""
 
     code = "plan-stale"

@@ -6,9 +6,7 @@ from typing import Annotated
 
 from fastapi import APIRouter, Depends
 from rn_forge.fastapi import page_params
-from rn_forge.web import Cursor
-
-from apollo_api.platform.errors import NotFoundError
+from rn_forge.web import Cursor, NotFound
 
 router = APIRouter(prefix="/v1", tags=["items"])
 
@@ -26,5 +24,5 @@ async def list_items(
 
 @router.get("/items/{item_id}")
 async def get_item(item_id: str) -> dict[str, str]:
-    """Fail with ``NotFoundError``: the starter holds no items."""
-    raise NotFoundError("item {} not found", item_id)
+    """Fail with ``NotFound``: the starter holds no items."""
+    raise NotFound("item {} not found", item_id)

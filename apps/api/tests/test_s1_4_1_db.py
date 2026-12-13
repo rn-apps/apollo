@@ -5,11 +5,11 @@ from pathlib import Path
 
 from fastapi import Response
 from fastapi.testclient import TestClient
+from rn_forge.web import NotFound
 from sqlalchemy import text
 
 from apollo_api.app import create_app
 from apollo_api.platform.db import Session, open_database
-from apollo_api.platform.errors import NotFoundError
 from apollo_api.platform.settings import get_settings
 
 
@@ -50,7 +50,7 @@ def test_s1_4_1_2_session_dependency() -> None:
 
     async def fail(db: Session) -> Response:
         await db.execute(text("INSERT INTO t (x) VALUES ('fail')"))
-        raise NotFoundError("gone")
+        raise NotFound("gone")
 
     app.add_api_route("/t/ok", ok, methods=["POST"], status_code=204)
     app.add_api_route("/t/fail", fail, methods=["POST"])

@@ -4,17 +4,21 @@ from collections.abc import Awaitable, Callable, Iterator
 from pathlib import Path
 
 from fastapi.testclient import TestClient
-from rn_forge.web import PROBLEM_MEDIA_TYPE, WireModel
+from rn_forge.web import (
+    PROBLEM_MEDIA_TYPE,
+    DomainConflict,
+    NotFound,
+    ValidationFailed,
+    WireModel,
+    unmapped_exceptions,
+)
 
-from apollo_api.app import create_app
-from apollo_api.platform.errors import ApolloError, NotFoundError, WriteFailedError
+from apollo_api.app import build_registry, create_app
+from apollo_api.platform.errors import ApolloError, FileMissingError, WriteFailedError
 
 EXPECTED: dict[str, int] = {
-    "not-found": 404,
-    "conflict": 409,
     "file-missing": 409,
     "write-failed": 500,
-    "validation": 422,
     "artwork-fetch": 502,
     "artwork-invalid-image": 422,
     "job-failed": 500,
@@ -27,6 +31,11 @@ EXPECTED: dict[str, int] = {
     "invalid-query": 422,
     "plan-stale": 409,
 }
+KIT: tuple[tuple[type[Exception], int, str], ...] = (
+    (NotFound, 404, "not-found"),
+    (DomainConflict, 409, "conflict"),
+    (ValidationFailed, 422, "validation-error"),
+)
 
 
 def _subclasses(base: type[ApolloError]) -> Iterator[type[ApolloError]]:
@@ -42,12 +51,21 @@ def _raiser(error: type[ApolloError]) -> Callable[[], Awaitable[None]]:
     return raise_it
 
 
+def _kit_raiser(error: type[Exception]) -> Callable[[], Awaitable[None]]:
+    async def raise_it() -> None:
+        raise error("x")
+
+    return raise_it
+
+
 def test_s1_3_1_1_every_error_registered() -> None:
     application = create_app()
     subclasses = list(_subclasses(ApolloError))
     for cls in subclasses:
         application.add_api_route(f"/raise/{cls.code}", _raiser(cls))
     application.add_api_route("/raise/base", _raiser(ApolloError))
+    for kit, _status, slug in KIT:
+        application.add_api_route(f"/kit/{slug}", _kit_raiser(kit))
     assert {cls.code: cls.status_code for cls in subclasses} == EXPECTED
     client = TestClient(application, raise_server_exceptions=False)
     for cls in subclasses:
@@ -60,13 +78,18 @@ def test_s1_3_1_1_every_error_registered() -> None:
     base = client.get("/raise/base")
     assert base.status_code == 500
     assert base.json()["type"] == "/problems/internal-error"
+    for _kit, status, slug in KIT:
+        response = client.get(f"/kit/{slug}")
+        assert response.status_code == status
+        assert response.headers["content-type"].startswith(PROBLEM_MEDIA_TYPE)
+        assert response.json()["type"] == f"/problems/{slug}"
 
 
 def test_s1_3_1_2_extensions() -> None:
     application = create_app()
 
     async def missing() -> None:
-        raise NotFoundError("track {} not found", 7, track_id=7, reason_code="gone")
+        raise FileMissingError("track {} missing", 7, track_id=7, reason_code="gone")
 
     async def full() -> None:
         raise WriteFailedError("disk full", path="/a")
@@ -74,10 +97,12 @@ def test_s1_3_1_2_extensions() -> None:
     application.add_api_route("/missing", missing)
     application.add_api_route("/full", full)
     client = TestClient(application, raise_server_exceptions=False)
-    body = client.get("/missing").json()
+    response_missing = client.get("/missing")
+    body = response_missing.json()
     assert body["trackId"] == 7
     assert body["reasonCode"] == "gone"
-    assert body["detail"] == "track 7 not found"
+    assert response_missing.status_code == 409
+    assert body["detail"] == "track 7 missing"
     assert "code" not in body
     response = client.get("/full")
     assert response.status_code == 500
@@ -124,3 +149,7 @@ def test_s1_3_1_4_unhandled_500(configured_env: dict[str, Path]) -> None:
     logs = (configured_env["state"] / "logs").glob("apollo*")
     text = "".join(path.read_text() for path in logs)
     assert "RuntimeError: secret internals" in text
+
+
+def test_s1_3_1_5_table_total() -> None:
+    assert unmapped_exceptions(build_registry(), ApolloError) == []

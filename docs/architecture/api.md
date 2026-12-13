@@ -52,15 +52,16 @@ stable hyphenated `code` and a `status_code`, and are registered with
 | extensions | the error's structured detail, for example the refusal reason of a relocation |
 | `traceId` | the kit's trace id, in place of the old `X-Request-ID` |
 
-The hierarchy is the 15 old subclasses, codes hyphenated, plus `plan-stale`
-(new): `not-found`, `conflict`, `file-missing`, `write-failed`, `validation`,
-`artwork-fetch`, `artwork-invalid-image`, `job-failed`, `icloud-sync-active`,
-`invalid-source`, `inbox-preview-stale`, `trim-range`, `trim-result-too-short`,
-`capability-unavailable`, `invalid-query`, `plan-stale`. Every class sets `code`
-and `status_code`. Request validation failures map to the kit's validation
-problem with field errors. An unhandled exception is a 500 problem with no
-detail, and 5xx responses are logged with their traceback through
-`log_server_errors`.
+The hierarchy is the 13 subclasses, codes hyphenated: `file-missing`,
+`write-failed`, `artwork-fetch`, `artwork-invalid-image`, `job-failed`,
+`icloud-sync-active`, `invalid-source`, `inbox-preview-stale`, `trim-range`,
+`trim-result-too-short`, `capability-unavailable`, `invalid-query` and
+`plan-stale`, with `internal-error` for the base. The kit supplies three more:
+`NotFound` (`not-found` 404), `DomainConflict` (`conflict` 409) and
+`ValidationFailed` (`validation-error` 422). Every class sets `code` and
+`status_code`. Request validation failures map to the kit's validation problem
+with field errors. An unhandled exception is a 500 problem with no detail, and
+5xx responses are logged with their traceback through `log_server_errors`.
 
 Content-check failures (missing tags, path and tag disagreement, unreadable
 stream, missing file) are data in `track_check`, not exceptions. The client
