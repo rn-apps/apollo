@@ -3,7 +3,9 @@
 from pathlib import Path
 
 import pytest
+from pydantic import ValidationError
 from rn_forge.commons import YamlUtils
+from rn_forge.commons.lang.settings import SettingsError
 
 from apollo_api.platform.runtime import beets_config, prepare
 from apollo_api.platform.settings import Settings
@@ -113,3 +115,15 @@ def test_s1_2_1_4_beets_config(tmp_path: Path):
     assert read["directory"] == str((tmp_path / "library").resolve())
     assert read["library"] == str((tmp_path / "state" / "db" / "library.db").resolve())
     assert read["paths"]["default"] == "%first{$genres}/$albumartist/$album/$title"
+
+
+def test_s1_13_1_1_bad_variable_named() -> None:
+    with pytest.raises(SettingsError) as excinfo:
+        Settings.load({"APOLLO_JOB_HISTORY_LIMIT": "x"})
+    assert "APOLLO_JOB_HISTORY_LIMIT" in str(excinfo.value)
+
+
+def test_s1_13_1_2_frozen() -> None:
+    settings = Settings(_env_file=None)
+    with pytest.raises(ValidationError):
+        settings.bind_host = "x"  # type: ignore[misc]

@@ -21,7 +21,7 @@
 | [F1.10 — Errors on pykit's classes](F1.10-errors-on-pykit.md) | Active | release-1 | 1 New · 1 Closed |
 | [F1.11 — Current kiln, ngkit 0.9 and pykit floors](F1.11-current-kiln-and-ngkit.md) | New | — | 2 New |
 | [F1.12 — Retire the starter items route](F1.12-starter-items-route.md) | New | — | 1 New |
-| [F1.13 — Settings on pykit's `EnvSettings`](F1.13-settings-on-envsettings.md) | New | — | 1 New |
+| [F1.13 — Settings on pykit's `EnvSettings`](F1.13-settings-on-envsettings.md) | Closed | release-1 | 1 Closed |
 
 <!-- END derived features -->
 

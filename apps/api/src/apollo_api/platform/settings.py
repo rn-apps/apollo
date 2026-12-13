@@ -4,10 +4,11 @@ from functools import lru_cache
 from pathlib import Path
 
 from pydantic import Field
-from pydantic_settings import BaseSettings, SettingsConfigDict
+from pydantic_settings import SettingsConfigDict
+from rn_forge.commons.lang.settings import EnvSettings
 
 
-class Settings(BaseSettings):
+class Settings(EnvSettings):
     """Application settings loaded from ``APOLLO_*`` environment variables.
 
     ``state_dir`` is disposable state: both SQLite databases are rebuildable or
@@ -83,4 +84,4 @@ class Settings(BaseSettings):
 @lru_cache
 def get_settings() -> Settings:
     """Return the process-wide settings, built once."""
-    return Settings()
+    return Settings.load()

@@ -130,10 +130,9 @@ dependencies = [
     { name = "httpx" },
     { name = "mediafile" },
     { name = "mutagen" },
-    { name = "pydantic-settings" },
     { name = "python-multipart" },
     { name = "rn-forge-cli" },
-    { name = "rn-forge-commons" },
+    { name = "rn-forge-commons", extra = ["settings"] },
     { name = "rn-forge-fastapi", extra = ["sse"] },
     { name = "rn-forge-sqlalchemy", extra = ["migrations", "sqlite"] },
     { name = "rn-forge-web" },
@@ -147,10 +146,9 @@ requires-dist = [
     { name = "httpx", specifier = ">=0.28.1" },
     { name = "mediafile", specifier = ">=0.17.0" },
     { name = "mutagen", specifier = ">=1.48.1" },
-    { name = "pydantic-settings", specifier = ">=2.16.3" },
     { name = "python-multipart", specifier = ">=0.0.34" },
     { name = "rn-forge-cli", specifier = ">=0.2.2,<0.3" },
-    { name = "rn-forge-commons", specifier = ">=0.10.3,<0.11" },
+    { name = "rn-forge-commons", extras = ["settings"], specifier = ">=0.10.3,<0.11" },
     { name = "rn-forge-fastapi", extras = ["sse"], specifier = ">=0.5.4,<0.6" },
     { name = "rn-forge-sqlalchemy", extras = ["migrations", "sqlite"], specifier = ">=0.2.6,<0.3" },
     { name = "rn-forge-web", specifier = ">=0.4.0,<0.5" },
@@ -1901,6 +1899,9 @@ wheels = [
 [package.optional-dependencies]
 pydantic = [
     { name = "pydantic" },
+]
+settings = [
+    { name = "pydantic-settings" },
 ]
 
 [[package]]
