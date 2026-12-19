@@ -1,4 +1,4 @@
-"""Platform tables: jobs, their logs, the audit trail and settings."""
+"""Platform tables: the audit trail and settings, plus the kit's job tables."""
 
 from __future__ import annotations
 
@@ -6,11 +6,15 @@ import enum
 import uuid
 from datetime import UTC, datetime
 from enum import StrEnum
-from typing import Any
+from typing import Any, Final
 
 from rn_forge.sqlalchemy import Base, UTCDateTime
-from sqlalchemy import JSON, Enum, ForeignKey, Integer, String, Text
+from rn_forge.sqlalchemy.jobs import Job, JobLog
+from sqlalchemy import JSON, Enum, Integer, String, Text
 from sqlalchemy.orm import Mapped, mapped_column
+
+#: The kit's job tables, imported so they register on `Base.metadata`.
+_KIT_TABLES: Final = (Job, JobLog)
 
 
 def utcnow() -> datetime:
@@ -36,67 +40,6 @@ def enum_column(kind: type[StrEnum]) -> Enum:
         length=32,
         values_callable=values,
     )
-
-
-class JobState(enum.StrEnum):
-    """Persistent lifecycle states for background work."""
-
-    PENDING = "pending"
-    RUNNING = "running"
-    SUCCEEDED = "succeeded"
-    FAILED = "failed"
-    CANCELLED = "cancelled"
-
-
-class JobType(enum.StrEnum):
-    """Supported long-running operation categories."""
-
-    SCAN = "scan"
-    RELOCATE = "relocate"
-    BULK_EDIT = "bulk_edit"
-    DOWNLOAD = "download"
-    REPLACE = "replace"
-    APPLE_SYNC = "apple_sync"
-    INTAKE = "intake"
-    ARTWORK = "artwork"
-    CHECK = "check"
-    APPLE_STATS = "apple_stats"
-    TRIM = "trim"
-
-
-class Job(Base):
-    """Durable work request, progress, outcome, and timing."""
-
-    __tablename__ = "job"
-    id: Mapped[str] = mapped_column(String(32), primary_key=True, default=new_id)
-    type: Mapped[JobType] = mapped_column(enum_column(JobType), index=True)
-    state: Mapped[JobState] = mapped_column(
-        enum_column(JobState), default=JobState.PENDING, index=True
-    )
-    payload: Mapped[dict[str, Any]] = mapped_column(JSON)
-    result: Mapped[dict[str, Any] | None] = mapped_column(JSON)
-    error: Mapped[str | None] = mapped_column(Text)
-    progress: Mapped[int] = mapped_column(Integer, default=0)
-    progress_note: Mapped[str | None] = mapped_column(String(300))
-    cancel_requested: Mapped[int] = mapped_column(Integer, default=0)
-    created_at: Mapped[datetime] = mapped_column(
-        UTCDateTime(), default=utcnow, index=True
-    )
-    started_at: Mapped[datetime | None] = mapped_column(UTCDateTime())
-    finished_at: Mapped[datetime | None] = mapped_column(UTCDateTime())
-
-
-class JobLog(Base):
-    """User-visible event associated with one durable job."""
-
-    __tablename__ = "job_log"
-    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
-    job_id: Mapped[str] = mapped_column(
-        ForeignKey("job.id", ondelete="CASCADE"), index=True
-    )
-    ts: Mapped[datetime] = mapped_column(UTCDateTime(), default=utcnow)
-    level: Mapped[str] = mapped_column(String(10))
-    message: Mapped[str] = mapped_column(Text)
 
 
 class AuditOp(enum.StrEnum):

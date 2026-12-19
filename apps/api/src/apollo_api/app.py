@@ -1,8 +1,8 @@
 """The ASGI application: `task api:dev` serves `app`.
 
 The lifespan prepares the runtime tree, initialises logging to its `logs/`
-directory, migrates `apollo.db` to head, opens it and starts the beets library
-actor once at startup, and closes both in reverse order. Request bodies are
+directory, migrates `apollo.db` to head, opens it, starts the beets library
+actor and the job worker once at startup, and closes them in reverse order. Request bodies are
 limited to 25 MiB for artwork uploads.
 """
 
@@ -22,6 +22,7 @@ from rn_forge.sqlalchemy.migrate import run_migrations
 from rn_forge.web import ProblemRegistry, default_registry
 
 from apollo_api.index.actor import open_library_actor
+from apollo_api.jobs.worker import build_worker
 from apollo_api.migrations import SCRIPT_LOCATION
 from apollo_api.platform.db import open_database
 from apollo_api.platform.errors import ApolloError
@@ -36,7 +37,7 @@ _LOG = AppLogger.get_logger("apollo")
 
 @asynccontextmanager
 async def lifespan(app: FastAPI) -> AsyncGenerator[None]:
-    """Prepare the runtime tree, start logging, migrate apollo.db, open it and the library actor."""
+    """Prepare the runtime tree, start logging, migrate apollo.db, open it, the library actor, and start the job worker."""
     settings = get_settings()
     prepare(settings)
     AppLogger.initialize(
@@ -58,9 +59,12 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None]:
     )
     engine, app.state.sessions = open_database(settings.apollo_db_path)
     app.state.library = open_library_actor(settings)
+    app.state.jobs = build_worker(app.state.sessions, app.state.library, settings)
     try:
+        await app.state.jobs.start()
         yield
     finally:
+        await app.state.jobs.close()
         app.state.library.close()
         await engine.dispose()
 

@@ -88,5 +88,5 @@ def test_s1_4_2_3_startup_migrates() -> None:
     for _ in range(2):
         with TestClient(create_app()):
             pass
-        assert _version(path) == ["0001"]
+        assert _version(path) == ["0002"]
         assert _tables(path) == TABLES
