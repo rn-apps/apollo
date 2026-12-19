@@ -3,16 +3,14 @@
 # The repository standard — apollo
 
 This is `docs/reference/standard-repo.md` from the kiln repo, rendered with this
-repo's archetype, docs profile and task surface filled in. It is the normative
-text for anyone — human or agent — working here. The reasoning behind each rule
-is a kiln ADR; this file states the rule.
+repo's archetype and task surface filled in. It is the normative text for anyone
+— human or agent — working here. The reasoning behind each rule is a kiln ADR;
+this file states the rule.
 
 - **Archetype:** `python-web-app` — a uv workspace with one API member at
   `apps/api` (backend `fastapi`) plus a pnpm-managed Nx frontend workspace
   whose one application is `apps/web` (`angular`), `src/` layout, pytest, ruff
   and pyright, GitHub Actions.
-- **Docs profile:** `mkdocs` — the full area model, a derived nav, and a strict
-  site build inside `task validate`.
 - **CI:** GitHub Actions, Sonar on, release by tag-exists check.
 
 ## 1. One entrypoint
@@ -26,24 +24,25 @@ The developer surface for this repo is exactly:
 | -- | -- |
 | `task api:dev` | Run the API dev server on port 8000. |
 | `task build` | Build the API's wheel and sdist, and the frontend. |
-| `task clean` | Remove build outputs, caches, and the rendered docs site. |
+| `task clean` | Remove build outputs, caches, the docs site and the installed environments, after asking; run task setup after. |
 | `task dev` | Run the API and the frontend dev servers together; Ctrl-C stops both. |
 | `task docs:build` | Build the MkDocs site into .docs-site/ (or $1 when given). |
 | `task docs:generate` | Regenerate the docs' derived regions. |
 | `task docs:serve` | Serve the docs site locally with live reload on http://127.0.0.1:8080. |
 | `task format` | Format Python code, Prettier-formatted files, TOML, YAML and Markdown prose in place. |
-| `task kiln:apply` | Re-render the generated files from .rn-forge/kiln/config.toml. Pass --dry-run, or --force \<path> to overwrite a drifted file, after `--`. |
-| `task kiln:diff` | Show every generated file that differs from a fresh render, writing nothing. Pass --artifact \<key or path> after `--` to limit it to one. |
+| `task kiln:apply` | Re-render the generated files from .rn-forge/kiln/config.toml with the kiln [kiln] ref pins. On a terminal it asks before overwriting a drifted or conflicting file; pass --force-all, --dry-run or --force \<path> after `--`. |
+| `task kiln:diff` | Show every generated file that differs from a fresh render, writing nothing. Pass paths after `--` to limit it to those files. |
 | `task kiln:pin` | Pin kiln to a branch's newest commit, a tag or a SHA and re-render with it. Pass it after `--`; with none, follow `track`. |
-| `task kiln:upgrade` | Pin kiln to a ref after `--` (or follow `track`), apply the new kiln's standard, move the rn-forge ranges to its pin table and run `task validate`. A failure restores the previous pin, files and locks unless FORCE=1. |
+| `task kiln:upgrade` | Pin kiln to a ref after `--` (or follow `track`), re-resolve config.toml against the new kiln's defaults, apply its standard, move the rn-forge ranges to its pin table and run `task setup`, `task format` and `task validate`. A failure restores the previous pin, files and locks unless FORCE=1. |
 | `task lint` | Every lint — Python, imports, the frontend's Nx lint, Prettier formatting, the generated API client, Markdown, TOML and YAML formatting, kiln's checks (generated files, task layout, CI, dependencies, docs), workflow security, dependency vulnerabilities, dependency licences. |
 | `task setup` | Install the project and its dev + docs dependency groups. |
 | `task sonar:local` | Run the coverage tests and scan the checked-out branch on SonarCloud, awaiting the quality gate. Needs SONAR_TOKEN and sonar-scanner on PATH; pass --dry-run after -- to print the commands. |
+| `task sync` | Re-install exactly what the lock files list, and prune the toolchain caches in the repository. |
 | `task test` | Run the API's pytest suite and the frontend's tests; pytest arguments after -- go to the API suite. |
 | `task test:coverage` | Run both test suites with coverage reports (used by CI/Sonar). |
 | `task typecheck` | Type-check the API in pyright strict mode and the frontend through its Angular build. |
 | `task validate` | The aggregate gate — lint, typecheck, test, docs build. Any failure fails. |
-| `task version` | Print the package version from pyproject.toml. |
+| `task version` | Print the package version, or bump it, stamp its CHANGELOG.md [Unreleased] section and format it (pass -- patch\|minor\|major\|x.y.z). |
 | `task web:client` | Regenerate the frontend's API client from the API's OpenAPI document. |
 | `task web:dev` | Run the frontend dev server. |
 
@@ -82,8 +81,9 @@ committed, and `task lint` fails when they differ from what the API produces.
 
 Every other task is `internal: true`. The root `Taskfile.yml` holds wrappers
 only: each of its commands is a `task:` call into a `tasks/*.yml` namespace.
-`kiln doctor`'s `task-layout` check enforces both halves of that, and fails if
-any gate stops being reachable from `validate`.
+kiln's render tests hold both halves of that, and that every gate stays
+reachable from `validate`; `kiln doctor`'s `generated` check fails a hand edit
+of either file.
 
 ## 2. One owner per file, or per block
 
@@ -93,11 +93,11 @@ Every path kiln writes or reads has exactly one of these kinds:
 | -- | -- | -- | -- | -- |
 | **managed** | kiln | `kiln apply` | the file's SHA-256 | `generated`: drift if the file differs |
 | **block** | kiln (the fence); repo (the rest of the file) | `kiln apply` | the body's SHA-256 and the markers | `generated`: drift if the body differs |
-| **derived region** | kiln (the fence); repo (the rest of the file) | `kiln docs-generate`, and `kiln new` | nothing | `docs-generate`: stale if regenerating it from the repo's inputs differs |
+| **derived region** | kiln (the fence); repo (the rest of the file) | `task docs:generate`, and `kiln new` | nothing | `docs-generate`: stale if regenerating it from the repo's inputs differs |
 | **seeded** | repo, after the first write | `kiln apply`, once, when absent | creation only | nothing, including presence |
 | **scaffolded** | repo | `kiln new`'s scaffold step, once | its path, in `metadata.scaffolded`, by `kiln new` only | nothing |
 | **repo** | repo | never kiln | nothing | the repo's own tasks |
-| **input** | repo | the owner, or `kiln config-update` | the hash of its parsed content, as `config_hash` | nothing compares it; `kiln apply` re-renders from it |
+| **input** | repo | the owner, or `task kiln:upgrade` | the hash of its parsed content, as `config_hash` | nothing compares it; `kiln apply` re-renders from it |
 | **baseline** | kiln | `kiln apply` | — (it is the record; it never hashes itself) | `generated` reads it |
 | **derived data** | kiln | kiln, at run time | nothing | nothing; gitignored |
 
@@ -107,19 +107,19 @@ Every path kiln writes or reads has exactly one of these kinds:
 - **Seeded** and **scaffolded** differ only in who writes them. A seeded file is
   an apply artifact, so a later `kiln apply` recreates it if it is absent and
   never touches it if present. A scaffolded file (`pyproject.toml`,
-  `README.md`, `CLAUDE.md`, the bodies of `AGENTS.md` and `mkdocs.yml`, the
-  first `src/` and `tests/`) is written by `kiln new` before its first apply,
-  and never again.
+  `README.md`, the body of `mkdocs.yml`, the first `src/` and `tests/`) is
+  written by `kiln new` before its first apply, and never again.
 - `.tmp/` is the repo's scratch root: disposable, gitignored, removed by
   `task clean`. Tests and tools write their output under it, and nothing kiln
   or the repo keeps lives there.
 - Paths kiln neither writes nor reads (`.claude/**`, `.codex/**`, installed
   skills) are not kiln's and have no kind.
 - The instruction files are **split by audience.** `README.md` is for people and
-  carries no agent directive. `AGENTS.md` is the agent instructions: its body
-  is repo-owned and kiln's block is in it, and a tool that adds its own block
-  does not own the file. `CLAUDE.md` is `@AGENTS.md` plus what only Claude
-  should read, and carries no block.
+  carries no agent directive. `AGENTS.md` and `CLAUDE.md` are owner files, and
+  kiln writes neither body. kiln adds one block to `AGENTS.md`, and the first
+  `kiln apply` creates the file holding that block alone. agentkit adds its
+  own blocks. No tool that adds a block owns the file, and kiln's checks read
+  only kiln's block.
 
 Managed here: `Taskfile.yml`, `tasks/*.yml`, `.editorconfig`, `.prettierrc`,
 `.github/workflows/*.yml`, `.github/actions/setup`, `sonar-project.properties`
@@ -140,7 +140,9 @@ Seeded here: `README.md`, `docs/_areas.yml`, `docs/_structure.md`, each area's
 Repo-owned: `pyproject.toml`, `src/`, `tests/` and `scripts/**`. After
 scaffolding, doctor ignores their content and the content and presence of seeded
 files. Repository validation tasks may check these independently. Only managed
-files and fenced blocks remain kiln's responsibility.
+files and fenced blocks remain kiln's responsibility. The one exception is
+`pyproject.toml`'s ruff `TID251` keys (§4), which `kiln apply` rewrites and
+`kiln doctor`'s `banned-api` checks.
 
 To change a managed file, change `.rn-forge/kiln/config.toml` and run
 `kiln apply`. To change what kiln renders, change kiln's templates: every
@@ -170,8 +172,8 @@ release:
 
 ```toml
 dependencies = [
-  "rn-forge-commons>=0.10.1,<0.11",
-  "rn-forge-cli>=0.2.1,<0.3",
+  "rn-forge-commons>=0.10.8,<0.11",
+  "rn-forge-cli>=0.2.7,<0.3",
 ]
 ```
 
@@ -179,7 +181,7 @@ The dependency source is config: `git` + ref, which is CI-capable, or a local
 `path`, which is not. `kiln doctor`'s `rn-forge-deps` check enforces required,
 allowed and pinned-or-ranged, accepts a branch or path source with a warning,
 and refuses one in a publish job. A breaking pykit release is
-`kiln config upgrade --apply`, not a template change.
+`task kiln:upgrade`, not a template change.
 
 Every root outside `python-lib` sets `[tool.uv] no-sources = true`. pykit's tags
 sit on different commits, and pykit's own workspace sources would otherwise make
@@ -198,12 +200,22 @@ not edit the ref by hand: `task kiln:apply` would then run the old kiln.
 
 A new kiln can raise the rn-forge floors, which `task kiln:pin` does not take,
 because `pyproject.toml` is this repository's own. Run
-`task kiln:upgrade -- <ref>` instead. The kiln at that ref pins itself, applies
-its standard, rewrites every rn-forge range to its pin table, prints the release
-notes in between, and runs `task setup` and `task validate`. It needs a clean
-working tree. A failure restores the previous pin, files and locks;
-`task kiln:upgrade FORCE=1 -- <ref>` keeps an applied upgrade so you can fix
-what `task validate` reports.
+`task kiln:upgrade -- <ref>` instead. The kiln at that ref pins itself,
+re-resolves `config.toml` against its own defaults (a key edited here is kept as
+an override, and a config from an older `schema_version` is migrated), applies
+its standard, rewrites every rn-forge range to its pin table (and every ngkit
+dependency, a release tarball or an older npm range, to its npm release, with
+the Angular peer floors that release needs, relocking `pnpm-lock.yaml`), prints
+the release notes in between, and runs `task setup`, `task format` and
+`task validate`. It needs a clean working tree. A failure restores the previous
+pin, files and locks; `task kiln:upgrade FORCE=1 -- <ref>` keeps an applied
+upgrade so you can fix what `task validate` reports.
+
+Use `task kiln:upgrade` to move to a newer kiln. Use `task kiln:pin` to take a
+kiln's files without its floors: to try a kiln fix before you commit to it, to
+go back to an older ref, or while this repository cannot take the floors a new
+kiln raises. It neither validates nor restores, so run `task validate` after it.
+`task kiln:apply` re-renders with the kiln already pinned.
 
 ## 4. The import boundary
 
@@ -217,6 +229,16 @@ that owns them.
 `rn-forge-commons` and `rn-forge-cli` remain the only rn-forge packages this
 repo may import. Every other rn-forge component — `rn-forge-tooling` and kiln
 included — is a subprocess or nothing.
+
+The second half of the boundary is ruff's `TID251`. `kiln apply` renders a
+`banned-api` table from the replacement maps that `rn-forge-commons`,
+`rn-forge-cli` and `rn-forge-tooling` ship, keeping only the entries whose
+replacement the repository's declared floors already include, so a ban never
+gets ahead of the pykit the repository is guaranteed to have. Each message names
+the replacement. Tests are exempt; in pykit's own workspace, each provider
+member is exempt in its own source directory. A file that must import a replaced
+module directly, such as one process adapter, is listed in the archetype table's
+`raw_imports`.
 
 ## 5. What CI checks, and what it does not
 
@@ -259,14 +281,12 @@ nothing checks them.
 ## 8. Configuration
 
 `.rn-forge/kiln/config.toml` is the one committed input. Kiln owns only its
-`.rn-forge/kiln/` namespace and ignores sibling directories. Configuration is
-resolved once: `kiln new --config <path|git-url[@ref]>` deep-merges kiln
-defaults, each source layer and flags — lists replace — and records a `git+`
-source in a `[source]` table; a local file is read and not recorded.
-`kiln apply` and `kiln doctor` read only the committed file.
-`kiln config update` re-resolves the source with the running kiln,
-`kiln config upgrade` with a newer one; each changes nothing without `--apply`,
-and keeps a key edited here as a repo override.
+`.rn-forge/kiln/` namespace and ignores sibling directories. It is sparse: a key
+set here is active, and every other key is commented out with kiln's current
+default, which it follows. `kiln new --config <path>` reads a local file as the
+starting choices and does not record it. `kiln apply` and `kiln doctor` read
+only the committed file. `task kiln:upgrade` re-renders it with the kiln it
+moves to, keeping the keys set here.
 
 ## 9. kiln's architecture baseline
 
@@ -293,25 +313,42 @@ model.
 | `pnpm-audit` | `task node:lint:audit` | S |
 | Nx lint, typecheck, test, build | `task node:*`, `task ci:test` | S |
 | pytest | `task test` | S |
-| Docs strict build | `task docs:build` | D: `[docs] profile = "mkdocs"` |
+| Docs strict build | `task docs:build` | D: every repository |
 | `dependency-review` | action | S |
 | Sonar | `sonar` job | C: `[ci] sonar`, default `true` |
 | Release | `release` job | C: `[ci] release`, default `tag-exists`; `pypi` for `python-lib`; `nx-dispatch` or `npm` for `node-lib`; `none` |
 | `verify-release` | `task ci:verify-release` | D: a release mode other than `none` |
-| Docs deploy | `docs` job | D: `[docs] profile = "mkdocs"` |
+| Docs deploy | `docs` job | D: every repository |
 | `ci-ok` | none | S |
 | `licenses` | `task python:lint:licenses` | C: `[ci.checks] licenses`, default `true`; a table sets `deny` and `ignore` |
 | `secret-scan` | `task ci:secret-scan` | C: `[ci.checks] secret-scan`, default `true` |
 | `umbrella-release` | `task ci:release:umbrella` | C: `[ci.checks] umbrella-release`, default `false` |
+| `release-evidence` | `task ci:release:evidence` | C: `[ci.checks] release-evidence`, default `false` |
 | `scorecard` | none | C: `[ci.checks] scorecard`, default `false`; public repositories only |
+
+### Security controls
+
+What a release's evidence record reports for each security control. A control
+this repository does not run is recorded `not run`.
+
+| Control | Effect | Result from | Evidence |
+| -- | -- | -- | -- |
+| Dependency audit (`pip-audit`, `pnpm-audit`) | fails the build | the conclusion of the job that runs `task lint` | that job's URL and the step name |
+| Licence inventory (`licenses`) | fails the build | the conclusion of the job that runs `task lint` | that job's URL and the step name, with the deny list in force |
+| Source scan (ruff check and format, Nx lint, typecheck, test, build) | fails the build | the conclusion of the job that runs `task lint` | that job's URL and the step name |
+| Secret scan (`secret-scan`) | fails the build | the `secret-scan` job's conclusion | the job's URL |
+| Push protection | blocks the push | not read by CI: recorded `not checked` and filled when the page is rendered | the API call and its date |
+| SBOM | reports only | a `*.cdx.json` asset on each package's GitHub release | the release URL and the asset names |
+| Attestation | reports only | `gh attestation verify` on each released artifact, or the PyPI integrity API for each wheel when `[ci] release = "pypi"` | the HTTP status per file |
+| `SECURITY.md` | reports only | the file exists at the repository root at the pushed commit | its path |
+| Scorecard (`scorecard`) | reports only | the newest `scorecard.yml` run on the default branch | its run URL, score, version and the commit it scored |
 
 A repository-owned workflow is allowed only for a scheduled or non-gating run;
 it keeps its own action pins current through Dependabot, which ignores the
 actions kiln pins.
 
-**Dependabot and releases.** Dependabot pull requests are not merged into a
-branch that publishes. A release absorbs the open Dependabot updates on its
-release branch before the cut, and the repository's release runbook says how.
-Security updates are the exception: they ignore `target-branch` and open against
-the default branch, so they ship as an urgent patch release, not held for the
-next cut.
+**Dependabot and releases.** Dependabot pull requests open against `main` and
+are never merged there, because `main` publishes. A release branch absorbs them
+before the cut, as the rendered `docs/runbooks/releasing.md` says. A security
+update is the exception: it ships in a patch release of its own, not held for
+the next cut.

@@ -80,10 +80,10 @@ Every list answers in the kit's cursor shape,
 
 The kit's `keyset` serves SQLAlchemy selects only, so beets lists carry their
 own token, built in `index/paging`
-([F1.5](../specs/epics/E1-backend-foundation/F1.5-beets-actor.md)). They always
-return `totalSize`, which `fetch_page` counts with the page. A malformed beets
-token, or one presented with a different `q` or `sort`, answers the kit's 400
-`InvalidCursor` problem. Beets routes read `pageToken` through apollo's own
+([F1.5](../specs/epics/E1-E10/E1-backend-foundation/F1.5-beets-actor.md)). They
+always return `totalSize`, which `fetch_page` counts with the page. A malformed
+beets token, or one presented with a different `q` or `sort`, answers the kit's
+400 `InvalidCursor` problem. Beets routes read `pageToken` through apollo's own
 dependency, because the kit's `page_params` decodes only the kit's tokens. Pages
 follow the API's casing rule like every body: camelCase on the wire, snake_case
 in Python, through `rn_forge.web.WireModel`. Beets fields are camelCased too,

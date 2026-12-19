@@ -2,8 +2,9 @@
 version: "3"
 
 # The only entrypoint. Nobody — human, agent or CI — invokes `uv`, `pytest`,
-# `ruff`, `pyright`, `mkdocs` or `kiln` directly; `kiln doctor`'s `ci-entrypoint`
-# check enforces that for every workflow file.
+# `ruff`, `pyright`, `mkdocs`, `lint-imports`, `kiln`, `pnpm`, `npx`, `nx` or
+# `ng` directly; `kiln doctor`'s `ci-entrypoint` check enforces that for every
+# workflow file.
 #
 # This file holds wrappers only: every task below is a list of calls into
 # tasks/*.yml. Anything that shells out lives in the namespace file that owns
@@ -22,8 +23,8 @@ env:
 # this file alone. go-task passes these to each included file; a namespace file
 # that declared its own would shadow them.
 vars:
-  KILN: 'uvx --from "rn-forge-kiln @ git+https://github.com/rn-forge/kiln@703eefa056af5090cbdafd374f67677d02e08b81" kiln'
-  DEVOPS: 'uvx --from "rn-forge-kiln @ git+https://github.com/rn-forge/kiln@703eefa056af5090cbdafd374f67677d02e08b81" kiln-devops'
+  KILN: 'uvx --from "rn-forge-kiln @ git+https://github.com/rn-forge/kiln@c2c47b236889161e1ac93dedbcdf3a4c93c65ffe" kiln'
+  DEVOPS: 'uvx --from "rn-forge-kiln @ git+https://github.com/rn-forge/kiln@c2c47b236889161e1ac93dedbcdf3a4c93c65ffe" kiln-devops'
 
 includes:
   quality: tasks/quality.yml
@@ -41,8 +42,13 @@ tasks:
   setup:
     desc: Install the project and its dev + docs dependency groups.
     cmds:
-      - task: python:install
-      - task: node:install
+      - task: sync
+
+  sync:
+    desc: Re-install exactly what the lock files list, and prune the toolchain caches in the repository.
+    cmds:
+      - task: python:sync
+      - task: node:sync
 
   validate:
     desc: The aggregate gate — lint, typecheck, test, docs build. Any failure fails.
@@ -140,14 +146,18 @@ tasks:
       - task: node:build
 
   version:
-    desc: Print the package version from pyproject.toml.
+    desc: Print the package version, or bump it, stamp its CHANGELOG.md [Unreleased] section and format it (pass -- patch|minor|major|x.y.z).
     cmds:
       - task: python:version
 
   clean:
-    desc: Remove build outputs, caches, and the rendered docs site.
+    desc: Remove build outputs, caches, the docs site and the installed environments, after asking; run task setup after.
+    prompt: 'Remove build outputs, caches and the installed environments? Run task setup after.'
     cmds:
       - task: workspace:clean
+      - task: docs:clean
+      - task: node:clean
+      - task: python:clean
 
   dev:
     desc: Run the API and the frontend dev servers together; Ctrl-C stops both.

@@ -6,11 +6,17 @@ version: "3"
 
 tasks:
   install:
-    desc: Install the frontend workspace's locked dependencies.
+    desc: Install the frontend workspace's dependencies, re-locking pnpm-lock.yaml when package.json changed (frozen on CI).
     internal: true
     cmds:
-      - pnpm install --frozen-lockfile
+      - pnpm install
 
+  sync:
+    desc: Re-install exactly what pnpm-lock.yaml lists, then reset the Nx cache and daemon.
+    internal: true
+    cmds:
+      - task: install
+      - pnpm exec nx reset
   lint:
     desc: Lint the frontend workspace with Nx.
     internal: true
@@ -56,9 +62,12 @@ tasks:
   test:
     desc: Test the frontend workspace with Nx.
     internal: true
+    # From Node 25, Node's own Web Storage defines an undefined `localStorage`
+    # that hides jsdom's in Vitest. Remove once jsdom or Vitest handle it.
     cmds:
-      - pnpm nx run-many -t test
-
+      - |
+        export NODE_OPTIONS="--no-experimental-webstorage${NODE_OPTIONS:+ $NODE_OPTIONS}"
+        pnpm nx run-many -t test
   build:
     desc: Build the frontend workspace with Nx.
     internal: true
@@ -76,3 +85,10 @@ tasks:
     internal: true
     cmds:
       - pnpm nx run-many -t e2e
+
+  clean:
+    desc: Remove the Nx cache, coverage, the Angular cache, the web app's dist and every node_modules.
+    internal: true
+    cmds:
+      - rm -rf .nx coverage .angular apps/web/dist
+      - find . -name node_modules -type d -prune -exec rm -rf {} +

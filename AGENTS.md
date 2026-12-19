@@ -33,16 +33,17 @@ back in this repository.
 ## Repository standard (kiln)
 
 This repo is generated and checked by [kiln](https://github.com/rn-forge/kiln).
-The standard, rendered for this repo's archetype and docs profile, is
+What it is and how to set it up are in [README.md](README.md). The standard,
+rendered for this repo's archetype, is
 [.rn-forge/kiln/standard.md](.rn-forge/kiln/standard.md). Read it before
 changing anything structural.
 
 - **Archetype:** `python-web-app` (backend: `fastapi`, frontend: `angular`) ·
-  **Docs profile:** `mkdocs` · **CI:** GitHub Actions, Sonar on
+  **CI:** GitHub Actions, Sonar on
 - **Entrypoint:** `task`. Never invoke `uv`, `pytest`, `ruff`, `pyright`,
-  `mkdocs`, `pnpm`, `npx`, `nx`, `ng` or `kiln` directly, in a workflow or in
-  a document — the ten root verbs are
-  `setup validate lint format typecheck test test:coverage build clean version`,
+  `mkdocs`, `lint-imports`, `pnpm`, `npx`, `nx`, `ng` or `kiln` directly, in a
+  workflow or in a document — the eleven root verbs are
+  `setup sync validate lint format typecheck test test:coverage build clean version`,
   plus `docs:build docs:serve docs:generate` and `api:dev`, plus `web:dev`,
   and `dev` runs both.
 - **Frontend:** `angular`, managed by pnpm + Nx at `apps/web` (project `web`).

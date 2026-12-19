@@ -7,7 +7,7 @@ version: "3"
 # What the CI workflow calls for a single-package Python repo's per-package pipeline. These
 # are public tasks, not `internal`: a workflow step runs them from the command
 # line, which go-task refuses for an internal task. They are CI's, not a
-# developer's; the ten root verbs do not change.
+# developer's; the eleven root verbs do not change.
 
 tasks:
   lint:workflows:
@@ -127,7 +127,9 @@ tasks:
   suites:
     desc: "CI only: Run one workspace-wide pytest suite."
     cmds:
-      - uv run pytest $SUITE_ARGS
+      - |
+        eval "set -- $SUITE_ARGS"
+        uv run pytest "$@"
 
   verify-release:
     desc: "CI only: Install the release from its git tag, outside the repository, and import it (-- <tag>)."
