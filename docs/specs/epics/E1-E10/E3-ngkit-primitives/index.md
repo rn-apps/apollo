@@ -2,16 +2,17 @@
 
 |  |  |
 | -- | -- |
-| **State** | New |
+| **State** | Active |
+| **Start Date** | 2026-12-19 |
 
 <!-- BEGIN derived features -->
 
 | Feature | State | Iteration | Stories |
 | -- | -- | -- | -- |
-| [F3.1 — Overlays: modal, side panel and confirm](F3.1-overlays.md) | New | — | 1 New |
-| [F3.2 — Form controls](F3.2-form-controls.md) | New | — | 1 New |
-| [F3.3 — Feedback: states, badges, toast and progress](F3.3-feedback.md) | New | — | 1 New |
-| [F3.4 — Toolbar, selection chip and tabs](F3.4-toolbar-and-selection.md) | New | — | 1 New |
+| [F3.1 — Overlays: modal, side panel and confirm](F3.1-overlays.md) | Active | release-1 | 1 New |
+| [F3.2 — Form controls](F3.2-form-controls.md) | Active | release-1 | 1 New |
+| [F3.3 — Feedback: states, badges, toast and progress](F3.3-feedback.md) | Active | release-1 | 1 New |
+| [F3.4 — Toolbar, selection chip and tabs](F3.4-toolbar-and-selection.md) | Active | release-1 | 1 New |
 | [F3.5 — Virtual data grid](F3.5-data-grid.md) | New | — | 1 New |
 | [F3.6 — Command palette](F3.6-command-palette.md) | New | — | 1 New |
 | [F3.7 — File drop zone](F3.7-file-drop.md) | New | — | 1 New |

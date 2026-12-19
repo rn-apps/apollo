@@ -19,13 +19,13 @@ Jump to:
 | -- | -- | -- | -- |
 | [E1 — Backend foundation](E1-E10/E1-backend-foundation/index.md) | Active | 1 Active · 3 New · 9 Closed | release-1 |
 | [E2 — Frontend foundation](E1-E10/E2-frontend-foundation/index.md) | Active | 1 Active · 1 New · 5 Closed | release-1 |
+| [E3 — ngkit primitives apollo needs](E1-E10/E3-ngkit-primitives/index.md) | Active | 4 Active · 3 New | release-1 |
 | [E4 — Shared domain components](E1-E10/E4-shared-domain-components/index.md) | Active | 1 Active · 6 New · 1 Closed | release-1 |
 
 ### New
 
 | Epic | State | Features | Iterations |
 | -- | -- | -- | -- |
-| [E3 — ngkit primitives apollo needs](E1-E10/E3-ngkit-primitives/index.md) | New | 7 New | — |
 | [E5 — Library browse](E1-E10/E5-library-browse/index.md) | New | 6 New | — |
 | [E6 — Tag editing](E1-E10/E6-tag-editing/index.md) | New | 6 New | — |
 | [E7 — Artwork and annotations](E1-E10/E7-artwork-and-annotations/index.md) | New | 6 New | — |
@@ -46,7 +46,7 @@ Jump to:
 | -- | -- | -- | -- |
 | [E1 — Backend foundation](E1-E10/E1-backend-foundation/index.md) | Active | 1 Active · 3 New · 9 Closed | release-1 |
 | [E2 — Frontend foundation](E1-E10/E2-frontend-foundation/index.md) | Active | 1 Active · 1 New · 5 Closed | release-1 |
-| [E3 — ngkit primitives apollo needs](E1-E10/E3-ngkit-primitives/index.md) | New | 7 New | — |
+| [E3 — ngkit primitives apollo needs](E1-E10/E3-ngkit-primitives/index.md) | Active | 4 Active · 3 New | release-1 |
 | [E4 — Shared domain components](E1-E10/E4-shared-domain-components/index.md) | Active | 1 Active · 6 New · 1 Closed | release-1 |
 | [E5 — Library browse](E1-E10/E5-library-browse/index.md) | New | 6 New | — |
 | [E6 — Tag editing](E1-E10/E6-tag-editing/index.md) | New | 6 New | — |
