@@ -38,9 +38,16 @@ KIT: tuple[tuple[type[Exception], int, str], ...] = (
 )
 
 
+class _Refused(FileMissingError):
+    """A test-only error that publishes ``reason_code``."""
+
+    wire_fields = ("reason_code",)
+
+
 def _subclasses(base: type[ApolloError]) -> Iterator[type[ApolloError]]:
     for sub in base.__subclasses__():
-        yield sub
+        if sub.__module__ == "apollo_api.platform.errors":
+            yield sub
         yield from _subclasses(sub)
 
 
@@ -88,26 +95,33 @@ def test_s1_3_1_1_every_error_registered() -> None:
 def test_s1_3_1_2_extensions() -> None:
     application = create_app()
 
+    async def refused() -> None:
+        raise _Refused("track {} missing", 7, reason_code="gone", path="/a")
+
     async def missing() -> None:
-        raise FileMissingError("track {} missing", 7, track_id=7, reason_code="gone")
+        raise FileMissingError("track {} missing", 7, track_id=7)
 
     async def full() -> None:
         raise WriteFailedError("disk full", path="/a")
 
+    application.add_api_route("/refused", refused)
     application.add_api_route("/missing", missing)
     application.add_api_route("/full", full)
     client = TestClient(application, raise_server_exceptions=False)
-    response_missing = client.get("/missing")
-    body = response_missing.json()
-    assert body["trackId"] == 7
-    assert body["reasonCode"] == "gone"
-    assert response_missing.status_code == 409
+    response = client.get("/refused")
+    body = response.json()
+    assert response.status_code == 409
+    assert body["type"] == "/problems/file-missing"
     assert body["detail"] == "track 7 missing"
+    assert body["reasonCode"] == "gone"
+    assert "path" not in body
     assert "code" not in body
+    response = client.get("/missing")
+    assert response.status_code == 409
+    assert "trackId" not in response.json()
     response = client.get("/full")
     assert response.status_code == 500
     assert "path" not in response.json()
-    assert "pathName" not in response.json()
 
 
 def test_s1_3_1_3_validation_422() -> None:

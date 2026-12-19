@@ -2,26 +2,15 @@
 
 from __future__ import annotations
 
-from collections.abc import Mapping
-from typing import Any
-
-from rn_forge.commons import AppException
+from rn_forge.web import ProblemError
 
 
-def _camel(key: str) -> str:
-    head, *tail = key.split("_")
-    return head + "".join(part.capitalize() for part in tail)
+class ApolloError(ProblemError):
+    """Base domain failure: a stable problem code and an HTTP status.
 
-
-class ApolloError(AppException):
-    """Base domain failure: a stable problem code and an HTTP status."""
-
-    code = "internal-error"
-    status_code = 500
-
-    def problem_extensions(self) -> Mapping[str, Any]:
-        """Publish ``error_data`` as problem extensions, keys camelCased."""
-        return {_camel(key): value for key, value in self.error_data.items()}
+    A subclass publishes only the ``error_data`` members it names in
+    ``wire_fields``.
+    """
 
 
 class FileMissingError(ApolloError):

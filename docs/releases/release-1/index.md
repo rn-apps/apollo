@@ -26,7 +26,7 @@ contract and the test harness).
 | [F1.5 — The beets actor, projections, paging and snapshots](../../specs/epics/E1-E10/E1-backend-foundation/F1.5-beets-actor.md) | E1 | Closed |
 | [F1.6 — Job runtime and event stream](../../specs/epics/E1-E10/E1-backend-foundation/F1.6-jobs-and-events.md) | E1 | Active |
 | [F1.9 — Test harness and layering guardrails](../../specs/epics/E1-E10/E1-backend-foundation/F1.9-harness-and-guardrails.md) | E1 | Closed |
-| [F1.10 — Errors on pykit's classes](../../specs/epics/E1-E10/E1-backend-foundation/F1.10-errors-on-pykit.md) | E1 | Active |
+| [F1.10 — Errors on pykit's classes](../../specs/epics/E1-E10/E1-backend-foundation/F1.10-errors-on-pykit.md) | E1 | Closed |
 | [F1.11 — Current kiln, ngkit 0.9 and pykit floors](../../specs/epics/E1-E10/E1-backend-foundation/F1.11-current-kiln-and-ngkit.md) | E1 | Closed |
 | [F1.13 — Settings on pykit's `EnvSettings`](../../specs/epics/E1-E10/E1-backend-foundation/F1.13-settings-on-envsettings.md) | E1 | Closed |
 | [F2.1 — Web dependencies on current ngkit](../../specs/epics/E1-E10/E2-frontend-foundation/F2.1-web-dependencies.md) | E2 | Closed |

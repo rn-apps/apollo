@@ -43,13 +43,15 @@ single-item tag edits.
 
 Errors are RFC 9457 `application/problem+json`. `ApolloError` subclasses carry a
 stable hyphenated `code` and a `status_code`, and are registered with
-`register_hierarchy`.
+`register_hierarchy`. `ApolloError` subclasses the kit's `ProblemError`: a class
+publishes only the `error_data` members named in its `wire_fields`, camelCased,
+and only below 500.
 
 | Field | Content |
 | -- | -- |
 | `type` | `/problems/<code>` |
 | `title`, `status`, `detail` | from the registry and the exception |
-| extensions | the error's structured detail, for example the refusal reason of a relocation |
+| extensions | the `error_data` members named in the class's `wire_fields`, for example the refusal reason of a relocation |
 | `traceId` | the kit's trace id, in place of the old `X-Request-ID` |
 
 The hierarchy is the 13 subclasses, codes hyphenated: `file-missing`,
