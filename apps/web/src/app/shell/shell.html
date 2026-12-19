@@ -12,9 +12,10 @@
       <app-rail [compact]="layout() === 'icons'" />
     </aside>
   }
-  <main id="main-content" class="min-w-0 flex-1">
-    <ng-content />
-  </main>
+  <div class="flex min-w-0 flex-1 flex-col">
+    <main id="main-content" class="min-w-0 flex-1"><ng-content /></main>
+    <app-bottom-bar />
+  </div>
   @if (layout() === 'tabs') {
     <nav
       aria-label="Primary"
