@@ -32,7 +32,7 @@ contract and the test harness).
 | [F1.13 — Settings on pykit's `EnvSettings`](../../specs/epics/E1-E10/E1-backend-foundation/F1.13-settings-on-envsettings.md) | E1 | Closed |
 | [F2.1 — Web dependencies on current ngkit](../../specs/epics/E1-E10/E2-frontend-foundation/F2.1-web-dependencies.md) | E2 | Closed |
 | [F2.2 — Generated API client](../../specs/epics/E1-E10/E2-frontend-foundation/F2.2-generated-client.md) | E2 | Closed |
-| [F2.3 — Live state: event stream, status store and invalidation](../../specs/epics/E1-E10/E2-frontend-foundation/F2.3-live-state.md) | E2 | Active |
+| [F2.3 — Live state: event stream, status store and invalidation](../../specs/epics/E1-E10/E2-frontend-foundation/F2.3-live-state.md) | E2 | Closed |
 | [F2.4 — apollo theme over ngkit tokens](../../specs/epics/E1-E10/E2-frontend-foundation/F2.4-theme.md) | E2 | Closed |
 | [F2.5 — Shell, navigation, routes and URL state](../../specs/epics/E1-E10/E2-frontend-foundation/F2.5-shell-and-routes.md) | E2 | Active |
 | [F2.6 — Frontend layering lint](../../specs/epics/E1-E10/E2-frontend-foundation/F2.6-frontend-guardrails.md) | E2 | Closed |
