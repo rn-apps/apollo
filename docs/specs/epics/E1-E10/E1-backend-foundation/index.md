@@ -14,7 +14,7 @@
 | [F1.3 — Errors, paging and the API contract](F1.3-api-contract.md) | Closed | release-1 | 3 Closed |
 | [F1.4 — apollo.db](F1.4-apollo-db.md) | Closed | release-1 | 2 Closed |
 | [F1.5 — The beets actor, projections, paging and snapshots](F1.5-beets-actor.md) | Closed | release-1 | 4 Closed |
-| [F1.6 — Job runtime and event stream](F1.6-jobs-and-events.md) | New | — | 4 New |
+| [F1.6 — Job runtime and event stream](F1.6-jobs-and-events.md) | Active | release-1 | 4 New |
 | [F1.7 — Status, tools and capabilities](F1.7-status-and-capabilities.md) | New | — | 2 New |
 | [F1.8 — Audit, trash and undo core](F1.8-audit-and-trash.md) | New | — | 2 New |
 | [F1.9 — Test harness and layering guardrails](F1.9-harness-and-guardrails.md) | Closed | release-1 | 2 Closed |
