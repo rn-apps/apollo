@@ -29,6 +29,7 @@ from apollo_api.platform.errors import ApolloError
 from apollo_api.platform.runtime import prepare
 from apollo_api.platform.settings import get_settings
 from apollo_api.routes import router
+from apollo_api.routes.events import router as events_router
 from apollo_api.routes.jobs import router as jobs_router
 
 MAX_BODY_BYTES: Final = 25 * 1024 * 1024
@@ -83,7 +84,7 @@ def create_app() -> FastApiApp:
             max_body_bytes=MAX_BODY_BYTES,
             log=log_server_errors(AppLogger.get_logger("apollo.http")),
         ),
-        routers=(router, jobs_router),
+        routers=(router, jobs_router, events_router),
         title="apollo",
         lifespan=lifespan,
     )

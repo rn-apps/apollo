@@ -24,7 +24,7 @@ contract and the test harness).
 | [F1.3 — Errors, paging and the API contract](../../specs/epics/E1-E10/E1-backend-foundation/F1.3-api-contract.md) | E1 | Closed |
 | [F1.4 — apollo.db](../../specs/epics/E1-E10/E1-backend-foundation/F1.4-apollo-db.md) | E1 | Closed |
 | [F1.5 — The beets actor, projections, paging and snapshots](../../specs/epics/E1-E10/E1-backend-foundation/F1.5-beets-actor.md) | E1 | Closed |
-| [F1.6 — Job runtime and event stream](../../specs/epics/E1-E10/E1-backend-foundation/F1.6-jobs-and-events.md) | E1 | Active |
+| [F1.6 — Job runtime and event stream](../../specs/epics/E1-E10/E1-backend-foundation/F1.6-jobs-and-events.md) | E1 | Closed |
 | [F1.9 — Test harness and layering guardrails](../../specs/epics/E1-E10/E1-backend-foundation/F1.9-harness-and-guardrails.md) | E1 | Closed |
 | [F1.10 — Errors on pykit's classes](../../specs/epics/E1-E10/E1-backend-foundation/F1.10-errors-on-pykit.md) | E1 | Closed |
 | [F1.11 — Current kiln, ngkit 0.9 and pykit floors](../../specs/epics/E1-E10/E1-backend-foundation/F1.11-current-kiln-and-ngkit.md) | E1 | Closed |

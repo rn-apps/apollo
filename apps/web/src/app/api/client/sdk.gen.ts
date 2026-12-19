@@ -2,7 +2,7 @@
 
 import type { Client, ClientMeta, Options as Options2, RequestResult, TDataShape } from './client';
 import { client } from './client.gen';
-import type { CancelCreateData, CancelCreateErrors, CancelCreateResponses, HealthzListData, HealthzListErrors, HealthzListResponses, ItemsGetData, ItemsGetErrors, ItemsGetResponses, ItemsListData, ItemsListErrors, ItemsListResponses, JobsCreateData, JobsCreateErrors, JobsCreateResponses, JobsGetData, JobsGetErrors, JobsGetResponses, JobsListData, JobsListErrors, JobsListResponses, LivezListData, LivezListErrors, LivezListResponses, PauseCreateData, PauseCreateErrors, PauseCreateResponses, ReadyzListData, ReadyzListErrors, ReadyzListResponses, ResumeCreateData, ResumeCreateErrors, ResumeCreateResponses, WorkerListData, WorkerListErrors, WorkerListResponses } from './types.gen';
+import type { CancelCreateData, CancelCreateErrors, CancelCreateResponses, EventsListData, EventsListErrors, EventsListResponses, HealthzListData, HealthzListErrors, HealthzListResponses, ItemsGetData, ItemsGetErrors, ItemsGetResponses, ItemsListData, ItemsListErrors, ItemsListResponses, JobsCreateData, JobsCreateErrors, JobsCreateResponses, JobsGetData, JobsGetErrors, JobsGetResponses, JobsListData, JobsListErrors, JobsListResponses, LivezListData, LivezListErrors, LivezListResponses, PauseCreateData, PauseCreateErrors, PauseCreateResponses, ReadyzListData, ReadyzListErrors, ReadyzListResponses, ResumeCreateData, ResumeCreateErrors, ResumeCreateResponses, WorkerListData, WorkerListErrors, WorkerListResponses } from './types.gen';
 
 export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends boolean = boolean, TResponse = unknown> = Options2<TData, ThrowOnError, TResponse> & {
     /**
@@ -34,6 +34,13 @@ export const livezList = <ThrowOnError extends boolean = false>(options?: Option
  * Readyz
  */
 export const readyzList = <ThrowOnError extends boolean = false>(options?: Options<ReadyzListData, ThrowOnError>): RequestResult<ReadyzListResponses, ReadyzListErrors, ThrowOnError> => (options?.client ?? client).get<ReadyzListResponses, ReadyzListErrors, ThrowOnError>({ url: '/readyz', ...options });
+
+/**
+ * Stream Events
+ *
+ * Stream job and status frames; every connect starts from the current truth.
+ */
+export const eventsList = <ThrowOnError extends boolean = false>(options?: Options<EventsListData, ThrowOnError>): RequestResult<EventsListResponses, EventsListErrors, ThrowOnError> => (options?.client ?? client).get<EventsListResponses, EventsListErrors, ThrowOnError>({ url: '/v1/events', ...options });
 
 /**
  * List Items
