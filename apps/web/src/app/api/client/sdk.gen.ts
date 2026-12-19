@@ -2,7 +2,7 @@
 
 import type { Client, ClientMeta, Options as Options2, RequestResult, TDataShape } from './client';
 import { client } from './client.gen';
-import type { HealthzListData, HealthzListErrors, HealthzListResponses, ItemsGetData, ItemsGetErrors, ItemsGetResponses, ItemsListData, ItemsListErrors, ItemsListResponses, LivezListData, LivezListErrors, LivezListResponses, ReadyzListData, ReadyzListErrors, ReadyzListResponses } from './types.gen';
+import type { CancelCreateData, CancelCreateErrors, CancelCreateResponses, HealthzListData, HealthzListErrors, HealthzListResponses, ItemsGetData, ItemsGetErrors, ItemsGetResponses, ItemsListData, ItemsListErrors, ItemsListResponses, JobsCreateData, JobsCreateErrors, JobsCreateResponses, JobsGetData, JobsGetErrors, JobsGetResponses, JobsListData, JobsListErrors, JobsListResponses, LivezListData, LivezListErrors, LivezListResponses, PauseCreateData, PauseCreateErrors, PauseCreateResponses, ReadyzListData, ReadyzListErrors, ReadyzListResponses, ResumeCreateData, ResumeCreateErrors, ResumeCreateResponses, WorkerListData, WorkerListErrors, WorkerListResponses } from './types.gen';
 
 export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends boolean = boolean, TResponse = unknown> = Options2<TData, ThrowOnError, TResponse> & {
     /**
@@ -48,3 +48,59 @@ export const itemsList = <ThrowOnError extends boolean = false>(options?: Option
  * Fail with ``NotFound``: the starter holds no items.
  */
 export const itemsGet = <ThrowOnError extends boolean = false>(options: Options<ItemsGetData, ThrowOnError>): RequestResult<ItemsGetResponses, ItemsGetErrors, ThrowOnError> => (options.client ?? client).get<ItemsGetResponses, ItemsGetErrors, ThrowOnError>({ url: '/v1/items/{item_id}', ...options });
+
+/**
+ * List Jobs
+ *
+ * List jobs, newest first.
+ */
+export const jobsList = <ThrowOnError extends boolean = false>(options?: Options<JobsListData, ThrowOnError>): RequestResult<JobsListResponses, JobsListErrors, ThrowOnError> => (options?.client ?? client).get<JobsListResponses, JobsListErrors, ThrowOnError>({ url: '/v1/jobs', ...options });
+
+/**
+ * Submit Job
+ *
+ * Queue a job of a type that has a handler.
+ */
+export const jobsCreate = <ThrowOnError extends boolean = false>(options: Options<JobsCreateData, ThrowOnError>): RequestResult<JobsCreateResponses, JobsCreateErrors, ThrowOnError> => (options.client ?? client).post<JobsCreateResponses, JobsCreateErrors, ThrowOnError>({
+    url: '/v1/jobs',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Get Worker
+ *
+ * Return the worker's state.
+ */
+export const workerList = <ThrowOnError extends boolean = false>(options?: Options<WorkerListData, ThrowOnError>): RequestResult<WorkerListResponses, WorkerListErrors, ThrowOnError> => (options?.client ?? client).get<WorkerListResponses, WorkerListErrors, ThrowOnError>({ url: '/v1/jobs/worker', ...options });
+
+/**
+ * Pause Worker
+ *
+ * Stop the worker starting jobs.
+ */
+export const pauseCreate = <ThrowOnError extends boolean = false>(options?: Options<PauseCreateData, ThrowOnError>): RequestResult<PauseCreateResponses, PauseCreateErrors, ThrowOnError> => (options?.client ?? client).post<PauseCreateResponses, PauseCreateErrors, ThrowOnError>({ url: '/v1/jobs/worker/pause', ...options });
+
+/**
+ * Resume Worker
+ *
+ * Let the worker start jobs, and release jobs held from a previous run.
+ */
+export const resumeCreate = <ThrowOnError extends boolean = false>(options?: Options<ResumeCreateData, ThrowOnError>): RequestResult<ResumeCreateResponses, ResumeCreateErrors, ThrowOnError> => (options?.client ?? client).post<ResumeCreateResponses, ResumeCreateErrors, ThrowOnError>({ url: '/v1/jobs/worker/resume', ...options });
+
+/**
+ * Get Job
+ *
+ * Return one job with its log.
+ */
+export const jobsGet = <ThrowOnError extends boolean = false>(options: Options<JobsGetData, ThrowOnError>): RequestResult<JobsGetResponses, JobsGetErrors, ThrowOnError> => (options.client ?? client).get<JobsGetResponses, JobsGetErrors, ThrowOnError>({ url: '/v1/jobs/{job_id}', ...options });
+
+/**
+ * Cancel Job
+ *
+ * Cancel a pending or running job.
+ */
+export const cancelCreate = <ThrowOnError extends boolean = false>(options: Options<CancelCreateData, ThrowOnError>): RequestResult<CancelCreateResponses, CancelCreateErrors, ThrowOnError> => (options.client ?? client).post<CancelCreateResponses, CancelCreateErrors, ThrowOnError>({ url: '/v1/jobs/{job_id}/cancel', ...options });

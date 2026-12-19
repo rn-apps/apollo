@@ -24,7 +24,7 @@ Paths are relative to `/v1`. Deprecated routes of the old app (`/searches*`,
 | Trim, replace | `POST /tracks/{id}/trim`, `POST /tracks/{id}/replace` |
 | Relocate | `POST /relocate/plan`, `POST /relocate/apply` |
 | Checks | `GET /errors`, `GET /errors/summary`, `POST /errors/recheck` |
-| Jobs | `POST /jobs`, `GET /jobs`, `GET /jobs/{id}`, `POST /jobs/{id}/cancel`, `GET`, `POST /jobs/worker` |
+| Jobs | `POST /jobs`, `GET /jobs`, `GET /jobs/{id}`, `POST /jobs/{id}/cancel`, `GET /jobs/worker`, `POST /jobs/worker/{pause,resume}` |
 | Events | `GET /events` ([Jobs and events](jobs-and-events.md#the-event-stream)) |
 | Playlists | `GET`, `POST /playlists`; `GET`, `PATCH`, `DELETE /playlists/{id}`; `POST /playlists/{id}/export` |
 | Apple Music | `GET /apple/status`, `GET /apple/stats`, `GET /apple/reconcile`, `POST /apple/import-stats`, `POST /apple/import-playlists`, `POST /apple/push-playlist` |
