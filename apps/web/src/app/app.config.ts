@@ -4,7 +4,10 @@ import {
   provideBrowserGlobalErrorListeners,
 } from '@angular/core';
 import { provideRouter } from '@angular/router';
-import { provideRnForgeCoreConfig } from '@rn-forge/ng/core';
+import {
+  provideCommandRegistry,
+  provideRnForgeCoreConfig,
+} from '@rn-forge/ng/core';
 import { appRoutes } from './app.routes';
 import { provideApiClient } from './core/api-client';
 
@@ -15,5 +18,6 @@ export const appConfig: ApplicationConfig = {
     provideHttpClient(withFetch()),
     ...provideApiClient(),
     provideRnForgeCoreConfig({ appName: 'apollo' }),
+    provideCommandRegistry({ groupOrder: ['Navigate', 'Library', 'Admin'] }),
   ],
 };

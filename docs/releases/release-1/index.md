@@ -39,7 +39,7 @@ contract and the test harness).
 | [F3.2 — Form controls](../../specs/epics/E1-E10/E3-ngkit-primitives/F3.2-form-controls.md) | E3 | Closed |
 | [F3.3 — Feedback: states, badges, toast and progress](../../specs/epics/E1-E10/E3-ngkit-primitives/F3.3-feedback.md) | E3 | Closed |
 | [F3.4 — Toolbar, selection chip and tabs](../../specs/epics/E1-E10/E3-ngkit-primitives/F3.4-toolbar-and-selection.md) | E3 | Closed |
-| [F3.6 — Command palette](../../specs/epics/E1-E10/E3-ngkit-primitives/F3.6-command-palette.md) | E3 | Active |
+| [F3.6 — Command palette](../../specs/epics/E1-E10/E3-ngkit-primitives/F3.6-command-palette.md) | E3 | Closed |
 | [F4.1 — Media editor side panel](../../specs/epics/E1-E10/E4-shared-domain-components/F4.1-media-editor.md) | E4 | Active |
 | [F4.3 — Dry-run flow](../../specs/epics/E1-E10/E4-shared-domain-components/F4.3-dry-run-flow.md) | E4 | Active |
 | [F4.8 — Formatting](../../specs/epics/E1-E10/E4-shared-domain-components/F4.8-formatting.md) | E4 | Closed |

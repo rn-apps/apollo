@@ -2,9 +2,13 @@ import {
   ChangeDetectionStrategy,
   Component,
   computed,
+  DestroyRef,
   inject,
 } from '@angular/core';
-import { RouterLink } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
+import { CommandRegistry } from '@rn-forge/ng/core';
+import { RnfCommandPalette } from '@rn-forge/ng-tailwind';
+import { navigationCommands } from './commands';
 import { currentUrl } from './current-url';
 import { NAV_ITEMS, isActiveRoute } from './navigation';
 import { Rail } from './rail';
@@ -15,7 +19,7 @@ const TAB_HREFS = ['/', '/library', '/playlists', '/jobs', '/settings'];
 /** The apollo shell: rail or bottom tab bar around the routed content. */
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [Rail, RouterLink],
+  imports: [Rail, RnfCommandPalette, RouterLink],
   selector: 'app-shell',
   templateUrl: './shell.html',
 })
@@ -27,6 +31,13 @@ export class Shell {
       NAV_ITEMS.find((item) => item.href === href),
     ).filter((item) => item !== undefined),
   );
+
+  constructor() {
+    inject(CommandRegistry).register(
+      navigationCommands(inject(Router)),
+      inject(DestroyRef),
+    );
+  }
 
   protected active(href: string): boolean {
     return isActiveRoute(href, this.url().split(/[?#]/)[0]);
