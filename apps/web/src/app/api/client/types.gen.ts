@@ -5,6 +5,22 @@ export type ClientOptions = {
 };
 
 /**
+ * CapabilityOut
+ *
+ * One capability and the reason it is off.
+ */
+export type CapabilityOut = {
+    /**
+     * Available
+     */
+    available: boolean;
+    /**
+     * Reason
+     */
+    reason: string | null;
+};
+
+/**
  * CheckResult
  *
  * One dependency's verdict.
@@ -255,6 +271,59 @@ export type ProblemDetail = {
      */
     type: string;
     [key: string]: unknown;
+};
+
+/**
+ * StatusOut
+ *
+ * Everything the status view and the `status` frame show.
+ */
+export type StatusOut = {
+    /**
+     * Capabilities
+     */
+    capabilities: {
+        [key: string]: CapabilityOut;
+    };
+    /**
+     * Errors
+     */
+    errors: number;
+    /**
+     * Libraryroot
+     */
+    libraryRoot: string;
+    /**
+     * Tools
+     */
+    tools: {
+        [key: string]: ToolOut;
+    };
+    /**
+     * Tracks
+     */
+    tracks: number;
+    /**
+     * Version
+     */
+    version: string;
+    worker: WorkerOut;
+};
+
+/**
+ * ToolOut
+ *
+ * One external tool's availability and version.
+ */
+export type ToolOut = {
+    /**
+     * Available
+     */
+    available: boolean;
+    /**
+     * Version
+     */
+    version: string | null;
 };
 
 /**
@@ -1326,3 +1395,157 @@ export type CancelCreateResponses = {
      */
     202: unknown;
 };
+
+export type StatusListData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/v1/status';
+};
+
+export type StatusListErrors = {
+    /**
+     * Bad Request
+     */
+    400: ProblemDetail;
+    /**
+     * Unauthorized
+     */
+    401: ProblemDetail;
+    /**
+     * Forbidden
+     */
+    403: ProblemDetail;
+    /**
+     * Not Found
+     */
+    404: ProblemDetail;
+    /**
+     * Conflict
+     */
+    409: ProblemDetail;
+    /**
+     * Precondition Failed
+     */
+    412: ProblemDetail;
+    /**
+     * Content Too Large
+     */
+    413: ProblemDetail;
+    /**
+     * Unsupported Media Type
+     */
+    415: ProblemDetail;
+    /**
+     * Unprocessable Content
+     */
+    422: ProblemDetail;
+    /**
+     * Precondition Required
+     */
+    428: ProblemDetail;
+    /**
+     * Too Many Requests
+     */
+    429: ProblemDetail;
+    /**
+     * Internal Server Error
+     */
+    500: ProblemDetail;
+    /**
+     * Bad Gateway
+     */
+    502: ProblemDetail;
+    /**
+     * Service Unavailable
+     */
+    503: ProblemDetail;
+};
+
+export type StatusListError = StatusListErrors[keyof StatusListErrors];
+
+export type StatusListResponses = {
+    /**
+     * Successful Response
+     */
+    200: StatusOut;
+};
+
+export type StatusListResponse = StatusListResponses[keyof StatusListResponses];
+
+export type RefreshCreateData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/v1/status/refresh';
+};
+
+export type RefreshCreateErrors = {
+    /**
+     * Bad Request
+     */
+    400: ProblemDetail;
+    /**
+     * Unauthorized
+     */
+    401: ProblemDetail;
+    /**
+     * Forbidden
+     */
+    403: ProblemDetail;
+    /**
+     * Not Found
+     */
+    404: ProblemDetail;
+    /**
+     * Conflict
+     */
+    409: ProblemDetail;
+    /**
+     * Precondition Failed
+     */
+    412: ProblemDetail;
+    /**
+     * Content Too Large
+     */
+    413: ProblemDetail;
+    /**
+     * Unsupported Media Type
+     */
+    415: ProblemDetail;
+    /**
+     * Unprocessable Content
+     */
+    422: ProblemDetail;
+    /**
+     * Precondition Required
+     */
+    428: ProblemDetail;
+    /**
+     * Too Many Requests
+     */
+    429: ProblemDetail;
+    /**
+     * Internal Server Error
+     */
+    500: ProblemDetail;
+    /**
+     * Bad Gateway
+     */
+    502: ProblemDetail;
+    /**
+     * Service Unavailable
+     */
+    503: ProblemDetail;
+};
+
+export type RefreshCreateError = RefreshCreateErrors[keyof RefreshCreateErrors];
+
+export type RefreshCreateResponses = {
+    /**
+     * Successful Response
+     */
+    200: StatusOut;
+};
+
+export type RefreshCreateResponse = RefreshCreateResponses[keyof RefreshCreateResponses];

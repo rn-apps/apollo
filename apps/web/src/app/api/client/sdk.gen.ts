@@ -2,7 +2,7 @@
 
 import type { Client, ClientMeta, Options as Options2, RequestResult, TDataShape } from './client';
 import { client } from './client.gen';
-import type { CancelCreateData, CancelCreateErrors, CancelCreateResponses, EventsListData, EventsListErrors, EventsListResponses, HealthzListData, HealthzListErrors, HealthzListResponses, ItemsGetData, ItemsGetErrors, ItemsGetResponses, ItemsListData, ItemsListErrors, ItemsListResponses, JobsCreateData, JobsCreateErrors, JobsCreateResponses, JobsGetData, JobsGetErrors, JobsGetResponses, JobsListData, JobsListErrors, JobsListResponses, LivezListData, LivezListErrors, LivezListResponses, PauseCreateData, PauseCreateErrors, PauseCreateResponses, ReadyzListData, ReadyzListErrors, ReadyzListResponses, ResumeCreateData, ResumeCreateErrors, ResumeCreateResponses, WorkerListData, WorkerListErrors, WorkerListResponses } from './types.gen';
+import type { CancelCreateData, CancelCreateErrors, CancelCreateResponses, EventsListData, EventsListErrors, EventsListResponses, HealthzListData, HealthzListErrors, HealthzListResponses, ItemsGetData, ItemsGetErrors, ItemsGetResponses, ItemsListData, ItemsListErrors, ItemsListResponses, JobsCreateData, JobsCreateErrors, JobsCreateResponses, JobsGetData, JobsGetErrors, JobsGetResponses, JobsListData, JobsListErrors, JobsListResponses, LivezListData, LivezListErrors, LivezListResponses, PauseCreateData, PauseCreateErrors, PauseCreateResponses, ReadyzListData, ReadyzListErrors, ReadyzListResponses, RefreshCreateData, RefreshCreateErrors, RefreshCreateResponses, ResumeCreateData, ResumeCreateErrors, ResumeCreateResponses, StatusListData, StatusListErrors, StatusListResponses, WorkerListData, WorkerListErrors, WorkerListResponses } from './types.gen';
 
 export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends boolean = boolean, TResponse = unknown> = Options2<TData, ThrowOnError, TResponse> & {
     /**
@@ -111,3 +111,17 @@ export const jobsGet = <ThrowOnError extends boolean = false>(options: Options<J
  * Cancel a pending or running job.
  */
 export const cancelCreate = <ThrowOnError extends boolean = false>(options: Options<CancelCreateData, ThrowOnError>): RequestResult<CancelCreateResponses, CancelCreateErrors, ThrowOnError> => (options.client ?? client).post<CancelCreateResponses, CancelCreateErrors, ThrowOnError>({ url: '/v1/jobs/{job_id}/cancel', ...options });
+
+/**
+ * Get Status
+ *
+ * Return the status payload.
+ */
+export const statusList = <ThrowOnError extends boolean = false>(options?: Options<StatusListData, ThrowOnError>): RequestResult<StatusListResponses, StatusListErrors, ThrowOnError> => (options?.client ?? client).get<StatusListResponses, StatusListErrors, ThrowOnError>({ url: '/v1/status', ...options });
+
+/**
+ * Refresh Status
+ *
+ * Probe the external tools again and return the status payload.
+ */
+export const refreshCreate = <ThrowOnError extends boolean = false>(options?: Options<RefreshCreateData, ThrowOnError>): RequestResult<RefreshCreateResponses, RefreshCreateErrors, ThrowOnError> => (options?.client ?? client).post<RefreshCreateResponses, RefreshCreateErrors, ThrowOnError>({ url: '/v1/status/refresh', ...options });

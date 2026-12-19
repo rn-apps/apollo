@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from collections.abc import AsyncIterator, Callable, Mapping
+from collections.abc import AsyncIterator, Awaitable, Callable, Mapping
 from datetime import datetime
 from typing import Any, Self
 
@@ -14,9 +14,11 @@ from rn_forge.web import WireModel
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 from sse_starlette import EventSourceResponse, ServerSentEvent
 
+from apollo_api.routes.status import build_status
+
 router = APIRouter(prefix="/v1", tags=["events"])
 
-type StatusSource = Callable[[], Mapping[str, Any]]
+type StatusSource = Callable[[], Awaitable[Mapping[str, Any]]]
 
 
 class JobFrame(WireModel):
@@ -65,7 +67,7 @@ async def event_frames(
                 id=str(tick),
                 data=JobFrame.from_snapshot(snapshot).model_dump_json(),
             )
-        payload = status()
+        payload = await status()
         if payload != last:
             last = payload
             yield ServerSentEvent(
@@ -77,8 +79,7 @@ async def event_frames(
 async def stream_events(request: Request) -> EventSourceResponse:
     """Stream job and status frames; every connect starts from the current truth."""
 
-    def source() -> Mapping[str, Any]:
-        status = request.app.state.jobs.status()
-        return {"worker": {"state": status.state, "held": status.held}}
+    async def source() -> Mapping[str, Any]:
+        return (await build_status(request.app)).model_dump(mode="json")
 
     return sse_response(event_frames(request.app.state.sessions, source))

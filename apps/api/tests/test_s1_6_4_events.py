@@ -22,7 +22,7 @@ STATUS = {"worker": {"state": "running", "held": 0}}
 INTERVAL = 0.05
 
 
-def _status() -> dict[str, Any]:
+async def _status() -> dict[str, Any]:
     return STATUS
 
 
