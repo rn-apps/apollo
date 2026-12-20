@@ -6,7 +6,7 @@ import {
 } from '@angular/common/http/testing';
 import { ApplicationInitStatus, signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { provideRouter } from '@angular/router';
+import { provideRouter, Router } from '@angular/router';
 import type { JobOut } from '../../api/client';
 import { provideApiClient } from '../../core/api-client';
 import type { JobFrame, StatusFrame } from '../../core/live/frames';
@@ -76,7 +76,7 @@ describe('jobs page', () => {
     fake.lastFrames.set(new Map());
     TestBed.configureTestingModule({
       providers: [
-        provideRouter([]),
+        provideRouter([{ path: 'jobs/:id', component: JobsPage }]),
         provideHttpClient(),
         provideHttpClientTesting(),
         ...provideApiClient(),
@@ -204,6 +204,27 @@ describe('jobs page', () => {
     fake.lastFrames.set(new Map([...frames, [old.id, asFrame(old)]]));
     await settle(fixture);
     http.expectNone(isList);
+  });
+
+  it('S12.5.2: from the list', async () => {
+    const fixture = mount();
+    await answer(fixture, { items: [j2, j1], nextPageToken: null });
+    const links = [
+      ...el(fixture).querySelectorAll('[data-testid=job-link]'),
+    ].map((a) => a.getAttribute('href'));
+    expect(links).toEqual(['/jobs/j2', '/jobs/j1']);
+    const router = TestBed.inject(Router);
+    const spy = vi.spyOn(router, 'navigate').mockResolvedValue(true);
+    const row = el(fixture).querySelector(
+      '[role=row][data-row-index]',
+    ) as HTMLElement;
+    row.click();
+    await settle(fixture);
+    row.dispatchEvent(
+      new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }),
+    );
+    await settle(fixture);
+    expect(spy).toHaveBeenCalledWith(['/jobs', 'j2']);
   });
 
   it('S12.5.1: empty', async () => {

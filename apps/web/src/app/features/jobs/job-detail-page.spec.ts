@@ -1,0 +1,181 @@
+import { provideHttpClient } from '@angular/common/http';
+import {
+  HttpTestingController,
+  provideHttpClientTesting,
+  TestRequest,
+} from '@angular/common/http/testing';
+import { ApplicationInitStatus, signal } from '@angular/core';
+import { TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
+import { RouterTestingHarness } from '@angular/router/testing';
+import type { JobDetail } from '../../api/client';
+import { provideApiClient } from '../../core/api-client';
+import type { JobFrame, StatusFrame } from '../../core/live/frames';
+import { LiveState } from '../../core/live/live-state';
+import { JobDetailPage } from './job-detail-page';
+
+const fake = {
+  status: signal<StatusFrame | null>(null),
+  jobs: signal<ReadonlyMap<string, JobFrame>>(new Map()),
+  lastFrames: signal<ReadonlyMap<string, JobFrame>>(new Map()),
+};
+
+function detail(id: string, extra: Partial<JobDetail> = {}): JobDetail {
+  return {
+    id,
+    type: 'scan',
+    state: 'succeeded',
+    progress: 100,
+    progressNote: null,
+    error: null,
+    result: null,
+    createdAt: '2026-01-01T00:00:00Z',
+    startedAt: null,
+    finishedAt: null,
+    log: [],
+    ...extra,
+  };
+}
+
+const asFrame = (j: JobDetail, extra: Partial<JobFrame> = {}): JobFrame => ({
+  id: j.id,
+  type: j.type as JobFrame['type'],
+  state: j.state,
+  progress: j.progress,
+  progressNote: j.progressNote,
+  error: j.error,
+  createdAt: j.createdAt,
+  startedAt: j.startedAt,
+  finishedAt: j.finishedAt,
+  ...extra,
+});
+
+describe('job detail page', () => {
+  let http: HttpTestingController;
+  let harness: RouterTestingHarness;
+
+  beforeEach(async () => {
+    fake.status.set(null);
+    fake.jobs.set(new Map());
+    fake.lastFrames.set(new Map());
+    TestBed.configureTestingModule({
+      providers: [
+        provideRouter([{ path: 'jobs/:id', component: JobDetailPage }]),
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        ...provideApiClient(),
+        { provide: LiveState, useValue: fake },
+      ],
+    });
+    await TestBed.inject(ApplicationInitStatus).donePromise;
+    http = TestBed.inject(HttpTestingController);
+    harness = await RouterTestingHarness.create();
+  });
+
+  afterEach(() => http.verify());
+
+  const tick = () => new Promise((r) => setTimeout(r));
+  const settle = async () => {
+    for (let i = 0; i < 4; i++) {
+      harness.detectChanges();
+      await harness.fixture.whenStable();
+    }
+  };
+  const el = () => harness.routeNativeElement as HTMLElement;
+  const q = (id: string) => el().querySelector(`[data-testid=${id}]`);
+  const open = async (id: string): Promise<TestRequest> => {
+    await harness.navigateByUrl(`/jobs/${id}`, JobDetailPage);
+    await tick();
+    return http.expectOne(
+      (r) => r.method === 'GET' && r.url.endsWith(`/v1/jobs/${id}`),
+    );
+  };
+
+  it('S12.5.2: detail', async () => {
+    const req = await open('j1');
+    req.flush(
+      detail('j1', {
+        result: { added: 3 },
+        log: [
+          { ts: '2026-01-01T00:00:01Z', level: 'info', message: 'first' },
+          { ts: '2026-01-01T00:00:02Z', level: 'info', message: 'second' },
+        ],
+      }),
+    );
+    await settle();
+    expect(
+      el().querySelector('app-job-progress[data-variant=full]'),
+    ).toBeTruthy();
+    expect(q('job-result')?.textContent).toContain('"added": 3');
+    const lines = [...el().querySelectorAll('[data-testid=job-log-line]')].map(
+      (l) => l.textContent ?? '',
+    );
+    expect(lines).toHaveLength(2);
+    expect(lines[0]).toContain('first');
+    expect(lines[1]).toContain('second');
+    expect(el().querySelector('h1')?.textContent).toContain('scan');
+
+    const req2 = await open('j2');
+    req2.flush(detail('j2', { state: 'failed', error: 'disk full' }));
+    await settle();
+    expect(el().textContent).toContain('disk full');
+    expect(q('job-result')).toBeNull();
+    expect(q('job-log-empty')).toBeTruthy();
+  });
+
+  it('S12.5.2: live and cancel', async () => {
+    const running = detail('j1', { state: 'running', progress: 10 });
+    (await open('j1')).flush(running);
+    await settle();
+    fake.lastFrames.set(
+      new Map([['j1', asFrame(running, { state: 'running', progress: 60 })]]),
+    );
+    await settle();
+    expect(q('job-progress')?.getAttribute('data-state')).toBe('running');
+    expect(
+      el().querySelector('rnf-progress-bar progress')?.getAttribute('value'),
+    ).toBe('60');
+    http.expectNone(() => true);
+
+    const cancel = [...el().querySelectorAll('button')].find((b) =>
+      /cancel/i.test(b.textContent ?? ''),
+    ) as HTMLButtonElement;
+    cancel.click();
+    await tick();
+    const post = http.expectOne(
+      (r) => r.method === 'POST' && r.url.endsWith('/v1/jobs/j1/cancel'),
+    );
+    post.flush(null, { status: 202, statusText: 'Accepted' });
+    await settle();
+    fake.lastFrames.set(
+      new Map([['j1', asFrame(running, { state: 'cancelled' })]]),
+    );
+    await settle();
+    expect(q('job-progress')?.getAttribute('data-state')).toBe('cancelled');
+    expect(
+      [...el().querySelectorAll('button')].some((b) =>
+        /cancel/i.test(b.textContent ?? ''),
+      ),
+    ).toBe(false);
+  });
+
+  it('S12.5.2: not found', async () => {
+    const req = await open('nope');
+    req.flush(
+      {
+        type: '/problems/not-found',
+        title: 'Not Found',
+        status: 404,
+        detail: 'job nope not found',
+      },
+      {
+        status: 404,
+        statusText: 'Not Found',
+        headers: { 'Content-Type': 'application/problem+json' },
+      },
+    );
+    await settle();
+    expect(q('job-error')?.textContent?.trim()).toBe('job nope not found');
+    expect(el().querySelector('app-job-progress')).toBeNull();
+  });
+});

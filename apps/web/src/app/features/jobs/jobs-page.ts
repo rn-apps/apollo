@@ -6,6 +6,7 @@ import {
   inject,
   signal,
 } from '@angular/core';
+import { Router, RouterLink } from '@angular/router';
 import {
   RnfButton,
   RnfEmptyState,
@@ -55,6 +56,7 @@ const WORKER_TONES = {
     RnfGridEmpty,
     RnfStateHeading,
     RnfStatusBadge,
+    RouterLink,
   ],
   selector: 'app-jobs-page',
   host: { class: 'flex h-full min-h-0 flex-col' },
@@ -103,7 +105,10 @@ const WORKER_TONES = {
         }
       </div>
     </app-page-hero>
-    <rnf-grid [list]="list" class="block min-h-0 flex-1">
+    <rnf-grid
+      [list]="list"
+      class="block min-h-0 flex-1"
+      (rowActivate)="open($event.row)">
       <rnf-grid-column id="job" header="Job" width="1fr">
         <ng-template [rnfGridCell]="list" let-row>
           <app-job-progress variant="row" [job]="row" />
@@ -111,7 +116,9 @@ const WORKER_TONES = {
       </rnf-grid-column>
       <rnf-grid-column id="createdAt" header="Created" width="120px">
         <ng-template [rnfGridCell]="list" let-row>
-          {{ row.createdAt | relative }}
+          <a [routerLink]="['/jobs', row.id]" data-testid="job-link">{{
+            row.createdAt | relative
+          }}</a>
         </ng-template>
       </rnf-grid-column>
       <ng-template rnfGridEmpty>
@@ -124,6 +131,7 @@ const WORKER_TONES = {
 })
 export class JobsPage {
   private readonly live = inject(LiveState);
+  private readonly router = inject(Router);
   private readonly loaded = signal(false);
   private readonly seen = new Set<string>();
   private readonly submitting = signal(false);
@@ -186,6 +194,10 @@ export class JobsPage {
         return;
       }
     });
+  }
+
+  protected open(job: JobOut): void {
+    void this.router.navigate(['/jobs', job.id]);
   }
 
   protected async pause(): Promise<void> {

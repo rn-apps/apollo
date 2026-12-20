@@ -14,6 +14,11 @@ export const appRoutes: Route[] = [
       import('./features/jobs/jobs-page').then((m) => m.JobsPage),
   },
   {
+    path: 'jobs/:id',
+    loadComponent: () =>
+      import('./features/jobs/job-detail-page').then((m) => m.JobDetailPage),
+  },
+  {
     path: 'library',
     loadComponent: () =>
       import('./features/library/songs-page').then((m) => m.SongsPage),
@@ -32,7 +37,6 @@ export const appRoutes: Route[] = [
     'playlists/:id',
     'errors',
     'inbox',
-    'jobs/:id',
     'history',
     'apple',
     'maintenance',
