@@ -12,6 +12,9 @@ export class LiveState {
   private readonly invalidation = injectInvalidation<ApolloKey>();
   private readonly statusState = signal<StatusFrame | null>(null);
   private readonly jobsState = signal<ReadonlyMap<string, JobFrame>>(new Map());
+  private readonly lastFramesState = signal<ReadonlyMap<string, JobFrame>>(
+    new Map(),
+  );
   private readonly connectionState = signal<'open' | 'reconnecting' | 'closed'>(
     'closed',
   );
@@ -22,6 +25,10 @@ export class LiveState {
   /** Non-terminal jobs by id. */
   readonly jobs: Signal<ReadonlyMap<string, JobFrame>> =
     this.jobsState.asReadonly();
+
+  /** The last frame of every job seen since the app started, terminal ones included. */
+  readonly lastFrames: Signal<ReadonlyMap<string, JobFrame>> =
+    this.lastFramesState.asReadonly();
 
   /** `closed` before the first open, then `open` or `reconnecting`. */
   readonly connection: Signal<'open' | 'reconnecting' | 'closed'> =
@@ -53,6 +60,7 @@ export class LiveState {
   }
 
   private onJob(frame: JobFrame): void {
+    this.lastFramesState.update((m) => new Map(m).set(frame.id, frame));
     const next = new Map(this.jobsState());
     if (TERMINAL_STATES.has(frame.state)) {
       next.delete(frame.id);

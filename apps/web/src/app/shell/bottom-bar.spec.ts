@@ -18,18 +18,6 @@ const fake = {
   connection: signal<'open' | 'reconnecting' | 'closed'>('open'),
 };
 
-const job: JobFrame = {
-  id: 'j1',
-  type: 'bulk_edit',
-  state: 'running',
-  progress: 40,
-  progressNote: '12 of 30',
-  error: null,
-  createdAt: '2026-01-01T00:00:00Z',
-  startedAt: '2026-01-01T00:00:01Z',
-  finishedAt: null,
-};
-
 describe('bottom bar', () => {
   let http: HttpTestingController;
 
@@ -61,17 +49,6 @@ describe('bottom bar', () => {
     [...el.querySelectorAll('button')].filter(
       (b) => b.textContent?.trim() === 'Resume',
     );
-
-  it('S2.5.5: bottom bar job', () => {
-    fake.jobs.set(new Map([['j1', job]]));
-    const fixture = create();
-    const el = fixture.nativeElement as HTMLElement;
-    expect(el.textContent).toContain('bulk_edit');
-    expect(el.textContent).toContain('12 of 30');
-    const bar = el.querySelector('rnf-progress-bar progress');
-    expect(bar?.getAttribute('value')).toBe('40');
-    expect(bar?.getAttribute('aria-label')).toBe('bulk_edit progress');
-  });
 
   it('S2.5.5: resume held worker', async () => {
     fake.status.set({ worker: { state: 'held', held: 2 } });

@@ -12,7 +12,7 @@
 | [F4.1 — Media editor side panel](F4.1-media-editor.md) | Active | release-1 | 3 New · 1 Closed |
 | [F4.2 — Track workspace](F4.2-track-workspace.md) | New | release-1 | 2 New |
 | [F4.3 — Dry-run flow](F4.3-dry-run-flow.md) | Active | release-1 | 1 New · 1 Closed |
-| [F4.4 — Job progress](F4.4-job-progress.md) | New | release-1 | 1 New |
+| [F4.4 — Job progress](F4.4-job-progress.md) | Closed | release-1 | 1 Closed |
 | [F4.5 — Artwork picker](F4.5-artwork-picker.md) | New | — | 1 New |
 | [F4.6 — Facet view](F4.6-facet-view.md) | New | — | 1 New |
 | [F4.7 — Bulk edit panel](F4.7-bulk-edit-panel.md) | New | — | 1 New |

@@ -102,6 +102,14 @@ describe('live state', () => {
     expect([...live.jobs().keys()]).toEqual(['b']);
   });
 
+  it('S4.4.1: last frames keep terminal jobs', () => {
+    const live = TestBed.inject(LiveState);
+    sources[0].emit('job', job('a', 'running'));
+    sources[0].emit('job', job('a', 'succeeded'));
+    expect(live.jobs().has('a')).toBe(false);
+    expect(live.lastFrames().get('a')?.state).toBe('succeeded');
+  });
+
   it('S2.3.1: one connection', () => {
     TestBed.createComponent(TestOne);
     TestBed.createComponent(TestTwo);
