@@ -1,0 +1,318 @@
+import { provideHttpClient } from '@angular/common/http';
+import {
+  HttpTestingController,
+  provideHttpClientTesting,
+  TestRequest,
+} from '@angular/common/http/testing';
+import { ApplicationInitStatus, signal } from '@angular/core';
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
+import type { JobOut } from '../../api/client';
+import { provideApiClient } from '../../core/api-client';
+import type { JobFrame, StatusFrame } from '../../core/live/frames';
+import { LiveState } from '../../core/live/live-state';
+import { JobsPage } from './jobs-page';
+
+const defaultStatus = (): StatusFrame => ({
+  worker: { state: 'running', held: 0 },
+  capabilities: { library_mutation: { available: true, reason: null } },
+});
+
+const fake = {
+  status: signal<StatusFrame | null>(defaultStatus()),
+  jobs: signal<ReadonlyMap<string, JobFrame>>(new Map()),
+  lastFrames: signal<ReadonlyMap<string, JobFrame>>(new Map()),
+};
+
+function job(
+  id: string,
+  type: string,
+  createdAt: string,
+  extra: Partial<JobOut> = {},
+): JobOut {
+  return {
+    id,
+    type,
+    state: 'succeeded',
+    progress: 100,
+    progressNote: null,
+    error: null,
+    result: null,
+    createdAt,
+    startedAt: null,
+    finishedAt: null,
+    ...extra,
+  };
+}
+
+const j1 = job('j1', 'artwork', '2026-01-01T00:00:01Z');
+const j2 = job('j2', 'check', '2026-01-01T00:00:02Z');
+const j3 = job('j3', 'scan', '2026-01-01T00:00:03Z');
+
+const asFrame = (j: JobOut, extra: Partial<JobFrame> = {}): JobFrame => ({
+  id: j.id,
+  type: j.type as JobFrame['type'],
+  state: j.state,
+  progress: j.progress,
+  progressNote: j.progressNote,
+  error: j.error,
+  createdAt: j.createdAt,
+  startedAt: j.startedAt,
+  finishedAt: j.finishedAt,
+  ...extra,
+});
+
+const isList = (r: { method: string; url: string }) =>
+  r.method === 'GET' &&
+  r.url.includes('/v1/jobs') &&
+  !r.url.includes('/worker');
+
+describe('jobs page', () => {
+  let http: HttpTestingController;
+
+  beforeEach(async () => {
+    fake.status.set(defaultStatus());
+    fake.jobs.set(new Map());
+    fake.lastFrames.set(new Map());
+    TestBed.configureTestingModule({
+      providers: [
+        provideRouter([]),
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        ...provideApiClient(),
+        { provide: LiveState, useValue: fake },
+      ],
+    });
+    await TestBed.inject(ApplicationInitStatus).donePromise;
+    http = TestBed.inject(HttpTestingController);
+  });
+
+  afterEach(() => http.verify());
+
+  const settle = async (fixture: ComponentFixture<unknown>) => {
+    for (let i = 0; i < 4; i++) {
+      fixture.detectChanges();
+      await fixture.whenStable();
+    }
+  };
+  const tick = () => new Promise((r) => setTimeout(r));
+  const mount = () => {
+    const fixture = TestBed.createComponent(JobsPage);
+    (fixture.nativeElement as HTMLElement).style.cssText =
+      'height: 400px; display: block';
+    fixture.detectChanges();
+    return fixture;
+  };
+  const listRequest = async (
+    fixture: ComponentFixture<unknown>,
+  ): Promise<TestRequest> => {
+    await tick();
+    const req = http.expectOne(isList);
+    await settle(fixture);
+    return req;
+  };
+  const answer = async (
+    fixture: ComponentFixture<unknown>,
+    body: { items: JobOut[]; nextPageToken: string | null },
+  ) => {
+    const req = await listRequest(fixture);
+    req.flush(body);
+    await settle(fixture);
+    return req;
+  };
+  const el = (fixture: ComponentFixture<unknown>) =>
+    fixture.nativeElement as HTMLElement;
+  const q = (fixture: ComponentFixture<unknown>, id: string) =>
+    el(fixture).querySelector(`[data-testid=${id}]`);
+  const text = (fixture: ComponentFixture<unknown>, id: string) =>
+    q(fixture, id)?.textContent?.trim();
+  const rows = (fixture: ComponentFixture<unknown>) => [
+    ...el(fixture).querySelectorAll('app-job-progress[data-variant=row]'),
+  ];
+  const types = (fixture: ComponentFixture<unknown>) =>
+    rows(fixture).map((r) =>
+      r
+        .querySelector('[data-testid=job-progress] > span:first-child')
+        ?.textContent?.trim(),
+    );
+  const click = async (fixture: ComponentFixture<unknown>, id: string) => {
+    (q(fixture, id) as HTMLButtonElement).click();
+    await settle(fixture);
+  };
+  const scanButton = (fixture: ComponentFixture<unknown>) =>
+    q(fixture, 'scan') as HTMLButtonElement;
+
+  it('S12.5.1: lists jobs', async () => {
+    const fixture = mount();
+    const first = await listRequest(fixture);
+    expect(first.request.urlWithParams).toContain('pageSize=50');
+    expect(first.request.urlWithParams).not.toContain('pageToken');
+    first.flush({ items: [j3, j2], nextPageToken: 't2' });
+    await settle(fixture);
+    const second = await listRequest(fixture);
+    expect(second.request.urlWithParams).toContain('pageToken=t2');
+    second.flush({ items: [j1], nextPageToken: null });
+    await settle(fixture);
+    expect(types(fixture)).toEqual(['scan', 'check', 'artwork']);
+  });
+
+  it('S12.5.1: live', async () => {
+    const fixture = mount();
+    await answer(fixture, { items: [j2, j1], nextPageToken: null });
+    fake.lastFrames.set(
+      new Map([[j2.id, asFrame(j2, { state: 'running', progress: 70 })]]),
+    );
+    await settle(fixture);
+    const row = rows(fixture)[0];
+    expect(
+      row
+        .querySelector('[data-testid=job-progress]')
+        ?.getAttribute('data-state'),
+    ).toBe('running');
+    expect(
+      row.querySelector('rnf-progress-bar progress')?.getAttribute('value'),
+    ).toBe('70');
+    http.expectNone(isList);
+
+    const j4 = job('j4', 'check', '2026-01-01T00:00:04Z', {
+      state: 'pending',
+      progress: 0,
+    });
+    const frames = new Map([
+      [j2.id, asFrame(j2, { state: 'running', progress: 70 })],
+      [j4.id, asFrame(j4)],
+    ]);
+    fake.lastFrames.set(frames);
+    await settle(fixture);
+    const req = await listRequest(fixture);
+    expect(req.request.urlWithParams).not.toContain('pageToken');
+    req.flush({ items: [j4, j2, j1], nextPageToken: null });
+    await settle(fixture);
+    expect(rows(fixture)).toHaveLength(3);
+    expect(types(fixture)[0]).toBe('check');
+    expect(
+      rows(fixture)[0]
+        .querySelector('[data-testid=job-progress]')
+        ?.getAttribute('data-state'),
+    ).toBe('pending');
+
+    fake.lastFrames.set(new Map(frames));
+    await settle(fixture);
+    http.expectNone(isList);
+
+    const old = job('j0', 'scan', '2025-12-31T00:00:00Z');
+    fake.lastFrames.set(new Map([...frames, [old.id, asFrame(old)]]));
+    await settle(fixture);
+    http.expectNone(isList);
+  });
+
+  it('S12.5.1: empty', async () => {
+    const fixture = mount();
+    await answer(fixture, { items: [], nextPageToken: null });
+    expect(text(fixture, 'jobs-empty')).toBe('No jobs yet');
+    expect(text(fixture, 'scan')).toBe('Scan library');
+  });
+
+  it('S12.5.1: worker', async () => {
+    const fixture = mount();
+    await answer(fixture, { items: [], nextPageToken: null });
+    expect(text(fixture, 'worker-state')).toBe('running');
+    expect(q(fixture, 'worker-held')).toBeNull();
+    expect(q(fixture, 'worker-pause')).not.toBeNull();
+
+    await click(fixture, 'worker-pause');
+    await tick();
+    const pause = http.expectOne(
+      (r) => r.method === 'POST' && r.url.endsWith('/v1/jobs/worker/pause'),
+    );
+    pause.flush({ state: 'paused', held: 2 });
+    await settle(fixture);
+    expect(text(fixture, 'worker-state')).toBe('paused');
+    expect(text(fixture, 'worker-held')).toBe('2 held');
+    expect(q(fixture, 'worker-resume')).not.toBeNull();
+    expect(q(fixture, 'worker-pause')).toBeNull();
+
+    await click(fixture, 'worker-resume');
+    await tick();
+    const resume = http.expectOne(
+      (r) => r.method === 'POST' && r.url.endsWith('/v1/jobs/worker/resume'),
+    );
+    resume.flush({ state: 'running', held: 0 });
+    await settle(fixture);
+    expect(text(fixture, 'worker-state')).toBe('running');
+    expect(q(fixture, 'worker-held')).toBeNull();
+
+    fake.status.set({
+      ...defaultStatus(),
+      worker: { state: 'held', held: 1 },
+    });
+    await settle(fixture);
+    expect(text(fixture, 'worker-state')).toBe('held');
+    expect(q(fixture, 'worker-resume')).not.toBeNull();
+  });
+
+  it('S12.5.1: scan library', async () => {
+    const fixture = mount();
+    await answer(fixture, {
+      items: [job('j1', 'check', '2026-01-01T00:00:01Z')],
+      nextPageToken: null,
+    });
+    expect(scanButton(fixture).disabled).toBe(false);
+
+    await click(fixture, 'scan');
+    await tick();
+    const post = http.expectOne(
+      (r) => r.method === 'POST' && r.url.endsWith('/v1/jobs'),
+    );
+    expect(post.request.body).toEqual({ type: 'scan' });
+    expect(scanButton(fixture).disabled).toBe(true);
+    post.flush({ jobId: 'j9' }, { status: 202, statusText: 'Accepted' });
+    await settle(fixture);
+
+    const j9 = job('j9', 'scan', '2026-01-02T00:00:00Z', {
+      state: 'pending',
+      progress: 0,
+    });
+    const reload = await listRequest(fixture);
+    expect(reload.request.urlWithParams).not.toContain('pageToken');
+    reload.flush({
+      items: [j9, job('j1', 'check', '2026-01-01T00:00:01Z')],
+      nextPageToken: null,
+    });
+    await settle(fixture);
+    expect(types(fixture)[0]).toBe('scan');
+    expect(scanButton(fixture).disabled).toBe(true);
+
+    fake.lastFrames.set(
+      new Map([[j9.id, asFrame(j9, { state: 'succeeded', progress: 100 })]]),
+    );
+    await settle(fixture);
+    expect(scanButton(fixture).disabled).toBe(false);
+
+    const running = asFrame(job('j8', 'scan', '2026-01-01T00:00:05Z'), {
+      state: 'running',
+    });
+    fake.jobs.set(new Map([[running.id, running]]));
+    await settle(fixture);
+    expect(scanButton(fixture).disabled).toBe(true);
+
+    fake.jobs.set(new Map());
+    const reason = 'The library is on iCloud';
+    fake.status.set({
+      ...defaultStatus(),
+      capabilities: { library_mutation: { available: false, reason } },
+    });
+    await settle(fixture);
+    expect(scanButton(fixture).disabled).toBe(true);
+    expect(text(fixture, 'scan-reason')).toBe(reason);
+    expect(scanButton(fixture).getAttribute('aria-describedby')).toBe(
+      'scan-reason',
+    );
+    expect(scanButton(fixture).getAttribute('title')).toBe(reason);
+
+    fake.status.set(null);
+    await settle(fixture);
+    expect(scanButton(fixture).disabled).toBe(true);
+    expect(q(fixture, 'scan-reason')).toBeNull();
+  });
+});

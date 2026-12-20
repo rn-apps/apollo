@@ -1,4 +1,4 @@
-import type { JobState, JobType } from '../../api/client';
+import type { CapabilityOut, JobState, JobType } from '../../api/client';
 
 /** A `job` frame: one changed job. */
 export interface JobFrame {
@@ -13,9 +13,10 @@ export interface JobFrame {
   finishedAt: string | null;
 }
 
-/** A `status` frame. F1.7 widens it; only `worker` is sent today. */
+/** A `status` frame: the `/v1/status` body; only the members apollo reads are typed. */
 export interface StatusFrame {
   worker: { state: 'held' | 'paused' | 'running'; held: number };
+  capabilities?: Record<string, CapabilityOut>;
   [key: string]: unknown;
 }
 
