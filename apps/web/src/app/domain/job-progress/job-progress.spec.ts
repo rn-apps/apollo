@@ -10,7 +10,6 @@ import { join, relative } from 'node:path';
 import { provideApiClient } from '../../core/api-client';
 import type { JobFrame } from '../../core/live/frames';
 import { LiveState } from '../../core/live/live-state';
-import { ActiveJob } from './active-job';
 import { JobProgress } from './job-progress';
 
 const fake = {
@@ -125,25 +124,6 @@ describe('job progress', () => {
     expect(cancelButtons(cel).length).toBe(0);
   });
 
-  it('S4.4.1: active job', () => {
-    fake.jobs.set(
-      new Map([
-        ['a', frame('a', 'check', 'pending')],
-        ['b', frame('b', 'scan', 'running')],
-      ]),
-    );
-    const fixture = TestBed.createComponent(ActiveJob);
-    fixture.detectChanges();
-    const el = fixture.nativeElement as HTMLElement;
-    const items = el.querySelectorAll('app-job-progress');
-    expect(items.length).toBe(1);
-    expect(items[0].getAttribute('data-variant')).toBe('compact');
-    expect(items[0].textContent).toContain('scan');
-    fake.jobs.set(new Map());
-    fixture.detectChanges();
-    expect(el.querySelectorAll('app-job-progress').length).toBe(0);
-  });
-
   it('S4.4.1: one rendering', () => {
     const base = join(process.cwd(), 'apps/web/src/app');
     const read = (rel: string) => {
@@ -155,10 +135,13 @@ describe('job progress', () => {
       .filter((f) => readFileSync(f, 'utf8').includes('<rnf-progress-bar'))
       .map((f) => relative(base, f));
     expect(withBar).toEqual(['domain/job-progress/job-progress.ts']);
-    expect(read('domain/job-progress/active-job.ts')).toContain(
-      'variant="compact"',
+    expect(read('shell/bottom-bar.ts')).toContain('variant="compact"');
+    expect(read('shell/bottom-bar.ts')).not.toContain('<ng-content');
+    expect(existsSync(join(base, 'domain/job-progress/active-job.ts'))).toBe(
+      false,
     );
-    expect(read('app.html')).toContain('<app-active-job');
-    expect(read('shell/bottom-bar.ts')).toContain('<ng-content');
+    expect(read('app.html').replace(/\s+/g, '')).toBe(
+      '<app-shell><router-outlet/></app-shell>',
+    );
   });
 });

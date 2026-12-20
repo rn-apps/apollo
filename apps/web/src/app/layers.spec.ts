@@ -29,11 +29,22 @@ describe('layers', () => {
     expect(await findings('core/x/a.ts', "import '../b';")).toEqual([]);
   });
 
-  it('S2.6.1: shell and domain import only core', async () => {
+  it('S2.6.2: shell may import domain', async () => {
+    expect(await findings('shell/a.ts', "import '../domain/x';")).toEqual([]);
+    expect(
+      await findings('shell/a.ts', "import '../core/x'; import './b';"),
+    ).toEqual([]);
+    expect(await findings('domain/a.ts', "import '../shell/x';")).toEqual([
+      'domain may not import shell ("../shell/x").',
+    ]);
+    expect(
+      await findings('shell/a.ts', "import '../features/library/x';"),
+    ).toHaveLength(1);
+  });
+
+  it('S2.6.1: domain imports only core', async () => {
+    expect(await findings('domain/a.ts', "import '../core/x';")).toEqual([]);
     expect(await findings('shell/a.ts', "import '../core/x';")).toEqual([]);
-    expect(await findings('shell/a.ts', "import '../domain/x';")).toHaveLength(
-      1,
-    );
     expect(await findings('domain/a.ts', "import '../shell/x';")).toHaveLength(
       1,
     );

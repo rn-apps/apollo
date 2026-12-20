@@ -7,7 +7,7 @@ const CORE = new Set(['core', 'api']);
 const MAY_IMPORT = {
   root: ['root', 'core', 'shell', 'domain', 'features'],
   core: ['core'],
-  shell: ['core', 'shell'],
+  shell: ['core', 'domain', 'shell'],
   domain: ['core', 'domain'],
   features: ['core', 'shell', 'domain', 'features'],
 };

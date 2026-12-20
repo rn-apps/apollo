@@ -16,8 +16,8 @@ imports another feature. Lint enforces it in `apps/web/eslint.config.mjs`
 | Layer | Folder | Holds |
 | -- | -- | -- |
 | core | `core/` | API client and generated types, problem handling, the status store, the event stream, invalidation table, formatters |
-| shell | `shell/` | rail, bottom bar, command palette, breadcrumbs, page header, one navigation model |
 | domain | `domain/` | the shared components below, media target adapters |
+| shell | `shell/` | rail, bottom bar, command palette, breadcrumbs, page header, one navigation model |
 | features | `features/<screen>/` | one folder per route; composes domain components with configuration |
 
 ## From ngkit

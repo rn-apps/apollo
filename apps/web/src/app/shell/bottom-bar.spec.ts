@@ -16,7 +16,28 @@ const fake = {
   status: signal<StatusFrame | null>(null),
   jobs: signal<ReadonlyMap<string, JobFrame>>(new Map()),
   connection: signal<'open' | 'reconnecting' | 'closed'>('open'),
+  lastFrames: signal<ReadonlyMap<string, JobFrame>>(new Map()),
 };
+
+function frame(
+  id: string,
+  type: JobFrame['type'],
+  state: JobFrame['state'],
+  extra: Partial<JobFrame> = {},
+): JobFrame {
+  return {
+    id,
+    type,
+    state,
+    progress: 40,
+    progressNote: null,
+    error: null,
+    createdAt: '2026-01-01T00:00:00Z',
+    startedAt: null,
+    finishedAt: null,
+    ...extra,
+  };
+}
 
 describe('bottom bar', () => {
   let http: HttpTestingController;
@@ -25,6 +46,7 @@ describe('bottom bar', () => {
     fake.status.set(null);
     fake.jobs.set(new Map());
     fake.connection.set('open');
+    fake.lastFrames.set(new Map());
     TestBed.configureTestingModule({
       providers: [
         provideHttpClient(),
@@ -78,6 +100,24 @@ describe('bottom bar', () => {
     fake.connection.set('open');
     fixture.detectChanges();
     expect(el.textContent).toContain('Connected');
+  });
+
+  it('S4.4.1: active job', () => {
+    fake.jobs.set(
+      new Map([
+        ['a', frame('a', 'check', 'pending')],
+        ['b', frame('b', 'scan', 'running')],
+      ]),
+    );
+    const fixture = create();
+    const el = fixture.nativeElement as HTMLElement;
+    const items = el.querySelectorAll('app-job-progress');
+    expect(items.length).toBe(1);
+    expect(items[0].getAttribute('data-variant')).toBe('compact');
+    expect(items[0].textContent).toContain('scan');
+    fake.jobs.set(new Map());
+    fixture.detectChanges();
+    expect(el.querySelectorAll('app-job-progress').length).toBe(0);
   });
 
   it('S2.5.5: shell mounts the bar', () => {
