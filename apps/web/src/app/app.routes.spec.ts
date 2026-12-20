@@ -1,6 +1,7 @@
 import type { Route } from '@angular/router';
 import { appRoutes } from './app.routes';
 import { JobsPage } from './features/jobs/jobs-page';
+import { SongsPage } from './features/library/songs-page';
 import { NAV_ITEMS } from './shell/navigation';
 
 function paths(routes: Route[], base = ''): string[] {
@@ -61,4 +62,9 @@ it('S2.5.4: every route loads its page', async () => {
 it('S12.5.1: lists jobs (route)', async () => {
   const jobs = appRoutes.find((route) => route.path === 'jobs');
   expect(await jobs?.loadComponent?.()).toBe(JobsPage);
+});
+
+it('S5.1.2: lists tracks (route)', async () => {
+  const library = appRoutes.find((route) => route.path === 'library');
+  expect(await library?.loadComponent?.()).toBe(SongsPage);
 });

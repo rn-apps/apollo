@@ -10,14 +10,14 @@ describe('buildTrail', () => {
   it('S2.5.1: describes the unfiltered track grid', () => {
     expect(buildTrail(at('/library'))).toEqual([
       { label: 'Library' },
-      { label: 'Tracks' },
+      { label: 'Songs' },
     ]);
   });
 
   it('S2.5.1: adds a query crumb that links back to the unfiltered grid', () => {
     expect(buildTrail(at('/library?q=genre%3AJazz'))).toEqual([
       { label: 'Library' },
-      { label: 'Tracks', href: '/library' },
+      { label: 'Songs', href: '/library' },
       { label: '"genre:Jazz"' },
     ]);
   });

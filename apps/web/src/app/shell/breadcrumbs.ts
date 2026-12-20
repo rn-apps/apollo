@@ -60,11 +60,11 @@ function libraryTrail(segments: string[], url: URL): Crumb[] {
   if (query) {
     return [
       { label: 'Library' },
-      { label: 'Tracks', href: '/library' },
+      { label: 'Songs', href: '/library' },
       { label: quote(query) },
     ];
   }
-  return [{ label: 'Library' }, { label: 'Tracks' }];
+  return [{ label: 'Library' }, { label: 'Songs' }];
 }
 
 function albumTrail(segments: string[], context: TrailContext): Crumb[] {

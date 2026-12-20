@@ -13,8 +13,12 @@ export const appRoutes: Route[] = [
     loadComponent: () =>
       import('./features/jobs/jobs-page').then((m) => m.JobsPage),
   },
+  {
+    path: 'library',
+    loadComponent: () =>
+      import('./features/library/songs-page').then((m) => m.SongsPage),
+  },
   ...[
-    'library',
     'library/artists',
     'library/artists/:name',
     'library/genres',

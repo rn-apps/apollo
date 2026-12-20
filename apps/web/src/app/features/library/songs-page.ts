@@ -1,0 +1,31 @@
+import { ChangeDetectionStrategy, Component } from '@angular/core';
+import {
+  Workspace,
+  WorkspaceEmptyLink,
+} from '../../domain/workspace/workspace';
+import { PageHero } from '../../shell/page-hero';
+import { tracksSource } from './tracks-source';
+
+/** The Songs page: the library's tracks in the workspace grid, read-only. */
+@Component({
+  selector: 'app-songs-page',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  host: { class: 'flex h-full min-h-0 flex-col' },
+  imports: [PageHero, Workspace],
+  template: `
+    <app-page-hero title="Songs" />
+    <app-workspace
+      class="min-h-0 flex-1"
+      [source]="source"
+      columns="library"
+      emptyText="No tracks yet"
+      [emptyLink]="emptyLink" />
+  `,
+})
+export class SongsPage {
+  protected readonly source = tracksSource;
+  protected readonly emptyLink: WorkspaceEmptyLink = {
+    label: 'Scan the library on Jobs',
+    href: '/jobs',
+  };
+}

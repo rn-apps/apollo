@@ -9,15 +9,18 @@ import {
   OnInit,
   untracked,
 } from '@angular/core';
+import { RouterLink } from '@angular/router';
 import { problemMessage } from '@rn-forge/ng/core';
 import { createWindowedList, SortState, WindowedList } from '@rn-forge/ng/data';
 import {
+  RnfButton,
   RnfEmptyState,
   RnfGrid,
   RnfGridCell,
   RnfGridColumn,
   RnfGridEmpty,
   RnfGridError,
+  RnfStateActions,
   RnfStateBlock,
   RnfStateHeading,
 } from '@rn-forge/ng-tailwind';
@@ -29,6 +32,12 @@ import { encodeTarget } from '../media/target-codec';
 import { COLUMN_SETS, ColumnSetName } from './columns';
 import { MediaListSource, MediaRow } from './media-list';
 import { fromBeetsSort, toBeetsSort } from './sort';
+
+/** A link the empty state offers, such as where to fill the list. */
+export interface WorkspaceEmptyLink {
+  label: string;
+  href: string;
+}
 
 /** Rows asked of the source per page. */
 export const WORKSPACE_PAGE_SIZE = 100;
@@ -47,6 +56,9 @@ export const WORKSPACE_PAGE_SIZE = 100;
     RnfEmptyState,
     RnfStateHeading,
     RnfStateBlock,
+    RnfStateActions,
+    RnfButton,
+    RouterLink,
     DurationPipe,
   ],
   template: `
@@ -87,6 +99,16 @@ export const WORKSPACE_PAGE_SIZE = 100;
           <h2 rnfStateHeading data-testid="workspace-empty">
             {{ emptyText() }}
           </h2>
+          @if (emptyLink(); as link) {
+            <div rnfStateActions>
+              <a
+                rnfButton
+                data-testid="workspace-empty-link"
+                [routerLink]="link.href">
+                {{ link.label }}
+              </a>
+            </div>
+          }
         </rnf-empty-state>
       </ng-template>
       <ng-template rnfGridError let-error>
@@ -103,6 +125,7 @@ export class Workspace implements OnInit {
   readonly columns = input.required<ColumnSetName>();
   readonly baseQuery = input('');
   readonly emptyText = input('Nothing to show');
+  readonly emptyLink = input<WorkspaceEmptyLink | null>(null);
 
   protected readonly missing = MISSING;
   protected readonly message = problemMessage;
