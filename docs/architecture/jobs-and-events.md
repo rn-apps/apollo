@@ -74,7 +74,7 @@ declares whether it mutates the library, which decides snapshot invalidation
 | `apple_stats` | `jobs/apple` | no (writes `apple_stat`) |
 
 Adding a handler: add a `JobType`, write `handler(context) -> dict`, register it
-in `app.py`, and set its mutation flag.
+in `JOB_SPECS` (`jobs/worker.py`), and set its mutation flag.
 
 ## The event stream
 

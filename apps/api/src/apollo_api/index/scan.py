@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Sequence
 from pathlib import Path
 
 from beets.library import Item, Library
@@ -27,14 +28,17 @@ def audio_paths(root: Path) -> list[Path]:
     ]
 
 
-def scan_paths(lib: Library, root: Path) -> int:
-    """Index untracked files without moving, retagging or deleting media; return the count added."""
+def untracked_paths(lib: Library, paths: Sequence[Path]) -> list[Path]:
+    """Return the given paths that no indexed item points at, in order."""
     known = {item.path for item in lib.items()}
+    return [path for path in paths if bytestring_path(str(path)) not in known]
+
+
+def add_paths(lib: Library, paths: Sequence[Path]) -> int:
+    """Index the given files without touching media; return the count added."""
     added = 0
-    for path in audio_paths(root):
+    for path in paths:
         byte_path = bytestring_path(str(path))
-        if byte_path in known:
-            continue
         try:
             item = Item.from_path(byte_path)
         except Exception as exc:  # noqa: BLE001  # beets exposes codec-specific exception classes
@@ -45,3 +49,8 @@ def scan_paths(lib: Library, root: Path) -> int:
         lib.add(item)
         added += 1
     return added
+
+
+def scan_paths(lib: Library, root: Path) -> int:
+    """Index untracked files without moving, retagging or deleting media; return the count added."""
+    return add_paths(lib, untracked_paths(lib, audio_paths(root)))

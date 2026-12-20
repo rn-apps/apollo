@@ -11,6 +11,7 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from apollo_api.index.actor import LibraryActor
 from apollo_api.index.snapshot import invalidate_all
+from apollo_api.jobs.library import scan
 from apollo_api.platform.settings import Settings
 
 
@@ -39,7 +40,9 @@ class JobSpec:
 
 
 #: Every job type apollo can run; features add their handlers here.
-JOB_SPECS: Final[dict[JobType, JobSpec]] = {}
+JOB_SPECS: Final[dict[JobType, JobSpec]] = {
+    JobType.SCAN: JobSpec(scan, mutates_library=True),
+}
 
 
 def _on_terminal(snapshot: JobSnapshot) -> None:
