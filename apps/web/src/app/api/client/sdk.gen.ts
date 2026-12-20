@@ -2,7 +2,7 @@
 
 import type { Client, ClientMeta, Options as Options2, RequestResult, TDataShape } from './client';
 import { client } from './client.gen';
-import type { CancelCreateData, CancelCreateErrors, CancelCreateResponses, EventsListData, EventsListErrors, EventsListResponses, HealthzListData, HealthzListErrors, HealthzListResponses, ItemsGetData, ItemsGetErrors, ItemsGetResponses, ItemsListData, ItemsListErrors, ItemsListResponses, JobsCreateData, JobsCreateErrors, JobsCreateResponses, JobsGetData, JobsGetErrors, JobsGetResponses, JobsListData, JobsListErrors, JobsListResponses, LivezListData, LivezListErrors, LivezListResponses, PauseCreateData, PauseCreateErrors, PauseCreateResponses, ReadyzListData, ReadyzListErrors, ReadyzListResponses, RefreshCreateData, RefreshCreateErrors, RefreshCreateResponses, ResumeCreateData, ResumeCreateErrors, ResumeCreateResponses, StatusListData, StatusListErrors, StatusListResponses, WorkerListData, WorkerListErrors, WorkerListResponses } from './types.gen';
+import type { CancelCreateData, CancelCreateErrors, CancelCreateResponses, EventsListData, EventsListErrors, EventsListResponses, HealthzListData, HealthzListErrors, HealthzListResponses, ItemsGetData, ItemsGetErrors, ItemsGetResponses, ItemsListData, ItemsListErrors, ItemsListResponses, JobsCreateData, JobsCreateErrors, JobsCreateResponses, JobsGetData, JobsGetErrors, JobsGetResponses, JobsListData, JobsListErrors, JobsListResponses, LivezListData, LivezListErrors, LivezListResponses, PauseCreateData, PauseCreateErrors, PauseCreateResponses, ReadyzListData, ReadyzListErrors, ReadyzListResponses, RefreshCreateData, RefreshCreateErrors, RefreshCreateResponses, ResumeCreateData, ResumeCreateErrors, ResumeCreateResponses, StatusListData, StatusListErrors, StatusListResponses, TracksGetData, TracksGetErrors, TracksGetResponses, TracksListData, TracksListErrors, TracksListResponses, WorkerListData, WorkerListErrors, WorkerListResponses } from './types.gen';
 
 export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends boolean = boolean, TResponse = unknown> = Options2<TData, ThrowOnError, TResponse> & {
     /**
@@ -125,3 +125,17 @@ export const statusList = <ThrowOnError extends boolean = false>(options?: Optio
  * Probe the external tools again and return the status payload.
  */
 export const refreshCreate = <ThrowOnError extends boolean = false>(options?: Options<RefreshCreateData, ThrowOnError>): RequestResult<RefreshCreateResponses, RefreshCreateErrors, ThrowOnError> => (options?.client ?? client).post<RefreshCreateResponses, RefreshCreateErrors, ThrowOnError>({ url: '/v1/status/refresh', ...options });
+
+/**
+ * List Tracks Page
+ *
+ * List tracks matching a beets query, in beets sort order.
+ */
+export const tracksList = <ThrowOnError extends boolean = false>(options?: Options<TracksListData, ThrowOnError>): RequestResult<TracksListResponses, TracksListErrors, ThrowOnError> => (options?.client ?? client).get<TracksListResponses, TracksListErrors, ThrowOnError>({ url: '/v1/tracks', ...options });
+
+/**
+ * Get Track By Id
+ *
+ * Return one track.
+ */
+export const tracksGet = <ThrowOnError extends boolean = false>(options: Options<TracksGetData, ThrowOnError>): RequestResult<TracksGetResponses, TracksGetErrors, ThrowOnError> => (options.client ?? client).get<TracksGetResponses, TracksGetErrors, ThrowOnError>({ url: '/v1/tracks/{track_id}', ...options });

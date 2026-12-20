@@ -240,6 +240,24 @@ export type PageJobOut = {
 };
 
 /**
+ * Page[TrackOut]
+ */
+export type PageTrackOut = {
+    /**
+     * Items
+     */
+    items: Array<TrackOut>;
+    /**
+     * Nextpagetoken
+     */
+    nextPageToken: string | null;
+    /**
+     * Totalsize
+     */
+    totalSize?: number | null;
+};
+
+/**
  * ProblemDetail
  *
  * An RFC 9457 problem.
@@ -324,6 +342,183 @@ export type ToolOut = {
      * Version
      */
     version: string | null;
+};
+
+/**
+ * TrackOut
+ *
+ * Stable track projection combining beets fields and Apollo diagnostics.
+ *
+ * **Building one performs no filesystem syscalls and opens no files.** Every
+ * field is either a beets ``Item`` field or a flexible attribute maintained by
+ * the scan/check jobs, which already have the file open. That is what lets
+ * ``/tracks``, ``/albums/{id}/tracks``, a facet drill-down and ``/playlists/{id}``
+ * all return the identical shape: producing one costs an index lookup.
+ *
+ * ``filesize``, ``file_missing`` and ``has_artwork`` are filesystem-derived and
+ * therefore reflect **the last scan**, not this instant.
+ */
+export type TrackOut = {
+    /**
+     * Added
+     */
+    added?: number | null;
+    /**
+     * Album
+     */
+    album?: string | null;
+    /**
+     * Albumartist
+     */
+    albumartist?: string | null;
+    /**
+     * Apollohires
+     */
+    apolloHires?: boolean;
+    /**
+     * Apollomultidisc
+     */
+    apolloMultidisc?: boolean;
+    /**
+     * Apolloneedsreview
+     */
+    apolloNeedsReview?: boolean;
+    /**
+     * Apolloquality
+     */
+    apolloQuality?: string | null;
+    /**
+     * Apollosourceurl
+     */
+    apolloSourceUrl?: string | null;
+    /**
+     * Arrangers
+     */
+    arrangers?: Array<string>;
+    /**
+     * Artist
+     */
+    artist?: string | null;
+    /**
+     * Bitdepth
+     */
+    bitdepth?: number | null;
+    /**
+     * Bitrate
+     */
+    bitrate?: number | null;
+    /**
+     * Channels
+     */
+    channels?: number | null;
+    /**
+     * Comp
+     */
+    comp?: boolean;
+    /**
+     * Composers
+     */
+    composers?: Array<string>;
+    /**
+     * Disc
+     */
+    disc?: number | null;
+    /**
+     * Disctotal
+     */
+    disctotal?: number | null;
+    /**
+     * Filemissing
+     */
+    fileMissing?: boolean;
+    /**
+     * Filesize
+     */
+    filesize?: number | null;
+    /**
+     * Format
+     */
+    format?: string | null;
+    /**
+     * Genres
+     */
+    genres?: Array<string>;
+    /**
+     * Grouping
+     */
+    grouping?: string | null;
+    /**
+     * Hasartwork
+     */
+    hasArtwork?: boolean | null;
+    /**
+     * Id
+     */
+    id: number;
+    /**
+     * Labels
+     */
+    labels?: Array<string>;
+    /**
+     * Language
+     */
+    language?: string | null;
+    /**
+     * Legacyid
+     */
+    legacyId?: string | null;
+    /**
+     * Length
+     */
+    length?: number | null;
+    /**
+     * Lyricists
+     */
+    lyricists?: Array<string>;
+    /**
+     * Mbalbumid
+     */
+    mbAlbumid?: string | null;
+    /**
+     * Mbtrackid
+     */
+    mbTrackid?: string | null;
+    /**
+     * Mood
+     */
+    mood?: string | null;
+    /**
+     * Mtime
+     */
+    mtime?: number | null;
+    /**
+     * Path
+     */
+    path: string;
+    /**
+     * Remixers
+     */
+    remixers?: Array<string>;
+    /**
+     * Samplerate
+     */
+    samplerate?: number | null;
+    /**
+     * Title
+     */
+    title?: string | null;
+    /**
+     * Track
+     */
+    track?: number | null;
+    /**
+     * Tracktotal
+     */
+    tracktotal?: number | null;
+    /**
+     * Year
+     */
+    year?: number | null;
 };
 
 /**
@@ -1549,3 +1744,183 @@ export type RefreshCreateResponses = {
 };
 
 export type RefreshCreateResponse = RefreshCreateResponses[keyof RefreshCreateResponses];
+
+export type TracksListData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * Pagesize
+         *
+         * Requested page size. Above 500 it is clamped to 500.
+         */
+        pageSize?: number | null;
+        /**
+         * Pagetoken
+         *
+         * The previous page's `nextPageToken`. Absent for the first page.
+         */
+        pageToken?: string | null;
+        /**
+         * Q
+         */
+        q?: string;
+        /**
+         * Sort
+         */
+        sort?: string | null;
+    };
+    url: '/v1/tracks';
+};
+
+export type TracksListErrors = {
+    /**
+     * Bad Request
+     */
+    400: ProblemDetail;
+    /**
+     * Unauthorized
+     */
+    401: ProblemDetail;
+    /**
+     * Forbidden
+     */
+    403: ProblemDetail;
+    /**
+     * Not Found
+     */
+    404: ProblemDetail;
+    /**
+     * Conflict
+     */
+    409: ProblemDetail;
+    /**
+     * Precondition Failed
+     */
+    412: ProblemDetail;
+    /**
+     * Content Too Large
+     */
+    413: ProblemDetail;
+    /**
+     * Unsupported Media Type
+     */
+    415: ProblemDetail;
+    /**
+     * Unprocessable Content
+     */
+    422: ProblemDetail;
+    /**
+     * Precondition Required
+     */
+    428: ProblemDetail;
+    /**
+     * Too Many Requests
+     */
+    429: ProblemDetail;
+    /**
+     * Internal Server Error
+     */
+    500: ProblemDetail;
+    /**
+     * Bad Gateway
+     */
+    502: ProblemDetail;
+    /**
+     * Service Unavailable
+     */
+    503: ProblemDetail;
+};
+
+export type TracksListError = TracksListErrors[keyof TracksListErrors];
+
+export type TracksListResponses = {
+    /**
+     * Successful Response
+     */
+    200: PageTrackOut;
+};
+
+export type TracksListResponse = TracksListResponses[keyof TracksListResponses];
+
+export type TracksGetData = {
+    body?: never;
+    path: {
+        /**
+         * Track Id
+         */
+        track_id: number;
+    };
+    query?: never;
+    url: '/v1/tracks/{track_id}';
+};
+
+export type TracksGetErrors = {
+    /**
+     * Bad Request
+     */
+    400: ProblemDetail;
+    /**
+     * Unauthorized
+     */
+    401: ProblemDetail;
+    /**
+     * Forbidden
+     */
+    403: ProblemDetail;
+    /**
+     * Not Found
+     */
+    404: ProblemDetail;
+    /**
+     * Conflict
+     */
+    409: ProblemDetail;
+    /**
+     * Precondition Failed
+     */
+    412: ProblemDetail;
+    /**
+     * Content Too Large
+     */
+    413: ProblemDetail;
+    /**
+     * Unsupported Media Type
+     */
+    415: ProblemDetail;
+    /**
+     * Unprocessable Content
+     */
+    422: ProblemDetail;
+    /**
+     * Precondition Required
+     */
+    428: ProblemDetail;
+    /**
+     * Too Many Requests
+     */
+    429: ProblemDetail;
+    /**
+     * Internal Server Error
+     */
+    500: ProblemDetail;
+    /**
+     * Bad Gateway
+     */
+    502: ProblemDetail;
+    /**
+     * Service Unavailable
+     */
+    503: ProblemDetail;
+};
+
+export type TracksGetError = TracksGetErrors[keyof TracksGetErrors];
+
+export type TracksGetResponses = {
+    /**
+     * Successful Response
+     */
+    200: TrackOut;
+};
+
+export type TracksGetResponse = TracksGetResponses[keyof TracksGetResponses];
