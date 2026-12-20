@@ -8,6 +8,7 @@ import {
   provideCommandRegistry,
   provideRnForgeCoreConfig,
 } from '@rn-forge/ng/core';
+import { provideRnfToasts } from '@rn-forge/ng-tailwind';
 import { appRoutes } from './app.routes';
 import { provideApiClient } from './core/api-client';
 
@@ -19,5 +20,6 @@ export const appConfig: ApplicationConfig = {
     ...provideApiClient(),
     provideRnForgeCoreConfig({ appName: 'apollo' }),
     provideCommandRegistry({ groupOrder: ['Navigate', 'Library', 'Admin'] }),
+    provideRnfToasts({ closeLabel: 'Dismiss' }),
   ],
 };

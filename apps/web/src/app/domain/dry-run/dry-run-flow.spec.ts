@@ -1,10 +1,14 @@
 import { HttpErrorResponse, HttpHeaders } from '@angular/common/http';
-import { ApplicationRef } from '@angular/core';
+import { ApplicationRef, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
+import { provideRnfToasts, RnfToasts } from '@rn-forge/ng-tailwind';
 import { vi } from 'vitest';
+import type { JobFrame } from '../../core/live/frames';
+import { LiveState } from '../../core/live/live-state';
 import { Plan } from '../media/media';
+import { FakeUndoAdapter } from '../testing/fake-undo-adapter';
 import { changedFields, formatValue } from './diff';
-import { DryRunFlow } from './dry-run-flow';
+import { DryRunFlow, UNDO_ADAPTER } from './dry-run-flow';
 
 const stable = () => TestBed.inject(ApplicationRef).whenStable();
 const text = () => document.body.textContent ?? '';
@@ -48,7 +52,137 @@ const stale = () =>
     error: { type: '/problems/plan-stale', title: 'Conflict', status: 409 },
   });
 
+const lastFrames = signal<ReadonlyMap<string, JobFrame>>(new Map());
+const undoPlan: Plan = {
+  token: 'u1',
+  items: [
+    {
+      target: { kind: 'track', id: 1 },
+      before: { title: 'B' },
+      after: { title: 'A' },
+    },
+  ],
+  refusals: [],
+};
+const toasts = () => TestBed.inject(RnfToasts).toasts();
+
 describe('DryRunFlow', () => {
+  beforeEach(() => {
+    lastFrames.set(new Map());
+    TestBed.configureTestingModule({
+      providers: [
+        provideRnfToasts({ closeLabel: 'Dismiss' }),
+        { provide: LiveState, useValue: { lastFrames } },
+      ],
+    });
+  });
+
+  it('S4.3.2: undo toast', async () => {
+    const undo = new FakeUndoAdapter(undoPlan);
+    TestBed.configureTestingModule({
+      providers: [{ provide: UNDO_ADAPTER, useValue: undo }],
+    });
+    const result = TestBed.inject(DryRunFlow).run({
+      title: 'Save tags',
+      preview: () => Promise.resolve(plan()),
+      apply: () => Promise.resolve({ batchId: 'b1' }),
+    });
+    await stable();
+    await stable();
+    await click('Apply');
+    expect(await result).toEqual({ batchId: 'b1' });
+    await stable();
+
+    expect(toasts()).toHaveLength(1);
+    const first = toasts()[0].options;
+    expect(first.message).toBe('Changes applied');
+    expect(first.tone).toBe('success');
+    expect(first.action?.label).toBe('Undo');
+    first.action?.run();
+    await stable();
+    await stable();
+
+    const rows = Array.from(document.body.querySelectorAll('tbody tr')).map(
+      (r) =>
+        Array.from(r.querySelectorAll('td')).map((c) => c.textContent?.trim()),
+    );
+    expect(rows).toEqual([['Track 1', 'title', 'B', 'A']]);
+    await click('Apply');
+    await stable();
+    expect(undo.calls).toEqual([
+      { op: 'preview', arg: 'b1' },
+      { op: 'apply', arg: 'u1' },
+    ]);
+    const all = toasts();
+    const last = all[all.length - 1].options;
+    expect(last.message).toBe('Changes undone');
+    expect(last.action).toBeUndefined();
+  });
+
+  it('S4.3.2: no undo without an adapter', async () => {
+    const result = TestBed.inject(DryRunFlow).run({
+      title: 'Save tags',
+      preview: () => Promise.resolve(plan()),
+      apply: () => Promise.resolve({ batchId: 'b1' }),
+    });
+    await stable();
+    await stable();
+    await click('Apply');
+    await result;
+    await stable();
+    expect(toasts()).toHaveLength(1);
+    expect(toasts()[0].options.message).toBe('Changes applied');
+    expect(toasts()[0].options.action).toBeUndefined();
+  });
+
+  it('S4.3.2: job result', async () => {
+    const result = TestBed.inject(DryRunFlow).run({
+      title: 'Save tags',
+      preview: () => Promise.resolve(plan()),
+      apply: () => Promise.resolve({ jobId: 'j1' }),
+    });
+    await stable();
+    await stable();
+    await click('Apply');
+    expect(await result).toEqual({ jobId: 'j1' });
+    await stable();
+    await stable();
+
+    expect(toasts()).toHaveLength(0);
+    const progress = document.body.querySelector(
+      'app-job-progress[data-variant=full]',
+    );
+    expect(progress).toBeTruthy();
+    expect(progress?.textContent).toContain('Save tags');
+
+    lastFrames.set(
+      new Map([
+        [
+          'j1',
+          {
+            id: 'j1',
+            type: 'scan',
+            state: 'running',
+            progress: 40,
+            progressNote: null,
+            error: null,
+            createdAt: '2026-01-01T00:00:00Z',
+            startedAt: null,
+            finishedAt: null,
+          } satisfies JobFrame,
+        ],
+      ]),
+    );
+    await stable();
+    const bar = document.body.querySelector(
+      'app-job-progress rnf-progress-bar progress',
+    ) as HTMLProgressElement | null;
+    expect(bar?.value).toBe(40);
+
+    await click('Close');
+    expect(document.body.querySelector('app-job-progress')).toBeNull();
+  });
+
   it('S4.3.1: diff', async () => {
     const preview = vi.fn().mockResolvedValue(plan());
     const apply = vi.fn().mockResolvedValue({ batchId: 'b1' });

@@ -6,6 +6,7 @@ import {
 import { ApplicationInitStatus, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
+import { provideRnfToasts } from '@rn-forge/ng-tailwind';
 import { provideApiClient } from '../core/api-client';
 import type { JobFrame, StatusFrame } from '../core/live/frames';
 import { LiveState } from '../core/live/live-state';
@@ -54,6 +55,7 @@ describe('bottom bar', () => {
         ...provideApiClient(),
         provideRouter([]),
         { provide: LiveState, useValue: fake },
+        provideRnfToasts({ closeLabel: 'Dismiss' }),
       ],
     });
     await TestBed.inject(ApplicationInitStatus).donePromise;

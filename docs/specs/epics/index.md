@@ -20,7 +20,7 @@ Jump to:
 | [E1 — Backend foundation](E1-E10/E1-backend-foundation/index.md) | Active | 2 New · 12 Closed | release-1 |
 | [E2 — Frontend foundation](E1-E10/E2-frontend-foundation/index.md) | Active | 1 Active · 6 Closed | release-1 |
 | [E3 — ngkit primitives apollo needs](E1-E10/E3-ngkit-primitives/index.md) | Active | 1 New · 6 Closed | release-1 |
-| [E4 — Shared domain components](E1-E10/E4-shared-domain-components/index.md) | Active | 4 Active · 2 New · 2 Closed | release-1 |
+| [E4 — Shared domain components](E1-E10/E4-shared-domain-components/index.md) | Active | 3 Active · 2 New · 3 Closed | release-1 |
 | [E5 — Library browse](E1-E10/E5-library-browse/index.md) | Active | 1 Active · 5 New | release-1 |
 | [E12 — Home, status and settings](E11-E20/E12-home-status-settings/index.md) | Active | 1 Active · 3 New | release-1 |
 
@@ -47,7 +47,7 @@ Jump to:
 | [E1 — Backend foundation](E1-E10/E1-backend-foundation/index.md) | Active | 2 New · 12 Closed | release-1 |
 | [E2 — Frontend foundation](E1-E10/E2-frontend-foundation/index.md) | Active | 1 Active · 6 Closed | release-1 |
 | [E3 — ngkit primitives apollo needs](E1-E10/E3-ngkit-primitives/index.md) | Active | 1 New · 6 Closed | release-1 |
-| [E4 — Shared domain components](E1-E10/E4-shared-domain-components/index.md) | Active | 4 Active · 2 New · 2 Closed | release-1 |
+| [E4 — Shared domain components](E1-E10/E4-shared-domain-components/index.md) | Active | 3 Active · 2 New · 3 Closed | release-1 |
 | [E5 — Library browse](E1-E10/E5-library-browse/index.md) | Active | 1 Active · 5 New | release-1 |
 | [E6 — Tag editing](E1-E10/E6-tag-editing/index.md) | New | 6 New | — |
 | [E7 — Artwork and annotations](E1-E10/E7-artwork-and-annotations/index.md) | New | 6 New | — |

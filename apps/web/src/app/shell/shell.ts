@@ -7,7 +7,7 @@ import {
 } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { CommandRegistry } from '@rn-forge/ng/core';
-import { RnfCommandPalette } from '@rn-forge/ng-tailwind';
+import { RnfCommandPalette, RnfToastStack } from '@rn-forge/ng-tailwind';
 import { BottomBar } from './bottom-bar';
 import { navigationCommands } from './commands';
 import { currentUrl } from './current-url';
@@ -20,7 +20,7 @@ const TAB_HREFS = ['/', '/library', '/playlists', '/jobs', '/settings'];
 /** The apollo shell: rail or bottom tab bar around the routed content. */
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [BottomBar, Rail, RnfCommandPalette, RouterLink],
+  imports: [BottomBar, Rail, RnfCommandPalette, RnfToastStack, RouterLink],
   selector: 'app-shell',
   templateUrl: './shell.html',
 })

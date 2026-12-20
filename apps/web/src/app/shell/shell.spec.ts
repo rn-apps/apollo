@@ -1,5 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
+import { provideRnfToasts } from '@rn-forge/ng-tailwind';
 import { Shell } from './shell';
 
 const render = (width: number) => {
@@ -15,7 +16,12 @@ const render = (width: number) => {
 
 describe('shell', () => {
   beforeEach(() =>
-    TestBed.configureTestingModule({ providers: [provideRouter([])] }),
+    TestBed.configureTestingModule({
+      providers: [
+        provideRouter([]),
+        provideRnfToasts({ closeLabel: 'Dismiss' }),
+      ],
+    }),
   );
 
   it('S2.5.2: breakpoints', () => {
@@ -34,7 +40,12 @@ describe('shell', () => {
     expect(el.querySelector('[data-testid="tab-bar"]')).toBeNull();
     TestBed.resetTestingModule();
 
-    TestBed.configureTestingModule({ providers: [provideRouter([])] });
+    TestBed.configureTestingModule({
+      providers: [
+        provideRouter([]),
+        provideRnfToasts({ closeLabel: 'Dismiss' }),
+      ],
+    });
     el = render(1000);
     expect(el.querySelector('[data-layout]')?.getAttribute('data-layout')).toBe(
       'icons',
@@ -47,7 +58,12 @@ describe('shell', () => {
     );
     TestBed.resetTestingModule();
 
-    TestBed.configureTestingModule({ providers: [provideRouter([])] });
+    TestBed.configureTestingModule({
+      providers: [
+        provideRouter([]),
+        provideRnfToasts({ closeLabel: 'Dismiss' }),
+      ],
+    });
     el = render(700);
     expect(el.querySelector('app-rail')).toBeNull();
     const links = [...el.querySelectorAll('[data-testid="tab-bar"] a')];
@@ -69,7 +85,10 @@ describe('shell', () => {
 
   it('S2.5.4: tab bar active', async () => {
     TestBed.configureTestingModule({
-      providers: [provideRouter([{ path: '**', children: [] }])],
+      providers: [
+        provideRouter([{ path: '**', children: [] }]),
+        provideRnfToasts({ closeLabel: 'Dismiss' }),
+      ],
     });
     await TestBed.inject(Router).navigateByUrl('/jobs/x');
     const el = render(700);

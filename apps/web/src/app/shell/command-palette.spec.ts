@@ -2,6 +2,7 @@ import { Component } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import { provideCommandRegistry } from '@rn-forge/ng/core';
+import { provideRnfToasts } from '@rn-forge/ng-tailwind';
 import { navigationCommands } from './commands';
 import { NAV_ITEMS } from './navigation';
 import { Shell } from './shell';
@@ -15,6 +16,7 @@ describe('command palette', () => {
       providers: [
         provideRouter([{ path: 'inbox', component: Blank }]),
         provideCommandRegistry({}),
+        provideRnfToasts({ closeLabel: 'Dismiss' }),
       ],
     });
     const fixture = TestBed.createComponent(Shell);
