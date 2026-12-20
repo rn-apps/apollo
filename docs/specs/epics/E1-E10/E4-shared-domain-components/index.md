@@ -15,7 +15,7 @@
 | [F4.4 — Job progress](F4.4-job-progress.md) | Closed | release-1 | 1 Closed |
 | [F4.5 — Artwork picker](F4.5-artwork-picker.md) | New | — | 1 New |
 | [F4.6 — Facet view](F4.6-facet-view.md) | New | — | 1 New |
-| [F4.7 — Bulk edit panel](F4.7-bulk-edit-panel.md) | New | — | 1 New |
+| [F4.7 — Bulk edit panel](F4.7-bulk-edit-panel.md) | New | release-1 | 1 New |
 | [F4.8 — Formatting](F4.8-formatting.md) | Closed | release-1 | 1 Closed |
 
 <!-- END derived features -->

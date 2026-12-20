@@ -36,7 +36,7 @@ contract and the test harness).
 | [F2.3 — Live state: event stream, status store and invalidation](../../specs/epics/E1-E10/E2-frontend-foundation/F2.3-live-state.md) | E2 | Closed |
 | [F2.4 — apollo theme over ngkit tokens](../../specs/epics/E1-E10/E2-frontend-foundation/F2.4-theme.md) | E2 | Closed |
 | [F2.5 — Shell, navigation, routes and URL state](../../specs/epics/E1-E10/E2-frontend-foundation/F2.5-shell-and-routes.md) | E2 | Active |
-| [F2.6 — Frontend layering lint](../../specs/epics/E1-E10/E2-frontend-foundation/F2.6-frontend-guardrails.md) | E2 | Closed |
+| [F2.6 — Frontend layering lint](../../specs/epics/E1-E10/E2-frontend-foundation/F2.6-frontend-guardrails.md) | E2 | Active |
 | [F2.7 — Branded home with a live API check](../../specs/epics/E1-E10/E2-frontend-foundation/F2.7-connected-home.md) | E2 | Closed |
 | [F3.1 — Overlays: modal, side panel and confirm](../../specs/epics/E1-E10/E3-ngkit-primitives/F3.1-overlays.md) | E3 | Closed |
 | [F3.2 — Form controls](../../specs/epics/E1-E10/E3-ngkit-primitives/F3.2-form-controls.md) | E3 | Closed |
@@ -48,6 +48,7 @@ contract and the test harness).
 | [F4.2 — Track workspace](../../specs/epics/E1-E10/E4-shared-domain-components/F4.2-track-workspace.md) | E4 | Active |
 | [F4.3 — Dry-run flow](../../specs/epics/E1-E10/E4-shared-domain-components/F4.3-dry-run-flow.md) | E4 | Active |
 | [F4.4 — Job progress](../../specs/epics/E1-E10/E4-shared-domain-components/F4.4-job-progress.md) | E4 | Closed |
+| [F4.7 — Bulk edit panel](../../specs/epics/E1-E10/E4-shared-domain-components/F4.7-bulk-edit-panel.md) | E4 | New |
 | [F4.8 — Formatting](../../specs/epics/E1-E10/E4-shared-domain-components/F4.8-formatting.md) | E4 | Closed |
 | [F5.1 — Songs grid](../../specs/epics/E1-E10/E5-library-browse/F5.1-songs-grid.md) | E5 | Active |
 | [F12.5 — Jobs page](../../specs/epics/E11-E20/E12-home-status-settings/F12.5-jobs-page.md) | E12 | Active |
