@@ -30,6 +30,7 @@ contract and the test harness).
 | [F1.10 — Errors on pykit's classes](../../specs/epics/E1-E10/E1-backend-foundation/F1.10-errors-on-pykit.md) | E1 | Closed |
 | [F1.11 — Current kiln, ngkit 0.9 and pykit floors](../../specs/epics/E1-E10/E1-backend-foundation/F1.11-current-kiln-and-ngkit.md) | E1 | Closed |
 | [F1.13 — Settings on pykit's `EnvSettings`](../../specs/epics/E1-E10/E1-backend-foundation/F1.13-settings-on-envsettings.md) | E1 | Closed |
+| [F1.14 — Library scan job](../../specs/epics/E1-E10/E1-backend-foundation/F1.14-scan-job.md) | E1 | New |
 | [F2.1 — Web dependencies on current ngkit](../../specs/epics/E1-E10/E2-frontend-foundation/F2.1-web-dependencies.md) | E2 | Closed |
 | [F2.2 — Generated API client](../../specs/epics/E1-E10/E2-frontend-foundation/F2.2-generated-client.md) | E2 | Closed |
 | [F2.3 — Live state: event stream, status store and invalidation](../../specs/epics/E1-E10/E2-frontend-foundation/F2.3-live-state.md) | E2 | Closed |
@@ -41,10 +42,15 @@ contract and the test harness).
 | [F3.2 — Form controls](../../specs/epics/E1-E10/E3-ngkit-primitives/F3.2-form-controls.md) | E3 | Closed |
 | [F3.3 — Feedback: states, badges, toast and progress](../../specs/epics/E1-E10/E3-ngkit-primitives/F3.3-feedback.md) | E3 | Closed |
 | [F3.4 — Toolbar, selection chip and tabs](../../specs/epics/E1-E10/E3-ngkit-primitives/F3.4-toolbar-and-selection.md) | E3 | Closed |
+| [F3.5 — Virtual data grid](../../specs/epics/E1-E10/E3-ngkit-primitives/F3.5-data-grid.md) | E3 | New |
 | [F3.6 — Command palette](../../specs/epics/E1-E10/E3-ngkit-primitives/F3.6-command-palette.md) | E3 | Closed |
 | [F4.1 — Media editor side panel](../../specs/epics/E1-E10/E4-shared-domain-components/F4.1-media-editor.md) | E4 | Active |
+| [F4.2 — Track workspace](../../specs/epics/E1-E10/E4-shared-domain-components/F4.2-track-workspace.md) | E4 | New |
 | [F4.3 — Dry-run flow](../../specs/epics/E1-E10/E4-shared-domain-components/F4.3-dry-run-flow.md) | E4 | Active |
+| [F4.4 — Job progress](../../specs/epics/E1-E10/E4-shared-domain-components/F4.4-job-progress.md) | E4 | New |
 | [F4.8 — Formatting](../../specs/epics/E1-E10/E4-shared-domain-components/F4.8-formatting.md) | E4 | Closed |
+| [F5.1 — Songs grid](../../specs/epics/E1-E10/E5-library-browse/F5.1-songs-grid.md) | E5 | New |
+| [F12.5 — Jobs page](../../specs/epics/E11-E20/E12-home-status-settings/F12.5-jobs-page.md) | E12 | New |
 
 <!-- END derived scope -->
 

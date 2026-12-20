@@ -10,9 +10,9 @@
 | Feature | State | Iteration | Stories |
 | -- | -- | -- | -- |
 | [F4.1 — Media editor side panel](F4.1-media-editor.md) | Active | release-1 | 3 New · 1 Closed |
-| [F4.2 — Track workspace](F4.2-track-workspace.md) | New | — | 2 New |
+| [F4.2 — Track workspace](F4.2-track-workspace.md) | New | release-1 | 2 New |
 | [F4.3 — Dry-run flow](F4.3-dry-run-flow.md) | Active | release-1 | 1 New · 1 Closed |
-| [F4.4 — Job progress](F4.4-job-progress.md) | New | — | 1 New |
+| [F4.4 — Job progress](F4.4-job-progress.md) | New | release-1 | 1 New |
 | [F4.5 — Artwork picker](F4.5-artwork-picker.md) | New | — | 1 New |
 | [F4.6 — Facet view](F4.6-facet-view.md) | New | — | 1 New |
 | [F4.7 — Bulk edit panel](F4.7-bulk-edit-panel.md) | New | — | 1 New |
@@ -62,4 +62,5 @@ Decisions: [ADR-0004](../../../../adr/ADR-0004.md),
 - **Inspector or editor.** The old app had both a persistent right inspector
   (read-only, on the workspace) and the editor drawer. The proposal is to keep
   only the media editor, opened by row activation and by `?item=` in the URL,
-  with no separate inspector. That is one fewer surface, and it blocks F4.2.
+  with no separate inspector. That is one fewer surface, and it blocks F4.2's
+  S4.2.2; the read-only S4.2.1 does not need it.

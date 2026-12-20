@@ -99,6 +99,7 @@ nav:
               - F1.11 — Current kiln, ngkit 0.9 and pykit floors: specs/epics/E1-E10/E1-backend-foundation/F1.11-current-kiln-and-ngkit.md
               - F1.12 — Retire the starter items route: specs/epics/E1-E10/E1-backend-foundation/F1.12-starter-items-route.md
               - F1.13 — Settings on pykit's `EnvSettings`: specs/epics/E1-E10/E1-backend-foundation/F1.13-settings-on-envsettings.md
+              - F1.14 — Library scan job: specs/epics/E1-E10/E1-backend-foundation/F1.14-scan-job.md
           - E2 — Frontend foundation:
               - specs/epics/E1-E10/E2-frontend-foundation/index.md
               - F2.1 — Web dependencies on current ngkit: specs/epics/E1-E10/E2-frontend-foundation/F2.1-web-dependencies.md
@@ -182,6 +183,7 @@ nav:
               - F12.1 — Home dashboard: specs/epics/E11-E20/E12-home-status-settings/F12.1-home-dashboard.md
               - F12.2 — Health and capabilities: specs/epics/E11-E20/E12-home-status-settings/F12.2-health-and-capabilities.md
               - F12.3 — Settings page: specs/epics/E11-E20/E12-home-status-settings/F12.3-settings-page.md
+              - F12.5 — Jobs page: specs/epics/E11-E20/E12-home-status-settings/F12.5-jobs-page.md
           - E13 — Playlists and Apple Music:
               - specs/epics/E11-E20/E13-playlists-and-apple-music/index.md
               - F13.1 — Static playlists: specs/epics/E11-E20/E13-playlists-and-apple-music/F13.1-static-playlists.md

@@ -8,7 +8,7 @@
 
 | Feature | State | Iteration | Stories |
 | -- | -- | -- | -- |
-| [F5.1 — Songs grid](F5.1-songs-grid.md) | New | — | — |
+| [F5.1 — Songs grid](F5.1-songs-grid.md) | New | release-1 | 3 New |
 | [F5.2 — Search and fields](F5.2-search-and-fields.md) | New | — | — |
 | [F5.3 — Albums](F5.3-albums.md) | New | — | — |
 | [F5.4 — Artists, genres and composers](F5.4-facet-drilldowns.md) | New | — | — |
