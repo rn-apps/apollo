@@ -48,7 +48,7 @@ describe('S4.1.1: fake adapters', () => {
     };
     const before = year();
     expect(before).not.toBe(1959);
-    fake.saveTags(track, { year: 1959 }, false).subscribe();
+    fake.saveTags(track, { year: 1959 }, false, 'plan-1').subscribe();
     expect(year()).toBe(1959);
   });
 
@@ -56,7 +56,7 @@ describe('S4.1.1: fake adapters', () => {
     const fake = createFakeMediaAdapter();
     let result: unknown;
     fake
-      .trim(track, { startMs: 0, endMs: 10 }, false)
+      .trim(track, { startMs: 0, endMs: 10 }, false, 'plan-1')
       .subscribe((r) => (result = r));
     expect(result).toHaveProperty('jobId');
     fake.cleanTags(track, true).subscribe();

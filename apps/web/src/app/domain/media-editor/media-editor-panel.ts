@@ -24,9 +24,16 @@ import {
   RnfTabs,
   RnfTone,
 } from '@rn-forge/ng-tailwind';
-import { concat, of, switchMap } from 'rxjs';
+import { concat, firstValueFrom, of, switchMap } from 'rxjs';
 import { QualityPipe } from '../../core/format';
-import { MediaAdapter, MediaItem, MediaTarget } from '../media/media';
+import { DryRunFlow } from '../dry-run/dry-run-flow';
+import {
+  MediaAdapter,
+  MediaItem,
+  MediaTarget,
+  TagValues,
+} from '../media/media';
+import { MediaTagsForm } from './tags-form';
 
 /** What the media editor panel is opened with. */
 export interface MediaEditorData {
@@ -60,6 +67,7 @@ const CHECK_BADGES: Record<
   selector: 'app-media-editor-panel',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
+    MediaTagsForm,
     QualityPipe,
     RnfButton,
     RnfModal,
@@ -100,7 +108,11 @@ const CHECK_BADGES: Record<
           <button rnfTab type="button" value="replace">Replace</button>
           <button rnfTab type="button" value="checks">Checks</button>
         </div>
-        <div rnfTabPanel value="tags"></div>
+        <div rnfTabPanel value="tags">
+          @if (item(); as item) {
+            <app-media-tags-form [item]="item" (changes)="edited($event)" />
+          }
+        </div>
         <div rnfTabPanel value="artwork"></div>
         <div rnfTabPanel value="trim"></div>
         <div rnfTabPanel value="replace"></div>
@@ -108,6 +120,14 @@ const CHECK_BADGES: Record<
       </rnf-tabs>
       <div rnfModalActions>
         <button type="button" rnfButton (click)="close()">Close</button>
+        <button
+          type="button"
+          rnfButton
+          variant="primary"
+          [disabled]="!dirty() || saving()"
+          (click)="save()">
+          Save
+        </button>
       </div>
     </rnf-modal>
   `,
@@ -116,6 +136,7 @@ export class MediaEditorPanel {
   private readonly data = inject<MediaEditorData>(DIALOG_DATA);
   private readonly ref = inject<DialogRef<void>>(DialogRef);
   private readonly confirm = inject(RnfConfirm);
+  private readonly flow = inject(DryRunFlow);
 
   protected readonly discard = DISCARD_CHANGES;
   protected readonly tab = signal<string>('tags');
@@ -125,10 +146,17 @@ export class MediaEditorPanel {
 
   /** Whether the panel holds edits that a move or close would lose; the tags form sets it. */
   readonly dirty = signal(false);
+  private readonly changes = signal<TagValues>({});
+  private readonly reload = signal(0);
+  protected readonly saving = signal(false);
 
   protected readonly item = toSignal(
-    toObservable(this.target).pipe(
-      switchMap((t) => concat(of(null), this.data.adapters[t.kind].load(t))),
+    toObservable(
+      computed(() => ({ target: this.target(), n: this.reload() })),
+    ).pipe(
+      switchMap(({ target: t }) =>
+        concat(of(null), this.data.adapters[t.kind].load(t)),
+      ),
     ),
     { initialValue: null },
   );
@@ -155,6 +183,37 @@ export class MediaEditorPanel {
     return CHECK_BADGES[item.check.status];
   }
 
+  protected edited(changes: TagValues): void {
+    this.changes.set(changes);
+    this.dirty.set(Object.keys(changes).length > 0);
+  }
+
+  protected async save(): Promise<void> {
+    const target = this.target();
+    const adapter = this.data.adapters[target.kind];
+    const changes = this.changes();
+    this.saving.set(true);
+    try {
+      const result = await this.flow.run({
+        title: 'Save tags',
+        preview: () => firstValueFrom(adapter.saveTags(target, changes, true)),
+        apply: (token) =>
+          firstValueFrom(adapter.saveTags(target, changes, false, token)),
+      });
+      if (result !== null) {
+        this.clear();
+        this.reload.update((n) => n + 1);
+      }
+    } finally {
+      this.saving.set(false);
+    }
+  }
+
+  private clear(): void {
+    this.changes.set({});
+    this.dirty.set(false);
+  }
+
   private async guard(): Promise<boolean> {
     if (!this.dirty()) return true;
     if (this.confirming) return false;
@@ -173,7 +232,7 @@ export class MediaEditorPanel {
     if (!(await this.guard())) return;
     this.index.set(next);
     this.data.current.set(this.data.list[next]);
-    this.dirty.set(false);
+    this.clear();
   }
 
   protected async close(): Promise<void> {

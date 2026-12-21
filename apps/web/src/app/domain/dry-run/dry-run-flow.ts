@@ -2,12 +2,11 @@ import { inject, Injectable, InjectionToken } from '@angular/core';
 import { hasProblemType } from '@rn-forge/ng/core';
 import { RnfModals, RnfToasts } from '@rn-forge/ng-tailwind';
 import { firstValueFrom } from 'rxjs';
-import { JobRef, Plan } from '../media/media';
+import { ApplyResult, Plan } from '../media/media';
 import { DryRunDialog, DryRunDialogData } from './dry-run-dialog';
 import { JobDialog, JobDialogData } from './job-dialog';
 
-/** What an apply returns: an audit batch, or a job that will produce one. */
-export type ApplyResult = { batchId: string } | JobRef;
+export type { ApplyResult } from '../media/media';
 
 export interface DryRunRequest {
   title: string;

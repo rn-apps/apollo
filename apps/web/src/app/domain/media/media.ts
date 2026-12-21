@@ -76,6 +76,9 @@ export interface JobRef {
   jobId: string;
 }
 
+/** What an apply returns: an audit batch, or a job that will produce one. */
+export type ApplyResult = { batchId: string } | JobRef;
+
 export interface TrimRange {
   startMs: number;
   endMs: number;
@@ -90,19 +93,38 @@ export interface MediaAdapter {
   saveTags(
     target: MediaTarget,
     changes: TagValues,
-    dryRun: boolean,
+    dryRun: true,
   ): Observable<Plan>;
-  cleanTags(target: MediaTarget, dryRun: boolean): Observable<Plan>;
+  saveTags(
+    target: MediaTarget,
+    changes: TagValues,
+    dryRun: false,
+    token: string,
+  ): Observable<ApplyResult>;
+  cleanTags(target: MediaTarget, dryRun: true): Observable<Plan>;
+  cleanTags(
+    target: MediaTarget,
+    dryRun: false,
+    token: string,
+  ): Observable<ApplyResult>;
+  trim(target: MediaTarget, range: TrimRange, dryRun: true): Observable<Plan>;
   trim(
     target: MediaTarget,
     range: TrimRange,
-    dryRun: boolean,
-  ): Observable<Plan | JobRef>;
+    dryRun: false,
+    token: string,
+  ): Observable<ApplyResult>;
   replace(
     target: MediaTarget,
     source: ReplaceSource,
-    dryRun: boolean,
-  ): Observable<Plan | JobRef>;
+    dryRun: true,
+  ): Observable<Plan>;
+  replace(
+    target: MediaTarget,
+    source: ReplaceSource,
+    dryRun: false,
+    token: string,
+  ): Observable<ApplyResult>;
 }
 
 /** One adapter per target kind; a screen opens the editor with a target only. */

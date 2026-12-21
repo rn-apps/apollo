@@ -1,15 +1,17 @@
 import { computed, signal, Signal } from '@angular/core';
 import { Observable, of, throwError } from 'rxjs';
 import {
+  ApplyResult,
   Capabilities,
   FieldDescriptor,
-  JobRef,
   MediaAdapter,
   MediaItem,
   MediaOp,
   MediaTarget,
   Plan,
+  ReplaceSource,
   TagValues,
+  TrimRange,
 } from '../media/media';
 import { encodeTarget } from '../media/target-codec';
 
@@ -87,6 +89,7 @@ export function createFakeMediaAdapter(
   const calls: FakeMediaAdapter['calls'] = [];
   let planCount = 0;
   let jobCount = 0;
+  let batchCount = 0;
 
   const record = (
     op: string,
@@ -100,6 +103,97 @@ export function createFakeMediaAdapter(
     refusals: [],
     token: `plan-${++planCount}`,
   });
+
+  function saveTags(
+    target: MediaTarget,
+    changes: TagValues,
+    dryRun: true,
+  ): Observable<Plan>;
+  function saveTags(
+    target: MediaTarget,
+    changes: TagValues,
+    dryRun: false,
+    token: string,
+  ): Observable<ApplyResult>;
+  function saveTags(
+    target: MediaTarget,
+    changes: TagValues,
+    dryRun: boolean,
+    token?: string,
+  ): Observable<Plan | ApplyResult> {
+    record('saveTags', target, changes, dryRun, ...(dryRun ? [] : [token]));
+    const found = items.get(encodeTarget(target));
+    if (!dryRun) {
+      if (found) found.tags = { ...found.tags, ...changes };
+      return of({ batchId: `batch-${++batchCount}` });
+    }
+    const before: TagValues = {};
+    for (const key of Object.keys(changes)) {
+      before[key] = found?.tags[key] ?? null;
+    }
+    return of({
+      items: [{ target, before, after: changes }],
+      refusals: [],
+      token: `plan-${++planCount}`,
+    });
+  }
+
+  function cleanTags(target: MediaTarget, dryRun: true): Observable<Plan>;
+  function cleanTags(
+    target: MediaTarget,
+    dryRun: false,
+    token: string,
+  ): Observable<ApplyResult>;
+  function cleanTags(
+    target: MediaTarget,
+    dryRun: boolean,
+    token?: string,
+  ): Observable<Plan | ApplyResult> {
+    record('cleanTags', target, dryRun, ...(dryRun ? [] : [token]));
+    return of(dryRun ? emptyPlan() : { batchId: `batch-${++batchCount}` });
+  }
+
+  function trim(
+    target: MediaTarget,
+    range: TrimRange,
+    dryRun: true,
+  ): Observable<Plan>;
+  function trim(
+    target: MediaTarget,
+    range: TrimRange,
+    dryRun: false,
+    token: string,
+  ): Observable<ApplyResult>;
+  function trim(
+    target: MediaTarget,
+    range: TrimRange,
+    dryRun: boolean,
+    token?: string,
+  ): Observable<Plan | ApplyResult> {
+    record('trim', target, range, dryRun, ...(dryRun ? [] : [token]));
+    return of(dryRun ? emptyPlan() : { jobId: `job-${++jobCount}` });
+  }
+
+  function replace(
+    target: MediaTarget,
+    source: ReplaceSource,
+    dryRun: true,
+  ): Observable<Plan>;
+  function replace(
+    target: MediaTarget,
+    source: ReplaceSource,
+    dryRun: false,
+    token: string,
+  ): Observable<ApplyResult>;
+  function replace(
+    target: MediaTarget,
+    source: ReplaceSource,
+    dryRun: boolean,
+    token?: string,
+  ): Observable<Plan | ApplyResult> {
+    record('replace', target, source, dryRun, ...(dryRun ? [] : [token]));
+    return of(dryRun ? emptyPlan() : { jobId: `job-${++jobCount}` });
+  }
 
   return {
     calls,
@@ -118,33 +212,10 @@ export function createFakeMediaAdapter(
       record('capabilities', target);
       return shared;
     },
-    saveTags(target, changes, dryRun) {
-      record('saveTags', target, changes, dryRun);
-      const found = items.get(encodeTarget(target));
-      const before: TagValues = {};
-      for (const key of Object.keys(changes)) {
-        before[key] = found?.tags[key] ?? null;
-      }
-      const plan: Plan = {
-        items: [{ target, before, after: changes }],
-        refusals: [],
-        token: `plan-${++planCount}`,
-      };
-      if (!dryRun && found) found.tags = { ...found.tags, ...changes };
-      return of(plan);
-    },
-    cleanTags(target, dryRun) {
-      record('cleanTags', target, dryRun);
-      return of(emptyPlan());
-    },
-    trim(target, range, dryRun): Observable<Plan | JobRef> {
-      record('trim', target, range, dryRun);
-      return of(dryRun ? emptyPlan() : { jobId: `job-${++jobCount}` });
-    },
-    replace(target, source, dryRun): Observable<Plan | JobRef> {
-      record('replace', target, source, dryRun);
-      return of(dryRun ? emptyPlan() : { jobId: `job-${++jobCount}` });
-    },
+    saveTags,
+    cleanTags,
+    trim,
+    replace,
   };
 }
 

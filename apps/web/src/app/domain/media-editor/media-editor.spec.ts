@@ -4,6 +4,7 @@ import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { provideCommandRegistry } from '@rn-forge/ng/core';
+import { provideRnfToasts } from '@rn-forge/ng-tailwind';
 import { MEDIA_ADAPTERS, MediaItem, MediaTarget } from '../media/media';
 import {
   createFakeMediaAdapter,
@@ -88,6 +89,7 @@ describe('MediaEditor', () => {
       providers: [
         provideRouter([]),
         provideCommandRegistry({}),
+        provideRnfToasts({ closeLabel: 'Dismiss' }),
         provideMediaEditor(),
         { provide: MEDIA_ADAPTERS, useValue: adapters() },
       ],
@@ -132,6 +134,7 @@ describe('MediaEditor', () => {
           },
         ]),
         provideCommandRegistry({}),
+        provideRnfToasts({ closeLabel: 'Dismiss' }),
       ],
     });
     const harness = await RouterTestingHarness.create();
@@ -196,5 +199,109 @@ describe('MediaEditor', () => {
     const inbox = document.body.querySelector('app-media-editor-panel');
     expect(inbox?.querySelector('img')).toBeNull();
     expect(inbox?.textContent).toContain('Checks pass');
+  });
+
+  function fieldInput(label: string): HTMLInputElement {
+    const field = Array.from(
+      document.body.querySelectorAll('app-media-tags-form rnf-field'),
+    ).find((f) => f.textContent?.includes(label));
+    const input = field?.querySelector('input');
+    expect(input, `input ${label}`).toBeTruthy();
+    return input as HTMLInputElement;
+  }
+
+  async function type(input: HTMLInputElement, value: string): Promise<void> {
+    input.value = value;
+    input.dispatchEvent(new Event('input'));
+    await settle();
+  }
+
+  const escape = async () => {
+    document.body.dispatchEvent(
+      new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }),
+    );
+    await settle();
+    await settle();
+  };
+
+  it('S4.1.3: generated form', async () => {
+    configure();
+    void TestBed.inject(MediaEditor).open(track42.target);
+    await settle();
+    const form = document.body.querySelector('app-media-tags-form');
+    const fields = Array.from(form?.querySelectorAll('rnf-field') ?? []);
+    expect(
+      fields.map((f) => f.querySelector('label')?.textContent?.trim()),
+    ).toEqual(['Title', 'Artist', 'Album', 'Year', 'Genres']);
+    expect(fieldInput('Title').value).toBe('So What');
+    expect(fieldInput('Artist').value).toBe('Miles Davis');
+    expect(fieldInput('Album').value).toBe('Kind of Blue');
+    expect(fieldInput('Year').value).toBe('1958');
+    expect(fields[4].querySelector('rnf-chips-input')?.textContent).toContain(
+      'Jazz',
+    );
+  });
+
+  it('S4.1.3: dirty guard', async () => {
+    configure();
+    void TestBed.inject(MediaEditor).open(track42.target);
+    await settle();
+    await type(fieldInput('Title'), 'So What (Live)');
+    await escape();
+    expect(text()).toContain('Discard changes?');
+    await click('Keep editing');
+    expect(panels().length).toBe(1);
+    expect(fieldInput('Title').value).toBe('So What (Live)');
+    await type(fieldInput('Title'), 'So What');
+    await escape();
+    expect(panels().length).toBe(0);
+    expect(text()).not.toContain('Discard changes?');
+  });
+
+  it('S4.1.3: save via dry run', async () => {
+    const fakeAdapters = adapters();
+    TestBed.configureTestingModule({
+      providers: [
+        provideRouter([]),
+        provideCommandRegistry({}),
+        provideRnfToasts({ closeLabel: 'Dismiss' }),
+        provideMediaEditor(),
+        { provide: MEDIA_ADAPTERS, useValue: fakeAdapters },
+      ],
+    });
+    void TestBed.inject(MediaEditor).open(track42.target);
+    await settle();
+    await type(fieldInput('Title'), 'So What (Live)');
+    await type(fieldInput('Year'), '1959');
+    await click('Save');
+    const saves = () =>
+      fakeAdapters.track.calls.filter((c) => c.op === 'saveTags');
+    const changes = { title: 'So What (Live)', year: 1959 };
+    expect(saves()[0].args).toEqual([changes, true]);
+    const dialog = document.body.querySelector('app-dry-run-dialog');
+    const rows = Array.from(dialog?.querySelectorAll('tbody tr') ?? []).map(
+      (r) =>
+        Array.from(r.querySelectorAll('td')).map((c) => c.textContent?.trim()),
+    );
+    expect(rows).toEqual([
+      ['Track 42', 'title', 'So What', 'So What (Live)'],
+      ['Track 42', 'year', '1958', '1959'],
+    ]);
+    const apply = Array.from(dialog?.querySelectorAll('button') ?? []).find(
+      (b) => b.textContent?.trim() === 'Apply',
+    );
+    apply?.click();
+    await settle();
+    await settle();
+    expect(saves()[1].args).toEqual([changes, false, 'plan-1']);
+    expect(fieldInput('Title').value).toBe('So What (Live)');
+    expect(fieldInput('Year').value).toBe('1959');
+    const panel = TestBed.inject(Dialog).openDialogs[0]
+      .componentInstance as MediaEditorPanel;
+    expect(panel.dirty()).toBe(false);
+    const save = Array.from(document.body.querySelectorAll('button')).find(
+      (b) => b.textContent?.trim() === 'Save',
+    );
+    expect(save?.disabled).toBe(true);
   });
 });
