@@ -17,7 +17,7 @@ Jump to:
 
 | Epic | State | Features | Iterations |
 | -- | -- | -- | -- |
-| [E1 — Backend foundation](E1-E10/E1-backend-foundation/index.md) | Active | 1 Active · 13 Closed | release-1 |
+| [E1 — Backend foundation](E1-E10/E1-backend-foundation/index.md) | Active | 14 Closed | release-1 |
 | [E2 — Frontend foundation](E1-E10/E2-frontend-foundation/index.md) | Active | 1 Active · 6 Closed | release-1 |
 | [E3 — ngkit primitives apollo needs](E1-E10/E3-ngkit-primitives/index.md) | Active | 1 New · 6 Closed | release-1 |
 | [E4 — Shared domain components](E1-E10/E4-shared-domain-components/index.md) | Active | 3 Active · 1 New · 4 Closed | release-1 |
@@ -44,7 +44,7 @@ Jump to:
 
 | Epic | State | Features | Iterations |
 | -- | -- | -- | -- |
-| [E1 — Backend foundation](E1-E10/E1-backend-foundation/index.md) | Active | 1 Active · 13 Closed | release-1 |
+| [E1 — Backend foundation](E1-E10/E1-backend-foundation/index.md) | Active | 14 Closed | release-1 |
 | [E2 — Frontend foundation](E1-E10/E2-frontend-foundation/index.md) | Active | 1 Active · 6 Closed | release-1 |
 | [E3 — ngkit primitives apollo needs](E1-E10/E3-ngkit-primitives/index.md) | Active | 1 New · 6 Closed | release-1 |
 | [E4 — Shared domain components](E1-E10/E4-shared-domain-components/index.md) | Active | 3 Active · 1 New · 4 Closed | release-1 |

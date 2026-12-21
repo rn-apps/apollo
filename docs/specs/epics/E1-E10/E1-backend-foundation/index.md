@@ -16,7 +16,7 @@
 | [F1.5 — The beets actor, projections, paging and snapshots](F1.5-beets-actor.md) | Closed | release-1 | 4 Closed |
 | [F1.6 — Job runtime and event stream](F1.6-jobs-and-events.md) | Closed | release-1 | 4 Closed |
 | [F1.7 — Status, tools and capabilities](F1.7-status-and-capabilities.md) | Closed | release-1 | 2 Closed |
-| [F1.8 — Audit, trash and undo core](F1.8-audit-and-trash.md) | Active | release-1 | 3 Closed |
+| [F1.8 — Audit, trash and undo core](F1.8-audit-and-trash.md) | Closed | release-1 | 3 Closed |
 | [F1.9 — Test harness and layering guardrails](F1.9-harness-and-guardrails.md) | Closed | release-1 | 2 Closed |
 | [F1.10 — Errors on pykit's classes](F1.10-errors-on-pykit.md) | Closed | release-1 | 2 Closed |
 | [F1.11 — Current kiln, ngkit 0.9 and pykit floors](F1.11-current-kiln-and-ngkit.md) | Closed | release-1 | 2 Closed |
