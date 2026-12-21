@@ -1,4 +1,5 @@
 import { Route } from '@angular/router';
+import { songsProviders } from './features/library/songs-providers';
 
 const placeholder = () =>
   import('./shell/placeholder-page').then((m) => m.PlaceholderPage);
@@ -20,6 +21,7 @@ export const appRoutes: Route[] = [
   },
   {
     path: 'library',
+    providers: songsProviders(),
     loadComponent: () =>
       import('./features/library/songs-page').then((m) => m.SongsPage),
   },

@@ -16,7 +16,7 @@ export interface Capability {
 
 export type Capabilities = Record<MediaOp, Capability>;
 
-export type TagValue = string | number | string[] | null;
+export type TagValue = string | number | boolean | string[] | null;
 
 export type TagValues = Record<string, TagValue>;
 
@@ -24,8 +24,14 @@ export type TagValues = Record<string, TagValue>;
 export interface FieldDescriptor {
   key: string;
   label: string;
-  kind: 'text' | 'number' | 'list';
+  kind: 'text' | 'number' | 'list' | 'boolean';
   readOnly?: boolean;
+  /** The group the field belongs to, as the API names it. */
+  group?: string;
+  /** The facet the field filters by, if any. */
+  facet?: string | null;
+  /** Whether changing the field moves the file. */
+  affectsPath?: boolean;
 }
 
 export interface CheckIssue {

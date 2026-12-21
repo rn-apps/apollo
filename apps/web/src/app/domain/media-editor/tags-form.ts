@@ -8,10 +8,11 @@ import {
 import { RnfChipsInput, RnfControl, RnfField } from '@rn-forge/ng-tailwind';
 import { FieldDescriptor, MediaItem, TagValues } from '../media/media';
 
-type Draft = string | string[];
+type Draft = string | string[] | boolean;
 
 function toDraft(field: FieldDescriptor, item: MediaItem): Draft {
   const value = item.tags[field.key] ?? null;
+  if (field.kind === 'boolean') return value === true;
   if (field.kind === 'list') return Array.isArray(value) ? [...value] : [];
   return value === null ? '' : String(value);
 }
@@ -35,6 +36,11 @@ function sameList(a: string[], b: string[]): boolean {
             [values]="list(field)"
             (valuesChange)="edit(field, [...$event])"
             removeLabel="Remove" />
+        } @else if (field.kind === 'boolean') {
+          <input
+            type="checkbox"
+            [checked]="checked(field)"
+            (change)="edit(field, $any($event.target).checked)" />
         } @else {
           <input
             rnfControl
@@ -64,8 +70,13 @@ export class MediaTagsForm {
     return this.drafts()[field.key] as string[];
   }
 
+  protected checked(field: FieldDescriptor): boolean {
+    return this.drafts()[field.key] === true;
+  }
+
   protected shown(field: FieldDescriptor): string {
     const draft = this.drafts()[field.key];
+    if (typeof draft === 'boolean') return draft ? 'Yes' : 'No';
     return Array.isArray(draft) ? draft.join(', ') : draft;
   }
 
@@ -82,7 +93,9 @@ export class MediaTagsForm {
       if (field.readOnly) continue;
       const draft = drafts[field.key];
       const original = toDraft(field, item);
-      if (Array.isArray(draft)) {
+      if (typeof draft === 'boolean') {
+        if (draft !== original) out[field.key] = draft;
+      } else if (Array.isArray(draft)) {
         if (!sameList(draft, original as string[])) out[field.key] = draft;
       } else if (draft !== original) {
         if (field.kind === 'number') {

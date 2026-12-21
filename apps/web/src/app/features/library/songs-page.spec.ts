@@ -7,18 +7,20 @@ import {
 } from '@angular/common/http/testing';
 import { ApplicationInitStatus } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { provideRouter } from '@angular/router';
+import { provideRouter, Router } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
+import { provideCommandRegistry } from '@rn-forge/ng/core';
 import { provideRnfToasts } from '@rn-forge/ng-tailwind';
 import { GridHarness } from '@rn-forge/ng-tailwind/testing';
 import type { TrackOut } from '../../api/client';
 import { provideApiClient } from '../../core/api-client';
 import { NAV_ITEMS } from '../../shell/navigation';
 import { SongsPage } from './songs-page';
+import { songsProviders } from './songs-providers';
 import { toRow } from './tracks-source';
 
-const isTracks = (r: { method: string; url: string }) =>
-  r.method === 'GET' && r.url.includes('/v1/tracks');
+const isList = (r: { method: string; url: string }) =>
+  r.method === 'GET' && /\/v1\/tracks(\?|$)/.test(r.url);
 
 const track = (
   id: number,
@@ -45,12 +47,17 @@ describe('songs page', () => {
     TestBed.configureTestingModule({
       providers: [
         provideRouter([
-          { path: 'library', component: SongsPage },
+          {
+            path: 'library',
+            component: SongsPage,
+            providers: songsProviders(),
+          },
           { path: 'jobs', component: SongsPage },
         ]),
         provideHttpClient(),
         provideHttpClientTesting(),
         ...provideApiClient(),
+        provideCommandRegistry({}),
         provideRnfToasts({ closeLabel: 'Dismiss' }),
       ],
     });
@@ -81,7 +88,7 @@ describe('songs page', () => {
     await harness.navigateByUrl(url, SongsPage);
     await settle(harness.fixture);
     await new Promise((r) => setTimeout(r));
-    const req: TestRequest = http.expectOne(isTracks);
+    const req: TestRequest = http.expectOne(isList);
     req.flush(body);
     await settle(harness.fixture);
     return { harness, req };
@@ -111,7 +118,7 @@ describe('songs page', () => {
     expect(headers[1]).toContain('Artist');
     expect(headers[2]).toContain('Album');
     await settle(harness.fixture);
-    http.expectNone(isTracks);
+    http.expectNone(isList);
   });
 
   it('S5.1.2: empty library', async () => {
@@ -158,5 +165,97 @@ describe('songs page', () => {
     expect(row.values['artist']).toBeNull();
     expect(row.values['year']).toBe(1999);
     expect(row.values['genres']).toEqual(['Jazz']);
+  });
+
+  const panelH2 = () => document.body.querySelector('h2')?.textContent?.trim();
+
+  const answerEditor = async (
+    harness: RouterTestingHarness,
+    id: number,
+    body: Record<string, unknown>,
+    descriptors: Record<string, unknown>[],
+  ) => {
+    await settle(harness.fixture);
+    await new Promise((r) => setTimeout(r));
+    http.expectOne((r) => r.url.endsWith(`/v1/tracks/${id}`)).flush(body);
+    http
+      .expectOne((r) => r.url.includes('/v1/fields'))
+      .flush({
+        items: descriptors,
+      });
+    await settle(harness.fixture);
+    await new Promise((r) => setTimeout(r));
+    await settle(harness.fixture);
+  };
+
+  const desc = (name: string, kind: string, label: string, order: number) => ({
+    name,
+    label,
+    kind,
+    group: 'identity',
+    order,
+  });
+
+  it('S5.1.3: opens editor', async () => {
+    const { harness } = await open('/library', {
+      items: [t1, t2],
+      nextPageToken: null,
+      totalSize: 2,
+    });
+    const grid = await TestbedHarnessEnvironment.harnessForFixture(
+      harness.fixture,
+      GridHarness,
+    );
+    await (await grid.getRows())[1].click();
+    await settle(harness.fixture);
+    (harness.fixture.nativeElement as HTMLElement)
+      .querySelector('[role=row][data-row-index="1"]')
+      ?.dispatchEvent(
+        new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }),
+      );
+    await answerEditor(harness, 2, t2 as Record<string, unknown>, [
+      desc('title', 'text', 'Title', 1),
+    ]);
+    expect(TestBed.inject(Router).url).toContain('item=track:2');
+    expect(panelH2()).toBe('Two');
+  });
+
+  it('S5.1.3: opens editor from url', async () => {
+    const harness = await RouterTestingHarness.create();
+    (harness.fixture.nativeElement as HTMLElement).style.cssText =
+      'height: 400px; display: block';
+    await harness.navigateByUrl('/library?item=track:1', SongsPage);
+    await settle(harness.fixture);
+    await new Promise((r) => setTimeout(r));
+    http.expectOne(isList).flush({ items: [t1, t2], nextPageToken: null });
+    await answerEditor(harness, 1, t1 as Record<string, unknown>, [
+      desc('title', 'text', 'Title', 1),
+    ]);
+    expect(panelH2()).toBe('One');
+  });
+
+  it('S5.1.3: load only', async () => {
+    const { harness } = await open('/library?item=track:1', {
+      items: [t1],
+      nextPageToken: null,
+      totalSize: 1,
+    });
+    await answerEditor(harness, 1, { ...t1, genres: ['Jazz', 'Blues'] }, [
+      desc('title', 'text', 'Title', 1),
+      desc('genres', 'list', 'Genres', 2),
+    ]);
+    const labels = Array.from(document.body.querySelectorAll('label')).map(
+      (l) => l.textContent?.trim(),
+    );
+    expect(labels).toEqual(expect.arrayContaining(['Title', 'Genres']));
+    const title = Array.from(
+      document.body.querySelectorAll<HTMLInputElement>(
+        'app-media-tags-form input',
+      ),
+    ).find((i) => i.value === 'One');
+    expect(title).toBeTruthy();
+    const text = document.body.querySelector('rnf-chips-input')?.textContent;
+    expect(text).toContain('Jazz');
+    expect(text).toContain('Blues');
   });
 });
