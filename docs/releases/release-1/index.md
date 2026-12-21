@@ -50,7 +50,7 @@ contract and the test harness).
 | [F4.2 — Track workspace](../../specs/epics/E1-E10/E4-shared-domain-components/F4.2-track-workspace.md) | E4 | Active |
 | [F4.3 — Dry-run flow](../../specs/epics/E1-E10/E4-shared-domain-components/F4.3-dry-run-flow.md) | E4 | Closed |
 | [F4.4 — Job progress](../../specs/epics/E1-E10/E4-shared-domain-components/F4.4-job-progress.md) | E4 | Closed |
-| [F4.6 — Facet view](../../specs/epics/E1-E10/E4-shared-domain-components/F4.6-facet-view.md) | E4 | New |
+| [F4.6 — Facet view](../../specs/epics/E1-E10/E4-shared-domain-components/F4.6-facet-view.md) | E4 | Active |
 | [F4.7 — Bulk edit panel](../../specs/epics/E1-E10/E4-shared-domain-components/F4.7-bulk-edit-panel.md) | E4 | Closed |
 | [F4.8 — Formatting](../../specs/epics/E1-E10/E4-shared-domain-components/F4.8-formatting.md) | E4 | Closed |
 | [F5.1 — Songs grid](../../specs/epics/E1-E10/E5-library-browse/F5.1-songs-grid.md) | E5 | Active |
