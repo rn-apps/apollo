@@ -1,11 +1,14 @@
 import { CdkVirtualScrollViewport } from '@angular/cdk/scrolling';
 import { TestbedHarnessEnvironment } from '@angular/cdk/testing/testbed';
 import { HttpErrorResponse, HttpHeaders } from '@angular/common/http';
-import { Component } from '@angular/core';
+import { Component, Provider } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { GridHarness } from '@rn-forge/ng-tailwind/testing';
+import { BULK_ADAPTERS } from '../bulk-edit/bulk';
+import { BulkEdit } from '../bulk-edit/bulk-edit';
+import { MediaEditor } from '../media-editor/media-editor';
 import {
   createFakeMediaList,
   FakeMediaList,
@@ -14,7 +17,7 @@ import {
 import { ColumnSetName } from './columns';
 import { MediaListSource } from './media-list';
 import { fromBeetsSort, toBeetsSort } from './sort';
-import { Workspace } from './workspace';
+import { Workspace, WorkspaceAction } from './workspace';
 
 @Component({
   imports: [Workspace],
@@ -23,6 +26,7 @@ import { Workspace } from './workspace';
     [source]="source"
     [columns]="columns"
     [baseQuery]="baseQuery"
+    [bulkActions]="bulkActions"
     emptyText="No tracks" />`,
 })
 class Host {
@@ -30,6 +34,7 @@ class Host {
   source: MediaListSource = createFakeMediaList();
   columns: ColumnSetName = 'library';
   baseQuery = '';
+  bulkActions: WorkspaceAction[] = [];
 
   constructor() {
     Object.assign(this, Host.setup);
@@ -46,13 +51,17 @@ async function settle(fixture: ComponentFixture<unknown>, rounds = 3) {
 async function mount(
   setup: Partial<Host>,
   url = '/library',
+  providers: Provider[] = [],
 ): Promise<{
   fixture: ComponentFixture<unknown>;
   harness: RouterTestingHarness;
   grid: GridHarness;
 }> {
   TestBed.configureTestingModule({
-    providers: [provideRouter([{ path: 'library', component: Host }])],
+    providers: [
+      provideRouter([{ path: 'library', component: Host }]),
+      ...providers,
+    ],
   });
   const harness = await RouterTestingHarness.create();
   Host.setup = setup;
@@ -219,5 +228,126 @@ describe('workspace', () => {
       if (source.calls.length === before) break;
     }
     expect(source.calls.map((c) => c.pageToken)).toEqual([null, '100', '200']);
+  });
+
+  describe('selection', () => {
+    const tgt = (id: number) => ({ kind: 'track', id });
+    const rowAt = async (grid: GridHarness, index: number) => {
+      for (const row of await grid.getRows()) {
+        if ((await row.getIndex()) === index) return row;
+      }
+      throw new Error(`row ${index} not rendered`);
+    };
+    const button = (fixture: ComponentFixture<unknown>, text: string) =>
+      Array.from<HTMLButtonElement>(
+        (fixture.nativeElement as HTMLElement).querySelectorAll(
+          'rnf-toolbar button',
+        ),
+      ).find((b) => b.textContent?.trim() === text);
+
+    it('S4.2.2: bulk actions', async () => {
+      const open = vi.fn().mockResolvedValue(null);
+      const run = vi.fn();
+      const { fixture, grid } = await mount(
+        {
+          source: createFakeMediaList({ rows: fakeMediaRows('track', 5) }),
+          bulkActions: [
+            {
+              id: 'promote',
+              label: 'Promote',
+              capability: () => ({ available: true }),
+              run,
+            },
+          ],
+        },
+        '/library',
+        [
+          { provide: BULK_ADAPTERS, useValue: { track: {}, inbox: {} } },
+          { provide: BulkEdit, useValue: { open } },
+        ],
+      );
+      const el: HTMLElement = fixture.nativeElement;
+      expect(el.querySelector('rnf-toolbar')).toBeNull();
+
+      await (await rowAt(grid, 0)).click();
+      await (await rowAt(grid, 2)).click({ shift: true });
+      await settle(fixture);
+      expect(el.querySelector('rnf-toolbar')?.textContent).toContain(
+        '3 selected',
+      );
+      expect(button(fixture, 'Edit 3')?.getAttribute('aria-disabled')).not.toBe(
+        'true',
+      );
+      expect(
+        button(fixture, 'Promote')?.getAttribute('aria-disabled'),
+      ).not.toBe('true');
+      const expected = expect.arrayContaining([tgt(1), tgt(2), tgt(3)]);
+
+      button(fixture, 'Edit 3')?.click();
+      await settle(fixture);
+      expect(open).toHaveBeenCalledTimes(1);
+      expect(open.mock.calls[0][0]).toHaveLength(3);
+      expect(open.mock.calls[0][0]).toEqual(expected);
+
+      button(fixture, 'Promote')?.click();
+      await settle(fixture);
+      expect(run).toHaveBeenCalledTimes(1);
+      expect(run.mock.calls[0][0]).toHaveLength(3);
+      expect(run.mock.calls[0][0]).toEqual(expected);
+
+      el.querySelector<HTMLElement>('[aria-label="Clear selection"]')?.click();
+      await settle(fixture);
+      expect(el.querySelector('rnf-toolbar')).toBeNull();
+      expect(button(fixture, 'Promote')).toBeUndefined();
+      expect(el.textContent).not.toContain('Edit ');
+      expect(el.textContent).not.toContain('Promote');
+    });
+
+    it('S4.2.2: capability', async () => {
+      const run = vi.fn();
+      const { fixture, grid } = await mount({
+        source: createFakeMediaList({ rows: fakeMediaRows('track', 3) }),
+        bulkActions: [
+          {
+            id: 'promote',
+            label: 'Promote',
+            capability: () => ({ available: false, reason: 'Not here' }),
+            run,
+          },
+        ],
+      });
+      await (await rowAt(grid, 0)).click();
+      await settle(fixture);
+      const edit = button(fixture, 'Edit 1');
+      const promote = button(fixture, 'Promote');
+      expect(edit?.getAttribute('aria-disabled')).toBe('true');
+      expect(promote?.getAttribute('aria-disabled')).toBe('true');
+      promote?.click();
+      expect(run).not.toHaveBeenCalled();
+      expect(edit?.hasAttribute('title')).toBe(false);
+      expect(promote?.hasAttribute('title')).toBe(false);
+      expect((fixture.nativeElement as HTMLElement).textContent).not.toContain(
+        'Not here',
+      );
+    });
+
+    it('S4.2.2: row opens editor', async () => {
+      const open = vi.fn().mockResolvedValue(undefined);
+      const { fixture, grid } = await mount(
+        { source: createFakeMediaList({ rows: fakeMediaRows('track', 3) }) },
+        '/library',
+        [{ provide: MediaEditor, useValue: { open } }],
+      );
+      await (await rowAt(grid, 1)).click();
+      await settle(fixture);
+      (fixture.nativeElement as HTMLElement)
+        .querySelector('[role=row][data-row-index="1"]')
+        ?.dispatchEvent(
+          new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }),
+        );
+      await settle(fixture);
+      expect(open).toHaveBeenCalledTimes(1);
+      expect(open).toHaveBeenCalledWith(tgt(2), [tgt(1), tgt(2), tgt(3)]);
+    });
   });
 });

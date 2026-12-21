@@ -11,7 +11,13 @@ import {
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { problemMessage } from '@rn-forge/ng/core';
-import { createWindowedList, SortState, WindowedList } from '@rn-forge/ng/data';
+import {
+  createGridSelection,
+  createWindowedList,
+  GridSelectionModel,
+  SortState,
+  WindowedList,
+} from '@rn-forge/ng/data';
 import {
   RnfButton,
   RnfEmptyState,
@@ -20,15 +26,21 @@ import {
   RnfGridColumn,
   RnfGridEmpty,
   RnfGridError,
+  RnfSelectionChip,
   RnfStateActions,
   RnfStateBlock,
   RnfStateHeading,
+  RnfToolbar,
+  RnfToolbarItem,
 } from '@rn-forge/ng-tailwind';
 import { fromCursorPages } from '../../core/cursor-source';
 import { DurationPipe, MISSING } from '../../core/format';
 import { urlState } from '../../core/url-state';
-import { TagValue } from '../media/media';
-import { encodeTarget } from '../media/target-codec';
+import { BULK_ADAPTERS } from '../bulk-edit/bulk';
+import { BulkEdit } from '../bulk-edit/bulk-edit';
+import { MediaEditor } from '../media-editor/media-editor';
+import { Capability, MediaTarget, TagValue } from '../media/media';
+import { decodeTarget, encodeTarget } from '../media/target-codec';
 import { COLUMN_SETS, ColumnSetName } from './columns';
 import { MediaListSource, MediaRow } from './media-list';
 import { fromBeetsSort, toBeetsSort } from './sort';
@@ -39,6 +51,16 @@ export interface WorkspaceEmptyLink {
   href: string;
 }
 
+/** A screen's action on the selected targets, shown in the selection toolbar. */
+export interface WorkspaceAction {
+  /** Stable key, used to track the button. */
+  id: string;
+  label: string;
+  /** Whether the action can run on these targets; unavailable renders it disabled. */
+  capability(targets: readonly MediaTarget[]): Capability;
+  run(targets: readonly MediaTarget[]): void;
+}
+
 /** Rows asked of the source per page. */
 export const WORKSPACE_PAGE_SIZE = 100;
 
@@ -46,7 +68,7 @@ export const WORKSPACE_PAGE_SIZE = 100;
 @Component({
   selector: 'app-workspace',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { class: 'block' },
+  host: { class: 'flex flex-col' },
   imports: [
     RnfGrid,
     RnfGridColumn,
@@ -58,13 +80,47 @@ export const WORKSPACE_PAGE_SIZE = 100;
     RnfStateBlock,
     RnfStateActions,
     RnfButton,
+    RnfToolbar,
+    RnfToolbarItem,
+    RnfSelectionChip,
     RouterLink,
     DurationPipe,
   ],
   template: `
+    @if (count() > 0) {
+      <rnf-toolbar ariaLabel="Selection">
+        <rnf-selection-chip
+          [count]="count()"
+          [label]="count() + ' selected'"
+          clearLabel="Clear selection"
+          (cleared)="selection.clear()" />
+        <button
+          type="button"
+          rnfButton
+          rnfToolbarItem
+          [disabled]="!canEdit()"
+          (click)="canEdit() && edit()">
+          Edit {{ count() }}
+        </button>
+        @for (action of bulkActions(); track action.id) {
+          <button
+            type="button"
+            rnfButton
+            rnfToolbarItem
+            [disabled]="!action.capability(targets()).available"
+            (click)="
+              action.capability(targets()).available && action.run(targets())
+            ">
+            {{ action.label }}
+          </button>
+        }
+      </rnf-toolbar>
+    }
     <rnf-grid
-      class="block h-full"
+      class="block min-h-0 flex-1"
       [list]="list"
+      [selection]="selection"
+      (rowActivate)="activate($event.row)"
       [sort]="sort()"
       (sortChange)="onSort($event)">
       @for (col of columnSet(); track col.id) {
@@ -126,6 +182,7 @@ export class Workspace implements OnInit {
   readonly baseQuery = input('');
   readonly emptyText = input('Nothing to show');
   readonly emptyLink = input<WorkspaceEmptyLink | null>(null);
+  readonly bulkActions = input<readonly WorkspaceAction[]>([]);
 
   protected readonly missing = MISSING;
   protected readonly message = problemMessage;
@@ -141,6 +198,21 @@ export class Workspace implements OnInit {
   );
   protected readonly sort = computed(() => fromBeetsSort(this.url.sort()));
   protected list!: WindowedList<MediaRow, string>;
+  private readonly bulkEdit = inject(BulkEdit);
+  private readonly editor = inject(MediaEditor, { optional: true });
+  private readonly adapters = inject(BULK_ADAPTERS, { optional: true });
+  protected selection!: GridSelectionModel<MediaRow, string>;
+  protected readonly count = computed(() => this.selection.count() ?? 0);
+  protected readonly targets = computed((): MediaTarget[] => {
+    const state = this.selection.state();
+    if (state.mode !== 'ids') return [];
+    return state.ids
+      .map((id) => decodeTarget(id))
+      .filter((t): t is MediaTarget => t !== null);
+  });
+  protected readonly canEdit = computed(
+    () => this.adapters?.[this.source().kind] !== undefined,
+  );
 
   constructor() {
     effect(() => {
@@ -169,6 +241,21 @@ export class Workspace implements OnInit {
         filter: { q: this.query() },
         injector: this.injector,
       },
+    );
+    this.selection = createGridSelection(this.list, {
+      mode: 'multi',
+      injector: this.injector,
+    });
+  }
+
+  protected edit(): void {
+    void this.bulkEdit.open(this.targets());
+  }
+
+  protected activate(row: MediaRow): void {
+    void this.editor?.open(
+      row.target,
+      this.list.rows().map((r) => r.target),
     );
   }
 
