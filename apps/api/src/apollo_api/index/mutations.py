@@ -1,0 +1,45 @@
+"""Index mutations: write tags and move files, run on the library actor."""
+
+from __future__ import annotations
+
+from collections.abc import Mapping
+from pathlib import Path
+from typing import Any
+
+from beets.library import Library
+from beets.util import bytestring_path
+from mediafile import MediaFile
+from rn_forge.commons.fs.paths import PathUtils
+
+from apollo_api.media.files import move_within
+
+
+def _item(lib: Library, item_id: int) -> Any:
+    item = lib.get_item(item_id)
+    if item is None:
+        raise LookupError(f"track {item_id} not found")
+    return item
+
+
+def write_tags(lib: Library, item_id: int, changes: Mapping[str, Any]) -> None:
+    """Write the changed fields to the file atomically, then to the index."""
+    item = _item(lib, item_id)
+    fields = set(MediaFile.fields())
+    file_changes = {k: v for k, v in changes.items() if k in fields}
+    if file_changes:
+        with PathUtils.atomic_replace(item.filepath) as tmp:
+            media = MediaFile(str(tmp))
+            media.update(file_changes)  # pyright: ignore[reportUnknownMemberType]
+            media.save()  # pyright: ignore[reportUnknownMemberType]
+    for key, value in changes.items():
+        item[key] = value
+    item.mtime = item.current_mtime()
+    item.store()
+
+
+def move_item(lib: Library, item_id: int, destination: Path, *, root: Path) -> None:
+    """Move the item's file inside `root` and repoint the index."""
+    item = _item(lib, item_id)
+    move_within(item.filepath, destination, root=root)
+    item.path = bytestring_path(str(destination))
+    item.store()

@@ -2,15 +2,26 @@
 
 from __future__ import annotations
 
-from collections.abc import AsyncGenerator
+from collections.abc import AsyncGenerator, Awaitable, Callable, Collection
 from contextlib import asynccontextmanager
 from dataclasses import dataclass, field
-from typing import Any, Self
+from functools import partial
+from pathlib import Path
+from typing import Any, Final, Self
 
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
-from apollo_api.platform.models import AuditEntry, AuditOp, AuditState, new_id
+from apollo_api.index.actor import LibraryActor
+from apollo_api.index.mutations import move_item, write_tags
+from apollo_api.platform.models import (
+    AuditEntry,
+    AuditOp,
+    AuditState,
+    new_id,
+    utcnow,
+)
+from apollo_api.platform.settings import Settings
 
 
 @dataclass(slots=True)
@@ -112,3 +123,134 @@ class AuditBatch:
             await self._finish(entry_id, AuditState.FAILED, str(exc), {})
         else:
             await self._finish(entry_id, AuditState.DONE, None, step.updates)
+
+
+@dataclass(frozen=True, slots=True)
+class UndoContext:
+    """What an inverse needs: the databases, the library and the undo batch."""
+
+    sessions: async_sessionmaker[AsyncSession]
+    library: LibraryActor
+    settings: Settings
+    batch: AuditBatch
+
+
+type Inverse = Callable[[AuditEntry, UndoContext, AuditStep], Awaitable[None]]
+
+
+async def _undo_tag_write(entry: AuditEntry, ctx: UndoContext, step: AuditStep) -> None:
+    assert entry.item_id is not None
+    await ctx.library.run(
+        partial(write_tags, item_id=entry.item_id, changes=entry.tags_before or {})
+    )
+
+
+async def _undo_file_move(entry: AuditEntry, ctx: UndoContext, step: AuditStep) -> None:
+    assert entry.item_id is not None
+    assert entry.path_before is not None
+    await ctx.library.run(
+        partial(
+            move_item,
+            item_id=entry.item_id,
+            destination=Path(entry.path_before),
+            root=ctx.settings.library_root,
+        )
+    )
+
+
+#: Each operation's reversal. S1.8.3 registers the rest.
+INVERSES: Final[dict[AuditOp, Inverse]] = {
+    AuditOp.TAG_WRITE: _undo_tag_write,
+    AuditOp.FILE_MOVE: _undo_file_move,
+}
+
+
+@dataclass(frozen=True, slots=True)
+class UndoResult:
+    """What one undo did, by the original entries' ids, newest first."""
+
+    batch_id: str  # the undo batch
+    reverts_batch_id: str  # the batch that was undone
+    undone: list[str]
+    failed: list[str]
+    skipped: list[str]
+
+
+async def _mark(
+    sessions: async_sessionmaker[AsyncSession], entry_id: str, **values: Any
+) -> None:
+    async with sessions() as session:
+        row = await session.get(AuditEntry, entry_id)
+        if row is None:  # pragma: no cover - loaded just before
+            return
+        for key, value in values.items():
+            setattr(row, key, value)
+        await session.commit()
+
+
+async def undo(
+    batch_id: str,
+    *,
+    sessions: async_sessionmaker[AsyncSession],
+    library: LibraryActor,
+    settings: Settings,
+    skip: Collection[str] = (),
+    job_id: str | None = None,
+) -> UndoResult:
+    """Replay a batch's completed entries newest first, auditing each reversal."""
+    async with sessions() as session:
+        entries = list(
+            (
+                await session.execute(
+                    select(AuditEntry)
+                    .where(
+                        AuditEntry.batch_id == batch_id,
+                        AuditEntry.state == AuditState.DONE,
+                        AuditEntry.undone_at.is_(None),
+                    )
+                    .order_by(AuditEntry.created_at.desc())
+                )
+            ).scalars()
+        )
+    undone: list[str] = []
+    failed: list[str] = []
+    skipped: list[str] = []
+    async with AuditBatch(sessions, job_id=job_id) as batch:
+        ctx = UndoContext(sessions, library, settings, batch)
+        for entry in entries:
+            if entry.id in skip:
+                await _mark(sessions, entry.id, undo_error="skipped")
+                skipped.append(entry.id)
+                continue
+            inverse = INVERSES.get(entry.op)
+            if inverse is None:
+                await _mark(sessions, entry.id, undo_error=f"no inverse for {entry.op}")
+                failed.append(entry.id)
+                continue
+            async with batch.step(
+                entry.op,
+                item_id=entry.item_id,
+                path_before=entry.path_after,
+                path_after=entry.path_before,
+                tags_before=entry.tags_after,
+                tags_after=entry.tags_before,
+                reverts_id=entry.id,
+            ) as step:
+                await inverse(entry, ctx, step)
+            if step.id in batch.failed:
+                error = (await _fetch(sessions, step.id)).error
+                await _mark(sessions, entry.id, undo_error=error)
+                failed.append(entry.id)
+            else:
+                await _mark(sessions, entry.id, undone_at=utcnow())
+                undone.append(entry.id)
+    return UndoResult(batch.id, batch_id, undone, failed, skipped)
+
+
+async def _fetch(
+    sessions: async_sessionmaker[AsyncSession], entry_id: str
+) -> AuditEntry:
+    async with sessions() as session:
+        return (
+            await session.execute(select(AuditEntry).where(AuditEntry.id == entry_id))
+        ).scalar_one()
