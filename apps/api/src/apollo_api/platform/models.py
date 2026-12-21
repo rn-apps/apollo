@@ -61,6 +61,14 @@ class AuditOp(enum.StrEnum):
     PLAYLIST_WRITE = "playlist_write"
 
 
+class AuditState(enum.StrEnum):
+    """Where an audited act stands: committed before, then done or failed."""
+
+    PENDING = "pending"
+    DONE = "done"
+    FAILED = "failed"
+
+
 class AuditEntry(Base):
     """Before/after mutation record forming the undo backbone."""
 
@@ -80,6 +88,14 @@ class AuditEntry(Base):
     )
     undone_at: Mapped[datetime | None] = mapped_column(UTCDateTime())
     undo_error: Mapped[str | None] = mapped_column(Text)
+    state: Mapped[AuditState] = mapped_column(
+        enum_column(AuditState),
+        default=AuditState.PENDING,
+        server_default=AuditState.PENDING.value,
+    )
+    error: Mapped[str | None] = mapped_column(Text)
+    #: The entry this one reverses, on an undo batch's entries (S1.8.2).
+    reverts_id: Mapped[str | None] = mapped_column(String(32), index=True)
 
 
 class Setting(Base):
