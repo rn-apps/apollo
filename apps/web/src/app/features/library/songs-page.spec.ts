@@ -9,6 +9,7 @@ import { ApplicationInitStatus } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
+import { provideRnfToasts } from '@rn-forge/ng-tailwind';
 import { GridHarness } from '@rn-forge/ng-tailwind/testing';
 import type { TrackOut } from '../../api/client';
 import { provideApiClient } from '../../core/api-client';
@@ -50,6 +51,7 @@ describe('songs page', () => {
         provideHttpClient(),
         provideHttpClientTesting(),
         ...provideApiClient(),
+        provideRnfToasts({ closeLabel: 'Dismiss' }),
       ],
     });
     await TestBed.inject(ApplicationInitStatus).donePromise;

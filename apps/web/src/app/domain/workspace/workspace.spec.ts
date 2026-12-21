@@ -5,6 +5,7 @@ import { Component, Provider } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
+import { provideRnfToasts, RnfToasts } from '@rn-forge/ng-tailwind';
 import { GridHarness } from '@rn-forge/ng-tailwind/testing';
 import { BULK_ADAPTERS } from '../bulk-edit/bulk';
 import { BulkEdit } from '../bulk-edit/bulk-edit';
@@ -27,6 +28,7 @@ import { Workspace, WorkspaceAction } from './workspace';
     [columns]="columns"
     [baseQuery]="baseQuery"
     [bulkActions]="bulkActions"
+    [requireQuery]="requireQuery"
     emptyText="No tracks" />`,
 })
 class Host {
@@ -35,6 +37,7 @@ class Host {
   columns: ColumnSetName = 'library';
   baseQuery = '';
   bulkActions: WorkspaceAction[] = [];
+  requireQuery = false;
 
   constructor() {
     Object.assign(this, Host.setup);
@@ -60,6 +63,7 @@ async function mount(
   TestBed.configureTestingModule({
     providers: [
       provideRouter([{ path: 'library', component: Host }]),
+      provideRnfToasts({ closeLabel: 'Dismiss' }),
       ...providers,
     ],
   });
@@ -348,6 +352,157 @@ describe('workspace', () => {
       await settle(fixture);
       expect(open).toHaveBeenCalledTimes(1);
       expect(open).toHaveBeenCalledWith(tgt(2), [tgt(1), tgt(2), tgt(3)]);
+    });
+  });
+
+  describe('query bar', () => {
+    const problem = new HttpErrorResponse({
+      status: 422,
+      statusText: 'Unprocessable Entity',
+      url: 'http://x/v1/tracks',
+      error: {
+        type: '/problems/invalid-query',
+        title: 'Invalid query',
+        detail: 'Unclosed quote',
+      },
+      headers: new HttpHeaders({ 'Content-Type': 'application/problem+json' }),
+    });
+    const box = (el: HTMLElement) =>
+      el.querySelector('input[type=search]') as HTMLInputElement;
+    const type = (el: HTMLElement, text: string) => {
+      const input = box(el);
+      input.value = text;
+      input.dispatchEvent(new Event('input'));
+    };
+    const button = (el: HTMLElement, text: string) =>
+      Array.from(el.querySelectorAll('form[role=search] button')).find(
+        (b) => b.textContent?.trim() === text,
+      ) as HTMLButtonElement | undefined;
+    const url = () => decodeURIComponent(TestBed.inject(Router).url);
+
+    afterEach(() => {
+      delete (navigator as any).clipboard;
+    });
+
+    it('S4.2.4: submits to url', async () => {
+      const source = createFakeMediaList();
+      const { fixture } = await mount({ source, baseQuery: 'album_id:7' });
+      const el: HTMLElement = fixture.nativeElement;
+      type(el, 'genres:Jazz');
+      await settle(fixture);
+      button(el, 'Search')!.click();
+      await settle(fixture);
+      expect(url()).toContain('q=genres:Jazz');
+      const last = source.calls[source.calls.length - 1];
+      expect(last.query).toBe('album_id:7 genres:Jazz');
+      expect(last.pageToken).toBeNull();
+
+      type(el, 'year:2000');
+      await settle(fixture);
+      el.querySelector('form[role=search]')!.dispatchEvent(
+        new Event('submit', { cancelable: true }),
+      );
+      await settle(fixture);
+      expect(url()).toContain('q=year:2000');
+
+      TestBed.resetTestingModule();
+      const again = await mount({}, '/library?q=miles');
+      expect(box(again.fixture.nativeElement).value).toBe('miles');
+    });
+
+    it('S4.2.4: clear', async () => {
+      const { fixture } = await mount({}, '/library?q=miles');
+      const el: HTMLElement = fixture.nativeElement;
+      const clear = button(el, 'Clear');
+      expect(clear).toBeTruthy();
+      clear!.click();
+      await settle(fixture);
+      expect(url()).not.toContain('q=');
+      expect(box(el).value).toBe('');
+      expect(button(el, 'Clear')).toBeUndefined();
+
+      TestBed.resetTestingModule();
+      const plain = await mount({}, '/library');
+      expect(button(plain.fixture.nativeElement, 'Clear')).toBeUndefined();
+    });
+
+    it('S4.2.4: count', async () => {
+      const { fixture } = await mount({
+        source: createFakeMediaList({ rows: fakeMediaRows('track', 7) }),
+      });
+      const el: HTMLElement = fixture.nativeElement;
+      expect(
+        el.querySelector('[data-testid=workspace-count]')?.textContent?.trim(),
+      ).toBe('7 matches');
+    });
+
+    it('S4.2.4: placeholder', async () => {
+      const { fixture } = await mount({ baseQuery: '' });
+      expect(box(fixture.nativeElement).placeholder).toBe(
+        'Search the library…',
+      );
+      TestBed.resetTestingModule();
+      const scoped = await mount({ baseQuery: 'album_id:7' });
+      expect(box(scoped.fixture.nativeElement).placeholder).toBe(
+        'Search within this view…',
+      );
+    });
+
+    it('S4.2.4: invalid query', async () => {
+      const { fixture } = await mount({
+        source: createFakeMediaList({ error: problem }),
+      });
+      const el: HTMLElement = fixture.nativeElement;
+      expect(el.querySelector('[data-testid=workspace-error]')).toBeNull();
+      expect(
+        el.querySelector('rnf-field p.rnf-field-error')?.textContent,
+      ).toContain('Unclosed quote');
+      expect(box(el).getAttribute('aria-invalid')).toBe('true');
+    });
+
+    it('S4.2.4: copy link', async () => {
+      const writeText = vi.fn().mockResolvedValue(undefined);
+      Object.defineProperty(navigator, 'clipboard', {
+        value: { writeText },
+        configurable: true,
+      });
+      const { fixture } = await mount({}, '/library?q=miles');
+      const el: HTMLElement = fixture.nativeElement;
+      button(el, 'Copy link')!.click();
+      await fixture.whenStable();
+      expect(writeText).toHaveBeenCalledTimes(1);
+      const href = writeText.mock.calls[0][0] as string;
+      expect(href.startsWith('http')).toBe(true);
+      expect(decodeURIComponent(href)).toContain('/library?q=miles');
+      expect(
+        TestBed.inject(RnfToasts)
+          .toasts()
+          .map((t) => t.options.message),
+      ).toContain('Link copied');
+    });
+
+    it('S4.2.4: require query', async () => {
+      const source = createFakeMediaList();
+      const { fixture } = await mount({ source, requireQuery: true });
+      const el: HTMLElement = fixture.nativeElement;
+      expect(source.calls.length).toBe(0);
+      expect(
+        el.querySelector('[data-testid=workspace-empty]')?.textContent?.trim(),
+      ).toBe('Nothing searched yet');
+
+      TestBed.resetTestingModule();
+      const second = createFakeMediaList();
+      const again = await mount(
+        { source: second, requireQuery: true },
+        '/library?q=miles',
+      );
+      expect(second.calls.length).toBe(1);
+      expect(second.calls[0].query).toBe('miles');
+      expect(
+        again.fixture.nativeElement.querySelector(
+          '[data-testid=workspace-empty]',
+        ),
+      ).toBeNull();
     });
   });
 });

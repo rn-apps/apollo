@@ -6,11 +6,13 @@ import {
   inject,
   Injector,
   input,
+  linkedSignal,
   OnInit,
   untracked,
 } from '@angular/core';
-import { RouterLink } from '@angular/router';
-import { problemMessage } from '@rn-forge/ng/core';
+import { DOCUMENT } from '@angular/common';
+import { Router, RouterLink } from '@angular/router';
+import { hasProblemType, problemMessage } from '@rn-forge/ng/core';
 import {
   createGridSelection,
   createWindowedList,
@@ -20,7 +22,9 @@ import {
 } from '@rn-forge/ng/data';
 import {
   RnfButton,
+  RnfControl,
   RnfEmptyState,
+  RnfField,
   RnfGrid,
   RnfGridCell,
   RnfGridColumn,
@@ -30,6 +34,7 @@ import {
   RnfStateActions,
   RnfStateBlock,
   RnfStateHeading,
+  RnfToasts,
   RnfToolbar,
   RnfToolbarItem,
 } from '@rn-forge/ng-tailwind';
@@ -80,6 +85,8 @@ export const WORKSPACE_PAGE_SIZE = 100;
     RnfStateBlock,
     RnfStateActions,
     RnfButton,
+    RnfField,
+    RnfControl,
     RnfToolbar,
     RnfToolbarItem,
     RnfSelectionChip,
@@ -87,6 +94,33 @@ export const WORKSPACE_PAGE_SIZE = 100;
     DurationPipe,
   ],
   template: `
+    <form
+      role="search"
+      class="flex flex-wrap items-start gap-2 pb-2"
+      (submit)="search($event)">
+      <rnf-field class="min-w-64 flex-1" label="Query" [error]="queryError()">
+        <input
+          rnfControl
+          type="search"
+          [value]="draft()"
+          [placeholder]="placeholder()"
+          (input)="draft.set($any($event.target).value)" />
+      </rnf-field>
+      <button type="submit" rnfButton variant="primary">Search</button>
+      @if (url.q()) {
+        <button type="button" rnfButton variant="ghost" (click)="clear()">
+          Clear
+        </button>
+      }
+      <button type="button" rnfButton variant="ghost" (click)="copyLink()">
+        Copy link
+      </button>
+      @if (matches() !== undefined) {
+        <span data-testid="workspace-count" class="self-center">
+          {{ matches() }} matches
+        </span>
+      }
+    </form>
     @if (count() > 0) {
       <rnf-toolbar ariaLabel="Selection">
         <rnf-selection-chip
@@ -153,9 +187,9 @@ export const WORKSPACE_PAGE_SIZE = 100;
       <ng-template rnfGridEmpty>
         <rnf-empty-state>
           <h2 rnfStateHeading data-testid="workspace-empty">
-            {{ emptyText() }}
+            {{ emptyMessage() }}
           </h2>
-          @if (emptyLink(); as link) {
+          @if (!requireNothing() && emptyLink(); as link) {
             <div rnfStateActions>
               <a
                 rnfButton
@@ -168,10 +202,12 @@ export const WORKSPACE_PAGE_SIZE = 100;
         </rnf-empty-state>
       </ng-template>
       <ng-template rnfGridError let-error>
-        <rnf-state-block tone="danger" live="assertive">
-          <h2 rnfStateHeading>Could not load</h2>
-          <p data-testid="workspace-error">{{ message(error) }}</p>
-        </rnf-state-block>
+        @if (!queryError()) {
+          <rnf-state-block tone="danger" live="assertive">
+            <h2 rnfStateHeading>Could not load</h2>
+            <p data-testid="workspace-error">{{ message(error) }}</p>
+          </rnf-state-block>
+        }
       </ng-template>
     </rnf-grid>
   `,
@@ -183,11 +219,40 @@ export class Workspace implements OnInit {
   readonly emptyText = input('Nothing to show');
   readonly emptyLink = input<WorkspaceEmptyLink | null>(null);
   readonly bulkActions = input<readonly WorkspaceAction[]>([]);
+  /** When true, no source call is made until the URL carries a `q`. */
+  readonly requireQuery = input(false);
 
   protected readonly missing = MISSING;
   protected readonly message = problemMessage;
-  private readonly url = urlState();
+  protected readonly url = urlState();
   private readonly injector = inject(Injector);
+  private readonly router = inject(Router);
+  private readonly document = inject(DOCUMENT);
+  private readonly toasts = inject(RnfToasts);
+
+  protected readonly draft = linkedSignal(() => this.url.q() ?? '');
+  protected readonly hasQuery = computed(
+    () => (this.url.q() ?? '').trim() !== '',
+  );
+  private readonly requireNothing = computed(
+    () => this.requireQuery() && !this.hasQuery(),
+  );
+  protected readonly emptyMessage = computed(() =>
+    this.requireNothing() ? 'Nothing searched yet' : this.emptyText(),
+  );
+  protected readonly placeholder = computed(() =>
+    this.baseQuery().trim() !== ''
+      ? 'Search within this view…'
+      : 'Search the library…',
+  );
+  protected readonly matches = computed(() =>
+    this.requireNothing() ? undefined : this.list.totalSize(),
+  );
+  protected readonly queryError = computed(() =>
+    hasProblemType(this.list.error(), '/problems/invalid-query')
+      ? problemMessage(this.list.error())
+      : null,
+  );
 
   protected readonly columnSet = computed(() => COLUMN_SETS[this.columns()]);
   private readonly query = computed(() =>
@@ -226,14 +291,17 @@ export class Workspace implements OnInit {
 
   ngOnInit(): void {
     this.list = createWindowedList(
-      fromCursorPages<MediaRow>((r) =>
-        this.source().fetch(
+      fromCursorPages<MediaRow>((r) => {
+        if (this.requireNothing()) {
+          return Promise.resolve({ items: [], totalSize: 0 });
+        }
+        return this.source().fetch(
           r.pageToken ?? null,
           r.pageSize,
           String(r.filter['q'] ?? ''),
           toBeetsSort(r.sort),
-        ),
-      ),
+        );
+      }),
       {
         rowId: (row: MediaRow) => encodeTarget(row.target),
         pageSize: WORKSPACE_PAGE_SIZE,
@@ -246,6 +314,24 @@ export class Workspace implements OnInit {
       mode: 'multi',
       injector: this.injector,
     });
+  }
+
+  protected search(event: Event): void {
+    event.preventDefault();
+    this.url.q.set(this.draft().trim() || null);
+  }
+
+  protected clear(): void {
+    this.url.q.set(null);
+  }
+
+  protected copyLink(): void {
+    const href = new URL(this.router.url, this.document.baseURI).href;
+    void this.document.defaultView?.navigator.clipboard
+      .writeText(href)
+      .then(() =>
+        this.toasts.show({ message: 'Link copied', tone: 'success' }),
+      );
   }
 
   protected edit(): void {
