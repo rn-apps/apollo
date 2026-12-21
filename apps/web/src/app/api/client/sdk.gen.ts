@@ -2,7 +2,7 @@
 
 import type { Client, ClientMeta, Options as Options2, RequestResult, TDataShape } from './client';
 import { client } from './client.gen';
-import type { CancelCreateData, CancelCreateErrors, CancelCreateResponses, EventsListData, EventsListErrors, EventsListResponses, HealthzListData, HealthzListErrors, HealthzListResponses, ItemsGetData, ItemsGetErrors, ItemsGetResponses, ItemsListData, ItemsListErrors, ItemsListResponses, JobsCreateData, JobsCreateErrors, JobsCreateResponses, JobsGetData, JobsGetErrors, JobsGetResponses, JobsListData, JobsListErrors, JobsListResponses, LivezListData, LivezListErrors, LivezListResponses, PauseCreateData, PauseCreateErrors, PauseCreateResponses, ReadyzListData, ReadyzListErrors, ReadyzListResponses, RefreshCreateData, RefreshCreateErrors, RefreshCreateResponses, ResumeCreateData, ResumeCreateErrors, ResumeCreateResponses, StatusListData, StatusListErrors, StatusListResponses, TracksGetData, TracksGetErrors, TracksGetResponses, TracksListData, TracksListErrors, TracksListResponses, WorkerListData, WorkerListErrors, WorkerListResponses } from './types.gen';
+import type { CancelCreateData, CancelCreateErrors, CancelCreateResponses, EventsListData, EventsListErrors, EventsListResponses, HealthzListData, HealthzListErrors, HealthzListResponses, JobsCreateData, JobsCreateErrors, JobsCreateResponses, JobsGetData, JobsGetErrors, JobsGetResponses, JobsListData, JobsListErrors, JobsListResponses, LivezListData, LivezListErrors, LivezListResponses, PauseCreateData, PauseCreateErrors, PauseCreateResponses, ReadyzListData, ReadyzListErrors, ReadyzListResponses, RefreshCreateData, RefreshCreateErrors, RefreshCreateResponses, ResumeCreateData, ResumeCreateErrors, ResumeCreateResponses, StatusListData, StatusListErrors, StatusListResponses, TracksGetData, TracksGetErrors, TracksGetResponses, TracksListData, TracksListErrors, TracksListResponses, WorkerListData, WorkerListErrors, WorkerListResponses } from './types.gen';
 
 export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends boolean = boolean, TResponse = unknown> = Options2<TData, ThrowOnError, TResponse> & {
     /**
@@ -41,20 +41,6 @@ export const readyzList = <ThrowOnError extends boolean = false>(options?: Optio
  * Stream job and status frames; every connect starts from the current truth.
  */
 export const eventsList = <ThrowOnError extends boolean = false>(options?: Options<EventsListData, ThrowOnError>): RequestResult<EventsListResponses, EventsListErrors, ThrowOnError> => (options?.client ?? client).get<EventsListResponses, EventsListErrors, ThrowOnError>({ url: '/v1/events', ...options });
-
-/**
- * List Items
- *
- * Return an empty page, sized by the clamped ``pageSize`` query.
- */
-export const itemsList = <ThrowOnError extends boolean = false>(options?: Options<ItemsListData, ThrowOnError>): RequestResult<ItemsListResponses, ItemsListErrors, ThrowOnError> => (options?.client ?? client).get<ItemsListResponses, ItemsListErrors, ThrowOnError>({ url: '/v1/items', ...options });
-
-/**
- * Get Item
- *
- * Fail with ``NotFound``: the starter holds no items.
- */
-export const itemsGet = <ThrowOnError extends boolean = false>(options: Options<ItemsGetData, ThrowOnError>): RequestResult<ItemsGetResponses, ItemsGetErrors, ThrowOnError> => (options.client ?? client).get<ItemsGetResponses, ItemsGetErrors, ThrowOnError>({ url: '/v1/items/{item_id}', ...options });
 
 /**
  * List Jobs

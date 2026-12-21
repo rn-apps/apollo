@@ -6,7 +6,7 @@ import {
 import { ApplicationInitStatus } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { hasProblemType, problemMessage } from '@rn-forge/ng/core';
-import { itemsGet, livezList } from '../api/client';
+import { livezList, tracksGet } from '../api/client';
 import { client } from '../api/client/client.gen';
 import { provideApiClient } from './api-client';
 
@@ -30,7 +30,7 @@ async function configure(): Promise<HttpTestingController> {
 }
 
 async function conflict(http: HttpTestingController): Promise<unknown> {
-  const p = itemsGet({ path: { item_id: '1' }, throwOnError: true }).catch(
+  const p = tracksGet({ path: { track_id: 1 }, throwOnError: true }).catch(
     (e: unknown) => e,
   );
   await Promise.resolve();
