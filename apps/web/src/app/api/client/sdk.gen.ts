@@ -2,7 +2,7 @@
 
 import type { Client, ClientMeta, Options as Options2, RequestResult, TDataShape } from './client';
 import { client } from './client.gen';
-import type { AudioListData, AudioListErrors, AudioListResponses, CancelCreateData, CancelCreateErrors, CancelCreateResponses, EventsListData, EventsListErrors, EventsListResponses, FieldsListData, FieldsListErrors, FieldsListResponses, HealthzListData, HealthzListErrors, HealthzListResponses, JobsCreateData, JobsCreateErrors, JobsCreateResponses, JobsGetData, JobsGetErrors, JobsGetResponses, JobsListData, JobsListErrors, JobsListResponses, LivezListData, LivezListErrors, LivezListResponses, PauseCreateData, PauseCreateErrors, PauseCreateResponses, ReadyzListData, ReadyzListErrors, ReadyzListResponses, RefreshCreateData, RefreshCreateErrors, RefreshCreateResponses, ResumeCreateData, ResumeCreateErrors, ResumeCreateResponses, StatusListData, StatusListErrors, StatusListResponses, TracksGetData, TracksGetErrors, TracksGetResponses, TracksListData, TracksListErrors, TracksListResponses, WorkerListData, WorkerListErrors, WorkerListResponses } from './types.gen';
+import type { AlbumsGetData, AlbumsGetErrors, AlbumsGetResponses, AlbumsListData, AlbumsListErrors, AlbumsListResponses, AlbumTracksListData, AlbumTracksListErrors, AlbumTracksListResponses, AudioListData, AudioListErrors, AudioListResponses, CancelCreateData, CancelCreateErrors, CancelCreateResponses, EventsListData, EventsListErrors, EventsListResponses, FieldsListData, FieldsListErrors, FieldsListResponses, HealthzListData, HealthzListErrors, HealthzListResponses, JobsCreateData, JobsCreateErrors, JobsCreateResponses, JobsGetData, JobsGetErrors, JobsGetResponses, JobsListData, JobsListErrors, JobsListResponses, LivezListData, LivezListErrors, LivezListResponses, PauseCreateData, PauseCreateErrors, PauseCreateResponses, ReadyzListData, ReadyzListErrors, ReadyzListResponses, RefreshCreateData, RefreshCreateErrors, RefreshCreateResponses, ResumeCreateData, ResumeCreateErrors, ResumeCreateResponses, StatusListData, StatusListErrors, StatusListResponses, TracksGetData, TracksGetErrors, TracksGetResponses, TracksListData, TracksListErrors, TracksListResponses, WorkerListData, WorkerListErrors, WorkerListResponses } from './types.gen';
 
 export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends boolean = boolean, TResponse = unknown> = Options2<TData, ThrowOnError, TResponse> & {
     /**
@@ -34,6 +34,27 @@ export const livezList = <ThrowOnError extends boolean = false>(options?: Option
  * Readyz
  */
 export const readyzList = <ThrowOnError extends boolean = false>(options?: Options<ReadyzListData, ThrowOnError>): RequestResult<ReadyzListResponses, ReadyzListErrors, ThrowOnError> => (options?.client ?? client).get<ReadyzListResponses, ReadyzListErrors, ThrowOnError>({ url: '/readyz', ...options });
+
+/**
+ * List Albums
+ *
+ * List albums, optionally only those with tracks matching a beets query.
+ */
+export const albumsList = <ThrowOnError extends boolean = false>(options?: Options<AlbumsListData, ThrowOnError>): RequestResult<AlbumsListResponses, AlbumsListErrors, ThrowOnError> => (options?.client ?? client).get<AlbumsListResponses, AlbumsListErrors, ThrowOnError>({ url: '/v1/albums', ...options });
+
+/**
+ * Get Album
+ *
+ * Return one album, described by all of its tracks.
+ */
+export const albumsGet = <ThrowOnError extends boolean = false>(options: Options<AlbumsGetData, ThrowOnError>): RequestResult<AlbumsGetResponses, AlbumsGetErrors, ThrowOnError> => (options.client ?? client).get<AlbumsGetResponses, AlbumsGetErrors, ThrowOnError>({ url: '/v1/albums/{album_id}', ...options });
+
+/**
+ * List Album Tracks
+ *
+ * List an album's tracks, by disc then track unless a sort is given.
+ */
+export const albumTracksList = <ThrowOnError extends boolean = false>(options: Options<AlbumTracksListData, ThrowOnError>): RequestResult<AlbumTracksListResponses, AlbumTracksListErrors, ThrowOnError> => (options.client ?? client).get<AlbumTracksListResponses, AlbumTracksListErrors, ThrowOnError>({ url: '/v1/albums/{album_id}/tracks', ...options });
 
 /**
  * Stream Events

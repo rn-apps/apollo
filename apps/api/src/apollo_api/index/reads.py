@@ -2,13 +2,17 @@
 
 from __future__ import annotations
 
+from collections.abc import Sequence
 from typing import Final
 
-from beets.library import Library
+from beets.dbcore.query import InvalidQueryArgumentValueError
+from beets.dbcore.query import InvalidQueryError as BeetsInvalidQueryError
+from beets.library import Item, Library
 
 from apollo_api.index.dto import TrackOut, track_out
 from apollo_api.index.paging import BeetsPageRequest, fetch_page
 from apollo_api.index.snapshot import Snapshot
+from apollo_api.platform.errors import InvalidQueryError
 
 
 def count_items(lib: Library) -> int:
@@ -41,3 +45,30 @@ def list_tracks(lib: Library, page: BeetsPageRequest) -> tuple[list[TrackOut], i
     else:
         items, total = fetched
     return [track_out(item) for item in items], total
+
+
+def query_items(lib: Library, query: str, sort: str | None = None) -> list[Item]:
+    """Run a beets query, turning a parse failure into the 422 problem."""
+    try:
+        return list(lib.items(" ".join(p for p in (query, sort) if p)))
+    except (InvalidQueryArgumentValueError, BeetsInvalidQueryError) as exc:
+        raise InvalidQueryError(str(exc)) from exc
+
+
+def page_members(
+    lib: Library, member_ids: Sequence[int], page: BeetsPageRequest
+) -> tuple[list[TrackOut], int]:
+    """Return one page of the given items, filtered by `page.query`, and the total."""
+    if page.sort:
+        allowed = set(member_ids)
+        ordered = [
+            i.id for i in query_items(lib, page.query, page.sort) if i.id in allowed
+        ]
+    elif page.query:
+        matched = {i.id for i in query_items(lib, page.query)}
+        ordered = [i for i in member_ids if i in matched]
+    else:
+        ordered = list(member_ids)
+    window = ordered[page.offset : page.offset + page.size]
+    items = [lib.get_item(i) for i in window]
+    return [track_out(item) for item in items if item is not None], len(ordered)

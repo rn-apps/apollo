@@ -5,6 +5,62 @@ export type ClientOptions = {
 };
 
 /**
+ * AlbumOut
+ *
+ * One album: the tracks sharing an album artist and album.
+ */
+export type AlbumOut = {
+    /**
+     * Album
+     */
+    album: string;
+    /**
+     * Albumartist
+     */
+    albumartist: string | null;
+    /**
+     * Comp
+     */
+    comp: boolean;
+    /**
+     * Disccount
+     */
+    discCount: number;
+    /**
+     * Formats
+     */
+    formats: Array<string>;
+    /**
+     * Genre
+     */
+    genre: string | null;
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Missingcount
+     */
+    missingCount: number;
+    /**
+     * Needsreviewcount
+     */
+    needsReviewCount: number;
+    /**
+     * Totallength
+     */
+    totalLength: number;
+    /**
+     * Trackcount
+     */
+    trackCount: number;
+    /**
+     * Year
+     */
+    year: number | null;
+};
+
+/**
  * CapabilityOut
  *
  * One capability and the reason it is off.
@@ -276,6 +332,24 @@ export type JobSubmitted = {
  * Job types apollo runs; the keys of `JOB_SPECS`.
  */
 export type JobType = 'scan' | 'relocate' | 'bulk_edit' | 'download' | 'replace' | 'apple_sync' | 'intake' | 'artwork' | 'check' | 'apple_stats' | 'trim';
+
+/**
+ * Page[AlbumOut]
+ */
+export type PageAlbumOut = {
+    /**
+     * Items
+     */
+    items: Array<AlbumOut>;
+    /**
+     * Nextpagetoken
+     */
+    nextPageToken: string | null;
+    /**
+     * Totalsize
+     */
+    totalSize?: number | null;
+};
 
 /**
  * Page[JobOut]
@@ -831,6 +905,289 @@ export type ReadyzListResponses = {
 };
 
 export type ReadyzListResponse = ReadyzListResponses[keyof ReadyzListResponses];
+
+export type AlbumsListData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * Pagesize
+         *
+         * Requested page size. Above 500 it is clamped to 500.
+         */
+        pageSize?: number | null;
+        /**
+         * Pagetoken
+         *
+         * The previous page's `nextPageToken`. Absent for the first page.
+         */
+        pageToken?: string | null;
+        /**
+         * Q
+         */
+        q?: string;
+        /**
+         * Sort
+         */
+        sort?: string | null;
+    };
+    url: '/v1/albums';
+};
+
+export type AlbumsListErrors = {
+    /**
+     * Bad Request
+     */
+    400: ProblemDetail;
+    /**
+     * Unauthorized
+     */
+    401: ProblemDetail;
+    /**
+     * Forbidden
+     */
+    403: ProblemDetail;
+    /**
+     * Not Found
+     */
+    404: ProblemDetail;
+    /**
+     * Conflict
+     */
+    409: ProblemDetail;
+    /**
+     * Precondition Failed
+     */
+    412: ProblemDetail;
+    /**
+     * Content Too Large
+     */
+    413: ProblemDetail;
+    /**
+     * Unsupported Media Type
+     */
+    415: ProblemDetail;
+    /**
+     * Unprocessable Content
+     */
+    422: ProblemDetail;
+    /**
+     * Precondition Required
+     */
+    428: ProblemDetail;
+    /**
+     * Too Many Requests
+     */
+    429: ProblemDetail;
+    /**
+     * Internal Server Error
+     */
+    500: ProblemDetail;
+    /**
+     * Bad Gateway
+     */
+    502: ProblemDetail;
+    /**
+     * Service Unavailable
+     */
+    503: ProblemDetail;
+};
+
+export type AlbumsListError = AlbumsListErrors[keyof AlbumsListErrors];
+
+export type AlbumsListResponses = {
+    /**
+     * Successful Response
+     */
+    200: PageAlbumOut;
+};
+
+export type AlbumsListResponse = AlbumsListResponses[keyof AlbumsListResponses];
+
+export type AlbumsGetData = {
+    body?: never;
+    path: {
+        /**
+         * Album Id
+         */
+        album_id: string;
+    };
+    query?: never;
+    url: '/v1/albums/{album_id}';
+};
+
+export type AlbumsGetErrors = {
+    /**
+     * Bad Request
+     */
+    400: ProblemDetail;
+    /**
+     * Unauthorized
+     */
+    401: ProblemDetail;
+    /**
+     * Forbidden
+     */
+    403: ProblemDetail;
+    /**
+     * Not Found
+     */
+    404: ProblemDetail;
+    /**
+     * Conflict
+     */
+    409: ProblemDetail;
+    /**
+     * Precondition Failed
+     */
+    412: ProblemDetail;
+    /**
+     * Content Too Large
+     */
+    413: ProblemDetail;
+    /**
+     * Unsupported Media Type
+     */
+    415: ProblemDetail;
+    /**
+     * Unprocessable Content
+     */
+    422: ProblemDetail;
+    /**
+     * Precondition Required
+     */
+    428: ProblemDetail;
+    /**
+     * Too Many Requests
+     */
+    429: ProblemDetail;
+    /**
+     * Internal Server Error
+     */
+    500: ProblemDetail;
+    /**
+     * Bad Gateway
+     */
+    502: ProblemDetail;
+    /**
+     * Service Unavailable
+     */
+    503: ProblemDetail;
+};
+
+export type AlbumsGetError = AlbumsGetErrors[keyof AlbumsGetErrors];
+
+export type AlbumsGetResponses = {
+    /**
+     * Successful Response
+     */
+    200: AlbumOut;
+};
+
+export type AlbumsGetResponse = AlbumsGetResponses[keyof AlbumsGetResponses];
+
+export type AlbumTracksListData = {
+    body?: never;
+    path: {
+        /**
+         * Album Id
+         */
+        album_id: string;
+    };
+    query?: {
+        /**
+         * Pagesize
+         *
+         * Requested page size. Above 500 it is clamped to 500.
+         */
+        pageSize?: number | null;
+        /**
+         * Pagetoken
+         *
+         * The previous page's `nextPageToken`. Absent for the first page.
+         */
+        pageToken?: string | null;
+        /**
+         * Q
+         */
+        q?: string;
+        /**
+         * Sort
+         */
+        sort?: string | null;
+    };
+    url: '/v1/albums/{album_id}/tracks';
+};
+
+export type AlbumTracksListErrors = {
+    /**
+     * Bad Request
+     */
+    400: ProblemDetail;
+    /**
+     * Unauthorized
+     */
+    401: ProblemDetail;
+    /**
+     * Forbidden
+     */
+    403: ProblemDetail;
+    /**
+     * Not Found
+     */
+    404: ProblemDetail;
+    /**
+     * Conflict
+     */
+    409: ProblemDetail;
+    /**
+     * Precondition Failed
+     */
+    412: ProblemDetail;
+    /**
+     * Content Too Large
+     */
+    413: ProblemDetail;
+    /**
+     * Unsupported Media Type
+     */
+    415: ProblemDetail;
+    /**
+     * Unprocessable Content
+     */
+    422: ProblemDetail;
+    /**
+     * Precondition Required
+     */
+    428: ProblemDetail;
+    /**
+     * Too Many Requests
+     */
+    429: ProblemDetail;
+    /**
+     * Internal Server Error
+     */
+    500: ProblemDetail;
+    /**
+     * Bad Gateway
+     */
+    502: ProblemDetail;
+    /**
+     * Service Unavailable
+     */
+    503: ProblemDetail;
+};
+
+export type AlbumTracksListError = AlbumTracksListErrors[keyof AlbumTracksListErrors];
+
+export type AlbumTracksListResponses = {
+    /**
+     * Successful Response
+     */
+    200: PageTrackOut;
+};
+
+export type AlbumTracksListResponse = AlbumTracksListResponses[keyof AlbumTracksListResponses];
 
 export type EventsListData = {
     body?: never;
