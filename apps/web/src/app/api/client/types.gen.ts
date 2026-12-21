@@ -102,6 +102,42 @@ export type CheckResult = {
 export type CheckStatus = 'pass' | 'warn' | 'fail' | 'skipped';
 
 /**
+ * FacetOut
+ *
+ * The counted values of one facet field.
+ */
+export type FacetOut = {
+    /**
+     * Field
+     */
+    field: string;
+    /**
+     * Truncated
+     */
+    truncated: boolean;
+    /**
+     * Values
+     */
+    values: Array<FacetValue>;
+};
+
+/**
+ * FacetValue
+ *
+ * One value of a facet field and the number of tracks carrying it.
+ */
+export type FacetValue = {
+    /**
+     * Count
+     */
+    count: number;
+    /**
+     * Value
+     */
+    value: string;
+};
+
+/**
  * FieldDescriptor
  *
  * Rendering and safety metadata for one editable track field.
@@ -1263,6 +1299,200 @@ export type EventsListResponses = {
      */
     200: unknown;
 };
+
+export type FacetsGetData = {
+    body?: never;
+    path: {
+        /**
+         * Field
+         */
+        field: string;
+    };
+    query?: {
+        /**
+         * Prefix
+         */
+        prefix?: string;
+        /**
+         * Limit
+         */
+        limit?: number;
+    };
+    url: '/v1/facets/{field}';
+};
+
+export type FacetsGetErrors = {
+    /**
+     * Bad Request
+     */
+    400: ProblemDetail;
+    /**
+     * Unauthorized
+     */
+    401: ProblemDetail;
+    /**
+     * Forbidden
+     */
+    403: ProblemDetail;
+    /**
+     * Not Found
+     */
+    404: ProblemDetail;
+    /**
+     * Conflict
+     */
+    409: ProblemDetail;
+    /**
+     * Precondition Failed
+     */
+    412: ProblemDetail;
+    /**
+     * Content Too Large
+     */
+    413: ProblemDetail;
+    /**
+     * Unsupported Media Type
+     */
+    415: ProblemDetail;
+    /**
+     * Unprocessable Content
+     */
+    422: ProblemDetail;
+    /**
+     * Precondition Required
+     */
+    428: ProblemDetail;
+    /**
+     * Too Many Requests
+     */
+    429: ProblemDetail;
+    /**
+     * Internal Server Error
+     */
+    500: ProblemDetail;
+    /**
+     * Bad Gateway
+     */
+    502: ProblemDetail;
+    /**
+     * Service Unavailable
+     */
+    503: ProblemDetail;
+};
+
+export type FacetsGetError = FacetsGetErrors[keyof FacetsGetErrors];
+
+export type FacetsGetResponses = {
+    /**
+     * Successful Response
+     */
+    200: FacetOut;
+};
+
+export type FacetsGetResponse = FacetsGetResponses[keyof FacetsGetResponses];
+
+export type FacetTracksListData = {
+    body?: never;
+    path: {
+        /**
+         * Field
+         */
+        field: string;
+    };
+    query: {
+        /**
+         * Value
+         */
+        value: string;
+        /**
+         * Q
+         */
+        q?: string;
+        /**
+         * Sort
+         */
+        sort?: string | null;
+        /**
+         * Pagesize
+         */
+        pageSize?: number | null;
+        /**
+         * Pagetoken
+         */
+        pageToken?: string | null;
+    };
+    url: '/v1/facets/{field}/tracks';
+};
+
+export type FacetTracksListErrors = {
+    /**
+     * Bad Request
+     */
+    400: ProblemDetail;
+    /**
+     * Unauthorized
+     */
+    401: ProblemDetail;
+    /**
+     * Forbidden
+     */
+    403: ProblemDetail;
+    /**
+     * Not Found
+     */
+    404: ProblemDetail;
+    /**
+     * Conflict
+     */
+    409: ProblemDetail;
+    /**
+     * Precondition Failed
+     */
+    412: ProblemDetail;
+    /**
+     * Content Too Large
+     */
+    413: ProblemDetail;
+    /**
+     * Unsupported Media Type
+     */
+    415: ProblemDetail;
+    /**
+     * Unprocessable Content
+     */
+    422: ProblemDetail;
+    /**
+     * Precondition Required
+     */
+    428: ProblemDetail;
+    /**
+     * Too Many Requests
+     */
+    429: ProblemDetail;
+    /**
+     * Internal Server Error
+     */
+    500: ProblemDetail;
+    /**
+     * Bad Gateway
+     */
+    502: ProblemDetail;
+    /**
+     * Service Unavailable
+     */
+    503: ProblemDetail;
+};
+
+export type FacetTracksListError = FacetTracksListErrors[keyof FacetTracksListErrors];
+
+export type FacetTracksListResponses = {
+    /**
+     * Successful Response
+     */
+    200: PageTrackOut;
+};
+
+export type FacetTracksListResponse = FacetTracksListResponses[keyof FacetTracksListResponses];
 
 export type FieldsListData = {
     body?: never;
