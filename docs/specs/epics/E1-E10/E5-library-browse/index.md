@@ -10,11 +10,11 @@
 | Feature | State | Iteration | Stories |
 | -- | -- | -- | -- |
 | [F5.1 — Songs grid](F5.1-songs-grid.md) | Active | release-1 | 1 New · 2 Closed |
-| [F5.2 — Search and fields](F5.2-search-and-fields.md) | New | — | — |
-| [F5.3 — Albums](F5.3-albums.md) | New | — | — |
-| [F5.4 — Artists, genres and composers](F5.4-facet-drilldowns.md) | New | — | — |
-| [F5.5 — Column manager](F5.5-column-manager.md) | New | — | — |
-| [F5.6 — Audio preview](F5.6-audio-preview.md) | New | — | — |
+| [F5.2 — Search and fields](F5.2-search-and-fields.md) | Active | release-1 | 1 New · 1 Closed |
+| [F5.3 — Albums](F5.3-albums.md) | New | release-1 | 3 New |
+| [F5.4 — Artists, genres and composers](F5.4-facet-drilldowns.md) | New | release-1 | 2 New |
+| [F5.5 — Column manager](F5.5-column-manager.md) | New | release-1 | 2 New |
+| [F5.6 — Audio preview](F5.6-audio-preview.md) | New | release-1 | 4 New |
 
 <!-- END derived features -->
 

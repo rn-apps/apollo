@@ -26,9 +26,11 @@ contract and the test harness).
 | [F1.5 — The beets actor, projections, paging and snapshots](../../specs/epics/E1-E10/E1-backend-foundation/F1.5-beets-actor.md) | E1 | Closed |
 | [F1.6 — Job runtime and event stream](../../specs/epics/E1-E10/E1-backend-foundation/F1.6-jobs-and-events.md) | E1 | Closed |
 | [F1.7 — Status, tools and capabilities](../../specs/epics/E1-E10/E1-backend-foundation/F1.7-status-and-capabilities.md) | E1 | Closed |
+| [F1.8 — Audit, trash and undo core](../../specs/epics/E1-E10/E1-backend-foundation/F1.8-audit-and-trash.md) | E1 | Active |
 | [F1.9 — Test harness and layering guardrails](../../specs/epics/E1-E10/E1-backend-foundation/F1.9-harness-and-guardrails.md) | E1 | Closed |
 | [F1.10 — Errors on pykit's classes](../../specs/epics/E1-E10/E1-backend-foundation/F1.10-errors-on-pykit.md) | E1 | Closed |
 | [F1.11 — Current kiln, ngkit 0.9 and pykit floors](../../specs/epics/E1-E10/E1-backend-foundation/F1.11-current-kiln-and-ngkit.md) | E1 | Closed |
+| [F1.12 — Retire the starter items route](../../specs/epics/E1-E10/E1-backend-foundation/F1.12-starter-items-route.md) | E1 | Closed |
 | [F1.13 — Settings on pykit's `EnvSettings`](../../specs/epics/E1-E10/E1-backend-foundation/F1.13-settings-on-envsettings.md) | E1 | Closed |
 | [F1.14 — Library scan job](../../specs/epics/E1-E10/E1-backend-foundation/F1.14-scan-job.md) | E1 | Closed |
 | [F2.1 — Web dependencies on current ngkit](../../specs/epics/E1-E10/E2-frontend-foundation/F2.1-web-dependencies.md) | E2 | Closed |
@@ -48,10 +50,25 @@ contract and the test harness).
 | [F4.2 — Track workspace](../../specs/epics/E1-E10/E4-shared-domain-components/F4.2-track-workspace.md) | E4 | Active |
 | [F4.3 — Dry-run flow](../../specs/epics/E1-E10/E4-shared-domain-components/F4.3-dry-run-flow.md) | E4 | Closed |
 | [F4.4 — Job progress](../../specs/epics/E1-E10/E4-shared-domain-components/F4.4-job-progress.md) | E4 | Closed |
+| [F4.6 — Facet view](../../specs/epics/E1-E10/E4-shared-domain-components/F4.6-facet-view.md) | E4 | New |
 | [F4.7 — Bulk edit panel](../../specs/epics/E1-E10/E4-shared-domain-components/F4.7-bulk-edit-panel.md) | E4 | Closed |
 | [F4.8 — Formatting](../../specs/epics/E1-E10/E4-shared-domain-components/F4.8-formatting.md) | E4 | Closed |
 | [F5.1 — Songs grid](../../specs/epics/E1-E10/E5-library-browse/F5.1-songs-grid.md) | E5 | Active |
+| [F5.2 — Search and fields](../../specs/epics/E1-E10/E5-library-browse/F5.2-search-and-fields.md) | E5 | Active |
+| [F5.3 — Albums](../../specs/epics/E1-E10/E5-library-browse/F5.3-albums.md) | E5 | New |
+| [F5.4 — Artists, genres and composers](../../specs/epics/E1-E10/E5-library-browse/F5.4-facet-drilldowns.md) | E5 | New |
+| [F5.5 — Column manager](../../specs/epics/E1-E10/E5-library-browse/F5.5-column-manager.md) | E5 | New |
+| [F5.6 — Audio preview](../../specs/epics/E1-E10/E5-library-browse/F5.6-audio-preview.md) | E5 | New |
+| [F6.1 — Single track edit](../../specs/epics/E1-E10/E6-tag-editing/F6.1-single-track-edit.md) | E6 | New |
+| [F6.2 — Bulk edit](../../specs/epics/E1-E10/E6-tag-editing/F6.2-bulk-edit.md) | E6 | New |
+| [F6.3 — Common tags](../../specs/epics/E1-E10/E6-tag-editing/F6.3-common-tags.md) | E6 | New |
+| [F6.4 — Clean tags](../../specs/epics/E1-E10/E6-tag-editing/F6.4-clean-tags.md) | E6 | New |
+| [F6.5 — Identity editor](../../specs/epics/E1-E10/E6-tag-editing/F6.5-identity-editor.md) | E6 | New |
+| [F6.6 — Album edit](../../specs/epics/E1-E10/E6-tag-editing/F6.6-album-edit.md) | E6 | New |
+| [F12.2 — Health and capabilities](../../specs/epics/E11-E20/E12-home-status-settings/F12.2-health-and-capabilities.md) | E12 | New |
+| [F12.3 — Settings page](../../specs/epics/E11-E20/E12-home-status-settings/F12.3-settings-page.md) | E12 | New |
 | [F12.5 — Jobs page](../../specs/epics/E11-E20/E12-home-status-settings/F12.5-jobs-page.md) | E12 | Active |
+| [F14.2 — Batch undo](../../specs/epics/E11-E20/E14-audit-and-maintenance/F14.2-batch-undo.md) | E14 | New |
 
 <!-- END derived scope -->
 

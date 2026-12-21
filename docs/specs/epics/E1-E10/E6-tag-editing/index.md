@@ -8,12 +8,12 @@
 
 | Feature | State | Iteration | Stories |
 | -- | -- | -- | -- |
-| [F6.1 — Single track edit](F6.1-single-track-edit.md) | New | — | — |
-| [F6.2 — Bulk edit](F6.2-bulk-edit.md) | New | — | — |
-| [F6.3 — Common tags](F6.3-common-tags.md) | New | — | — |
-| [F6.4 — Clean tags](F6.4-clean-tags.md) | New | — | — |
-| [F6.5 — Identity editor](F6.5-identity-editor.md) | New | — | — |
-| [F6.6 — Album edit](F6.6-album-edit.md) | New | — | — |
+| [F6.1 — Single track edit](F6.1-single-track-edit.md) | New | release-1 | 3 New |
+| [F6.2 — Bulk edit](F6.2-bulk-edit.md) | New | release-1 | 3 New |
+| [F6.3 — Common tags](F6.3-common-tags.md) | New | release-1 | 1 New |
+| [F6.4 — Clean tags](F6.4-clean-tags.md) | New | release-1 | 2 New |
+| [F6.5 — Identity editor](F6.5-identity-editor.md) | New | release-1 | 2 New |
+| [F6.6 — Album edit](F6.6-album-edit.md) | New | release-1 | 1 New |
 
 <!-- END derived features -->
 

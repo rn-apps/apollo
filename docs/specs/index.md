@@ -27,7 +27,7 @@ the first checkpoint is assigned to a release.
 
 | Release | Status | Features |
 | -- | -- | -- |
-| [Release 1 — Connected home and backend runtime](../releases/release-1/index.md) | in progress | 5 Active · 28 Closed |
+| [Release 1 — Connected home and backend runtime](../releases/release-1/index.md) | in progress | 7 Active · 14 New · 29 Closed |
 
 ## Backlog
 
@@ -37,19 +37,16 @@ Features with no Iteration, by State and epic.
 
 | Epic | Features |
 | -- | -- |
-| [E1 — Backend foundation](epics/E1-E10/E1-backend-foundation/index.md) | [F1.8](epics/E1-E10/E1-backend-foundation/F1.8-audit-and-trash.md), [F1.12](epics/E1-E10/E1-backend-foundation/F1.12-starter-items-route.md) |
 | [E3 — ngkit primitives apollo needs](epics/E1-E10/E3-ngkit-primitives/index.md) | [F3.7](epics/E1-E10/E3-ngkit-primitives/F3.7-file-drop.md) |
-| [E4 — Shared domain components](epics/E1-E10/E4-shared-domain-components/index.md) | [F4.5](epics/E1-E10/E4-shared-domain-components/F4.5-artwork-picker.md), [F4.6](epics/E1-E10/E4-shared-domain-components/F4.6-facet-view.md) |
-| [E5 — Library browse](epics/E1-E10/E5-library-browse/index.md) | [F5.2](epics/E1-E10/E5-library-browse/F5.2-search-and-fields.md), [F5.3](epics/E1-E10/E5-library-browse/F5.3-albums.md), [F5.4](epics/E1-E10/E5-library-browse/F5.4-facet-drilldowns.md), [F5.5](epics/E1-E10/E5-library-browse/F5.5-column-manager.md), [F5.6](epics/E1-E10/E5-library-browse/F5.6-audio-preview.md) |
-| [E6 — Tag editing](epics/E1-E10/E6-tag-editing/index.md) | [F6.1](epics/E1-E10/E6-tag-editing/F6.1-single-track-edit.md), [F6.2](epics/E1-E10/E6-tag-editing/F6.2-bulk-edit.md), [F6.3](epics/E1-E10/E6-tag-editing/F6.3-common-tags.md), [F6.4](epics/E1-E10/E6-tag-editing/F6.4-clean-tags.md), [F6.5](epics/E1-E10/E6-tag-editing/F6.5-identity-editor.md), [F6.6](epics/E1-E10/E6-tag-editing/F6.6-album-edit.md) |
+| [E4 — Shared domain components](epics/E1-E10/E4-shared-domain-components/index.md) | [F4.5](epics/E1-E10/E4-shared-domain-components/F4.5-artwork-picker.md) |
 | [E7 — Artwork and annotations](epics/E1-E10/E7-artwork-and-annotations/index.md) | [F7.1](epics/E1-E10/E7-artwork-and-annotations/F7.1-track-artwork.md), [F7.2](epics/E1-E10/E7-artwork-and-annotations/F7.2-album-artwork.md), [F7.3](epics/E1-E10/E7-artwork-and-annotations/F7.3-inbox-artwork.md), [F7.4](epics/E1-E10/E7-artwork-and-annotations/F7.4-artist-annotations.md), [F7.5](epics/E1-E10/E7-artwork-and-annotations/F7.5-album-annotations.md), [F7.6](epics/E1-E10/E7-artwork-and-annotations/F7.6-orphans-and-relink.md) |
 | [E8 — Inbox and intake](epics/E1-E10/E8-inbox-and-intake/index.md) | [F8.1](epics/E1-E10/E8-inbox-and-intake/F8.1-inbox-listing.md), [F8.2](epics/E1-E10/E8-inbox-and-intake/F8.2-staged-edits.md), [F8.3](epics/E1-E10/E8-inbox-and-intake/F8.3-tag-check-gates.md), [F8.4](epics/E1-E10/E8-inbox-and-intake/F8.4-promotion.md), [F8.5](epics/E1-E10/E8-inbox-and-intake/F8.5-external-onboarding.md) |
 | [E9 — Downloads and proposals](epics/E1-E10/E9-downloads-and-proposals/index.md) | [F9.1](epics/E1-E10/E9-downloads-and-proposals/F9.1-single-download.md), [F9.2](epics/E1-E10/E9-downloads-and-proposals/F9.2-playlist-download.md), [F9.3](epics/E1-E10/E9-downloads-and-proposals/F9.3-url-list-builder.md), [F9.4](epics/E1-E10/E9-downloads-and-proposals/F9.4-tag-proposals.md), [F9.5](epics/E1-E10/E9-downloads-and-proposals/F9.5-accept-proposals.md) |
 | [E10 — Trim and replace](epics/E1-E10/E10-trim-and-replace/index.md) | [F10.1](epics/E1-E10/E10-trim-and-replace/F10.1-trim.md), [F10.2](epics/E1-E10/E10-trim-and-replace/F10.2-replace.md) |
 | [E11 — Checks and relocation](epics/E11-E20/E11-checks-and-relocation/index.md) | [F11.1](epics/E11-E20/E11-checks-and-relocation/F11.1-track-checks-cache.md), [F11.2](epics/E11-E20/E11-checks-and-relocation/F11.2-errors-page.md), [F11.3](epics/E11-E20/E11-checks-and-relocation/F11.3-recheck.md), [F11.4](epics/E11-E20/E11-checks-and-relocation/F11.4-update-tags-from-path.md), [F11.5](epics/E11-E20/E11-checks-and-relocation/F11.5-relocate-plan-apply.md) |
-| [E12 — Home, status and settings](epics/E11-E20/E12-home-status-settings/index.md) | [F12.1](epics/E11-E20/E12-home-status-settings/F12.1-home-dashboard.md), [F12.2](epics/E11-E20/E12-home-status-settings/F12.2-health-and-capabilities.md), [F12.3](epics/E11-E20/E12-home-status-settings/F12.3-settings-page.md) |
+| [E12 — Home, status and settings](epics/E11-E20/E12-home-status-settings/index.md) | [F12.1](epics/E11-E20/E12-home-status-settings/F12.1-home-dashboard.md) |
 | [E13 — Playlists and Apple Music](epics/E11-E20/E13-playlists-and-apple-music/index.md) | [F13.1](epics/E11-E20/E13-playlists-and-apple-music/F13.1-static-playlists.md), [F13.2](epics/E11-E20/E13-playlists-and-apple-music/F13.2-smart-playlists.md), [F13.3](epics/E11-E20/E13-playlists-and-apple-music/F13.3-reorder.md), [F13.4](epics/E11-E20/E13-playlists-and-apple-music/F13.4-export.md), [F13.5](epics/E11-E20/E13-playlists-and-apple-music/F13.5-apple-stats-import.md), [F13.6](epics/E11-E20/E13-playlists-and-apple-music/F13.6-playlist-import-job.md), [F13.7](epics/E11-E20/E13-playlists-and-apple-music/F13.7-push-to-apple.md) |
-| [E14 — Audit and maintenance](epics/E11-E20/E14-audit-and-maintenance/index.md) | [F14.1](epics/E11-E20/E14-audit-and-maintenance/F14.1-audit-log.md), [F14.2](epics/E11-E20/E14-audit-and-maintenance/F14.2-batch-undo.md), [F14.3](epics/E11-E20/E14-audit-and-maintenance/F14.3-history-page.md), [F14.4](epics/E11-E20/E14-audit-and-maintenance/F14.4-maintenance-page.md), [F14.5](epics/E11-E20/E14-audit-and-maintenance/F14.5-prune-and-empty-trash.md) |
+| [E14 — Audit and maintenance](epics/E11-E20/E14-audit-and-maintenance/index.md) | [F14.1](epics/E11-E20/E14-audit-and-maintenance/F14.1-audit-log.md), [F14.3](epics/E11-E20/E14-audit-and-maintenance/F14.3-history-page.md), [F14.4](epics/E11-E20/E14-audit-and-maintenance/F14.4-maintenance-page.md), [F14.5](epics/E11-E20/E14-audit-and-maintenance/F14.5-prune-and-empty-trash.md) |
 | [E15 — Acceptance and cutover](epics/E11-E20/E15-acceptance-and-cutover/index.md) | [F15.1](epics/E11-E20/E15-acceptance-and-cutover/F15.1-gates-on-a-copy.md), [F15.2](epics/E11-E20/E15-acceptance-and-cutover/F15.2-gates-on-the-real-library.md), [F15.3](epics/E11-E20/E15-acceptance-and-cutover/F15.3-daily-use-and-retire.md) |
 
 <!-- END derived board -->
