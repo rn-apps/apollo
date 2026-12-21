@@ -34,21 +34,26 @@ def untracked_paths(lib: Library, paths: Sequence[Path]) -> list[Path]:
     return [path for path in paths if bytestring_path(str(path)) not in known]
 
 
+def add_item(lib: Library, path: Path) -> int:
+    """Index one file without touching media; return the new item id."""
+    byte_path = bytestring_path(str(path))
+    try:
+        item = Item.from_path(byte_path)
+    except Exception as exc:  # noqa: BLE001  # beets exposes codec-specific exception classes
+        item = Item(path=byte_path)
+        item["apollo_scan_error"] = str(exc)
+    item.added = path.stat().st_mtime
+    item["apollo_multidisc"] = _multidisc(item)
+    new_id = lib.add(item)
+    assert new_id is not None
+    return new_id
+
+
 def add_paths(lib: Library, paths: Sequence[Path]) -> int:
     """Index the given files without touching media; return the count added."""
-    added = 0
     for path in paths:
-        byte_path = bytestring_path(str(path))
-        try:
-            item = Item.from_path(byte_path)
-        except Exception as exc:  # noqa: BLE001  # beets exposes codec-specific exception classes
-            item = Item(path=byte_path)
-            item["apollo_scan_error"] = str(exc)
-        item.added = path.stat().st_mtime
-        item["apollo_multidisc"] = _multidisc(item)
-        lib.add(item)
-        added += 1
-    return added
+        add_item(lib, path)
+    return len(paths)
 
 
 def scan_paths(lib: Library, root: Path) -> int:

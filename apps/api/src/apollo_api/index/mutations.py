@@ -43,3 +43,15 @@ def move_item(lib: Library, item_id: int, destination: Path, *, root: Path) -> N
     move_within(item.filepath, destination, root=root)
     item.path = bytestring_path(str(destination))
     item.store()
+
+
+def remove_item(lib: Library, item_id: int) -> None:
+    """Drop the item from the index; never touches its file."""
+    _item(lib, item_id).remove(delete=False)
+
+
+def reread_item(lib: Library, item_id: int) -> None:
+    """Re-read the item's tags from its file into the index."""
+    item = _item(lib, item_id)
+    item.read()
+    item.store()

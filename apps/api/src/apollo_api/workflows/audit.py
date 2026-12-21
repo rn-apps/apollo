@@ -9,11 +9,14 @@ from functools import partial
 from pathlib import Path
 from typing import Any, Final, Self
 
-from sqlalchemy import select
+from sqlalchemy import delete, select
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from apollo_api.index.actor import LibraryActor
-from apollo_api.index.mutations import move_item, write_tags
+from apollo_api.index.mutations import move_item, remove_item, reread_item, write_tags
+from apollo_api.index.scan import add_item
+from apollo_api.media.files import move_out, restore_into
+from apollo_api.media.trash import put
 from apollo_api.platform.models import (
     AuditEntry,
     AuditOp,
@@ -22,6 +25,7 @@ from apollo_api.platform.models import (
     utcnow,
 )
 from apollo_api.platform.settings import Settings
+from apollo_api.workflows.models import Playlist, PlaylistTrack
 
 
 @dataclass(slots=True)
@@ -158,10 +162,137 @@ async def _undo_file_move(entry: AuditEntry, ctx: UndoContext, step: AuditStep) 
     )
 
 
-#: Each operation's reversal. S1.8.3 registers the rest.
+class UndoRefusedError(Exception):
+    """An inverse that declines to run; the message is recorded on the entry."""
+
+
+#: Why an `export` entry is never reversed (F1.8 Record conventions).
+EXPORT_UNDO_REFUSED: Final = (
+    "A push to Music.app cannot be undone from apollo; "
+    "remove or re-push the playlist in Music.app"
+)
+#: Why an `inbox_promote` with a Music.app id waits for F8.4.
+PROMOTE_MUSIC_REFUSED: Final = (
+    "This promotion added the track to Music.app; undo it there until F8.4"
+)
+
+
+async def _undo_file_replace(
+    entry: AuditEntry, ctx: UndoContext, step: AuditStep
+) -> None:
+    assert entry.item_id is not None
+    assert entry.path_before is not None
+    assert entry.backup_path is not None
+    path = Path(entry.path_before)
+    backup = Path(entry.backup_path)
+    item_id = entry.item_id
+    settings = ctx.settings
+
+    def act(lib: Any) -> None:
+        trashed = put(
+            path, ctx.batch.id, root=settings.library_root, trash=settings.trash_path
+        )
+        step.updates["backup_path"] = str(trashed)
+        restore_into(backup, path, root=settings.library_root)
+        reread_item(lib, item_id)
+
+    await ctx.library.run(act)
+
+
+async def _undo_item_add(entry: AuditEntry, ctx: UndoContext, step: AuditStep) -> None:
+    assert entry.item_id is not None
+    assert entry.path_after is not None
+    path = Path(entry.path_after)
+    item_id = entry.item_id
+    settings = ctx.settings
+
+    def act(lib: Any) -> None:
+        trashed = put(
+            path, ctx.batch.id, root=settings.library_root, trash=settings.trash_path
+        )
+        step.updates["backup_path"] = str(trashed)
+        remove_item(lib, item_id)
+
+    await ctx.library.run(act)
+
+
+async def _undo_item_remove(
+    entry: AuditEntry, ctx: UndoContext, step: AuditStep
+) -> None:
+    assert entry.path_before is not None
+    assert entry.backup_path is not None
+    path = Path(entry.path_before)
+    backup = Path(entry.backup_path)
+    root = ctx.settings.library_root
+
+    def act(lib: Any) -> None:
+        restore_into(backup, path, root=root)
+        step.updates["item_id"] = add_item(lib, path)
+
+    await ctx.library.run(act)
+
+
+async def _undo_inbox_promote(
+    entry: AuditEntry, ctx: UndoContext, step: AuditStep
+) -> None:
+    assert entry.item_id is not None
+    assert entry.path_before is not None
+    assert entry.path_after is not None
+    if (entry.tags_after or {}).get("music_persistent_id"):
+        raise UndoRefusedError(PROMOTE_MUSIC_REFUSED)
+    inbox = Path(entry.path_before)
+    library_path = Path(entry.path_after)
+    item_id = entry.item_id
+    settings = ctx.settings
+
+    def act(lib: Any) -> None:
+        if inbox.exists():
+            raise UndoRefusedError(f"inbox path {inbox} already exists")
+        move_out(
+            library_path,
+            inbox,
+            root=settings.library_root,
+            target=settings.inbox_path,
+        )
+        remove_item(lib, item_id)
+
+    await ctx.library.run(act)
+
+
+async def _undo_playlist_write(
+    entry: AuditEntry, ctx: UndoContext, step: AuditStep
+) -> None:
+    assert entry.path_before is not None
+    pid = entry.path_before.removeprefix("playlist:")
+    ids: list[int] = list((entry.tags_before or {}).get("ids", []))
+    async with ctx.sessions() as session:
+        if await session.get(Playlist, pid) is None:
+            raise UndoRefusedError(f"playlist {pid} no longer exists")
+        await session.execute(
+            delete(PlaylistTrack).where(PlaylistTrack.playlist_id == pid)
+        )
+        await session.flush()
+        for position, item_id in enumerate(ids):
+            session.add(
+                PlaylistTrack(playlist_id=pid, item_id=item_id, position=position)
+            )
+        await session.commit()
+
+
+async def _undo_export(entry: AuditEntry, ctx: UndoContext, step: AuditStep) -> None:
+    raise UndoRefusedError(EXPORT_UNDO_REFUSED)
+
+
+#: Each operation's reversal (F1.8 Record conventions).
 INVERSES: Final[dict[AuditOp, Inverse]] = {
     AuditOp.TAG_WRITE: _undo_tag_write,
     AuditOp.FILE_MOVE: _undo_file_move,
+    AuditOp.FILE_REPLACE: _undo_file_replace,
+    AuditOp.ITEM_ADD: _undo_item_add,
+    AuditOp.ITEM_REMOVE: _undo_item_remove,
+    AuditOp.INBOX_PROMOTE: _undo_inbox_promote,
+    AuditOp.PLAYLIST_WRITE: _undo_playlist_write,
+    AuditOp.EXPORT: _undo_export,
 }
 
 
