@@ -12,10 +12,15 @@ import {
 } from '@angular/core';
 import { DOCUMENT } from '@angular/common';
 import { Router, RouterLink } from '@angular/router';
-import { hasProblemType, problemMessage } from '@rn-forge/ng/core';
+import {
+  hasProblemType,
+  LocalStorageService,
+  problemMessage,
+} from '@rn-forge/ng/core';
 import {
   createGridSelection,
   createWindowedList,
+  GridColumnState,
   GridSelectionModel,
   SortState,
   WindowedList,
@@ -28,6 +33,7 @@ import {
   RnfGrid,
   RnfGridCell,
   RnfGridColumn,
+  RnfGridColumnManager,
   RnfGridEmpty,
   RnfGridError,
   RnfSelectionChip,
@@ -46,6 +52,7 @@ import { BulkEdit } from '../bulk-edit/bulk-edit';
 import { MediaEditor } from '../media-editor/media-editor';
 import { Capability, MediaTarget, TagValue } from '../media/media';
 import { decodeTarget, encodeTarget } from '../media/target-codec';
+import { loadColumns, saveColumns } from './column-store';
 import { COLUMN_SETS, ColumnSetName } from './columns';
 import { MediaListSource, MediaRow } from './media-list';
 import { fromBeetsSort, toBeetsSort } from './sort';
@@ -77,6 +84,7 @@ export const WORKSPACE_PAGE_SIZE = 100;
   imports: [
     RnfGrid,
     RnfGridColumn,
+    RnfGridColumnManager,
     RnfGridCell,
     RnfGridEmpty,
     RnfGridError,
@@ -150,8 +158,16 @@ export const WORKSPACE_PAGE_SIZE = 100;
         }
       </rnf-toolbar>
     }
+    <div class="flex justify-end pb-1">
+      <rnf-grid-column-manager
+        [grid]="grid"
+        [columnState]="columnState()"
+        (columnStateChange)="onColumns($event)" />
+    </div>
     <rnf-grid
+      #grid
       class="block min-h-0 flex-1"
+      [columnState]="columnState()"
       [list]="list"
       [selection]="selection"
       (rowActivate)="activate($event.row)"
@@ -175,6 +191,12 @@ export const WORKSPACE_PAGE_SIZE = 100;
                 }
                 @case ('list') {
                   {{ listText(value) }}
+                }
+                @case ('bitrate') {
+                  {{ kbps(value) }}
+                }
+                @case ('path') {
+                  <span class="font-mono">{{ value }}</span>
                 }
                 @default {
                   {{ value }}
@@ -229,6 +251,7 @@ export class Workspace implements OnInit {
   private readonly router = inject(Router);
   private readonly document = inject(DOCUMENT);
   private readonly toasts = inject(RnfToasts);
+  private readonly storage = inject(LocalStorageService);
 
   protected readonly draft = linkedSignal(() => this.url.q() ?? '');
   protected readonly hasQuery = computed(
@@ -255,6 +278,9 @@ export class Workspace implements OnInit {
   );
 
   protected readonly columnSet = computed(() => COLUMN_SETS[this.columns()]);
+  protected readonly columnState = linkedSignal(() =>
+    loadColumns(this.storage, this.columns()),
+  );
   private readonly query = computed(() =>
     [this.baseQuery(), this.url.q() ?? '']
       .map((part) => part.trim())
@@ -351,6 +377,18 @@ export class Workspace implements OnInit {
 
   protected number(value: TagValue): number | null {
     return typeof value === 'number' ? value : null;
+  }
+
+  protected onColumns(state: readonly GridColumnState[] | undefined): void {
+    if (state === undefined) return;
+    this.columnState.set([...state]);
+    saveColumns(this.storage, this.columns(), state);
+  }
+
+  protected kbps(value: TagValue): string {
+    return typeof value === 'number'
+      ? `${Math.round(value / 1000)} kbps`
+      : String(value);
   }
 
   protected listText(value: TagValue): string {

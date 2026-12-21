@@ -6,7 +6,11 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { provideRnfToasts, RnfToasts } from '@rn-forge/ng-tailwind';
-import { GridHarness } from '@rn-forge/ng-tailwind/testing';
+import { provideRnForgeCoreConfig } from '@rn-forge/ng/core';
+import {
+  ColumnManagerHarness,
+  GridHarness,
+} from '@rn-forge/ng-tailwind/testing';
 import { BULK_ADAPTERS } from '../bulk-edit/bulk';
 import { BulkEdit } from '../bulk-edit/bulk-edit';
 import { MediaEditor } from '../media-editor/media-editor';
@@ -64,6 +68,7 @@ async function mount(
     providers: [
       provideRouter([{ path: 'library', component: Host }]),
       provideRnfToasts({ closeLabel: 'Dismiss' }),
+      provideRnForgeCoreConfig({ appName: 'apollo' }),
       ...providers,
     ],
   });
@@ -91,6 +96,8 @@ describe('sort terms', () => {
 });
 
 describe('workspace', () => {
+  beforeEach(() => localStorage.clear());
+
   beforeAll(() => {
     HTMLElement.prototype.scrollTo ??= () => undefined;
   });
@@ -116,6 +123,153 @@ describe('workspace', () => {
       '3:00',
       'Jazz, Bop',
     ]);
+  });
+
+  it('S5.5.1: bitrate cell', async () => {
+    const rows = fakeMediaRows('track', 1);
+    rows[0] = { ...rows[0], values: { ...rows[0].values, bitrate: 320000 } };
+    localStorage.setItem(
+      'apollo.columns.library',
+      JSON.stringify([{ id: 'bitrate', visible: true, width: '96px' }]),
+    );
+    const { grid } = await mount({ source: createFakeMediaList({ rows }) });
+    expect(await grid.getHeaders()).toContain('Bitrate');
+    expect(await (await grid.getRows())[0].getCellTexts()).toContain(
+      '320 kbps',
+    );
+  });
+
+  describe('column manager', () => {
+    const catalogue = [
+      'Title',
+      'Artist',
+      'Album',
+      'Year',
+      'Time',
+      'Genres',
+      'Album artist',
+      'Composers',
+      '#',
+      'Disc',
+      'Bitrate',
+      'Format',
+      'Labels',
+      'Language',
+      'Path',
+    ];
+    const defaults = ['Title', 'Artist', 'Album', 'Year', 'Time', 'Genres'];
+
+    async function mountLibrary() {
+      const m = await mount({
+        source: createFakeMediaList({ rows: fakeMediaRows('track', 3) }),
+      });
+      const manager = await TestbedHarnessEnvironment.harnessForFixture(
+        m.fixture,
+        ColumnManagerHarness,
+      );
+      return { ...m, manager };
+    }
+
+    async function changeColumns() {
+      const m = await mountLibrary();
+      expect(await m.manager.getColumns()).toEqual(
+        catalogue.map((name, i) => ({ name, visible: i < 6 })),
+      );
+      await m.manager.toggle('Album');
+      await settle(m.fixture);
+      expect(await m.grid.getHeaders()).toEqual([
+        'Title',
+        'Artist',
+        'Year',
+        'Time',
+        'Genres',
+      ]);
+      await m.manager.moveUp('Year');
+      await settle(m.fixture);
+      await m.manager.moveUp('Year');
+      await settle(m.fixture);
+      expect(await m.grid.getHeaders()).toEqual([
+        'Title',
+        'Year',
+        'Artist',
+        'Time',
+        'Genres',
+      ]);
+    }
+
+    it('S5.5.1: hide and reorder', changeColumns);
+
+    it('S5.5.1: remembered', async () => {
+      await changeColumns();
+      const saved = JSON.parse(
+        localStorage.getItem('apollo.columns.library')!,
+      ) as { id: string; visible: boolean; width: string }[];
+      expect(saved).toHaveLength(15);
+      expect(saved.find((c) => c.id === 'album')?.visible).toBe(false);
+      const ids = saved.map((c) => c.id);
+      expect(ids.indexOf('year')).toBeLessThan(ids.indexOf('artist'));
+
+      TestBed.resetTestingModule();
+      const again = await mount({
+        source: createFakeMediaList({ rows: fakeMediaRows('track', 3) }),
+      });
+      expect(await again.grid.getHeaders()).toEqual([
+        'Title',
+        'Year',
+        'Artist',
+        'Time',
+        'Genres',
+      ]);
+
+      TestBed.resetTestingModule();
+      const inbox = await mount({
+        source: createFakeMediaList({
+          kind: 'inbox',
+          rows: fakeMediaRows('inbox', 3),
+        }),
+        columns: 'inbox',
+      });
+      expect(await inbox.grid.getHeaders()).toEqual([
+        'Path',
+        'Title',
+        'Artist',
+        'Album',
+        'Format',
+      ]);
+      expect(localStorage.getItem('apollo.columns.inbox')).toBeNull();
+    });
+
+    it('S5.5.1: corrupt storage', async () => {
+      const corrupt = [
+        'not json',
+        JSON.stringify([{ id: 'zzz', visible: true, width: '1fr' }]),
+        JSON.stringify({ a: 1 }),
+      ];
+      for (const value of corrupt) {
+        localStorage.clear();
+        localStorage.setItem('apollo.columns.library', value);
+        TestBed.resetTestingModule();
+        const { grid } = await mount({
+          source: createFakeMediaList({ rows: fakeMediaRows('track', 3) }),
+        });
+        expect(await grid.getHeaders()).toEqual(defaults);
+      }
+      localStorage.setItem(
+        'apollo.columns.library',
+        JSON.stringify([{ id: 'year', visible: false, width: '72px' }]),
+      );
+      TestBed.resetTestingModule();
+      const { grid } = await mount({
+        source: createFakeMediaList({ rows: fakeMediaRows('track', 3) }),
+      });
+      expect(await grid.getHeaders()).toEqual([
+        'Title',
+        'Artist',
+        'Album',
+        'Time',
+        'Genres',
+      ]);
+    });
   });
 
   it('S4.2.1: columns from set (inbox, missing)', async () => {

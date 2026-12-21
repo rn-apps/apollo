@@ -1,0 +1,51 @@
+import { COLUMN_SETS, defaultColumnState } from './columns';
+
+describe('columns', () => {
+  it('S5.5.1: catalogue', () => {
+    const lib = COLUMN_SETS.library;
+    const ids = lib.map((c) => c.id);
+    expect(ids).toEqual([
+      'title',
+      'artist',
+      'album',
+      'year',
+      'length',
+      'genres',
+      'albumartist',
+      'composers',
+      'track',
+      'disc',
+      'bitrate',
+      'format',
+      'labels',
+      'language',
+      'path',
+    ]);
+    expect(new Set(ids).size).toBe(15);
+    expect(lib.filter((c) => c.visible).map((c) => c.id)).toEqual([
+      'title',
+      'artist',
+      'album',
+      'year',
+      'length',
+      'genres',
+    ]);
+    expect(lib.filter((c) => !c.sortable).map((c) => c.id)).toEqual([
+      'genres',
+      'composers',
+      'labels',
+    ]);
+    const state = defaultColumnState('library');
+    expect(state).toHaveLength(15);
+    expect(state[0]).toEqual({ id: 'title', visible: true, width: '2fr' });
+    expect(state.filter((c) => !c.visible)).toHaveLength(9);
+    expect(COLUMN_SETS.inbox.map((c) => c.id)).toEqual([
+      'path',
+      'title',
+      'artist',
+      'album',
+      'format',
+    ]);
+    expect(COLUMN_SETS.inbox.every((c) => c.visible)).toBe(true);
+  });
+});

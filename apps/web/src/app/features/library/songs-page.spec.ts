@@ -9,7 +9,10 @@ import { ApplicationInitStatus } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
-import { provideCommandRegistry } from '@rn-forge/ng/core';
+import {
+  provideCommandRegistry,
+  provideRnForgeCoreConfig,
+} from '@rn-forge/ng/core';
 import { provideRnfToasts } from '@rn-forge/ng-tailwind';
 import { GridHarness } from '@rn-forge/ng-tailwind/testing';
 import type { TrackOut } from '../../api/client';
@@ -44,6 +47,7 @@ describe('songs page', () => {
   let http: HttpTestingController;
 
   beforeEach(async () => {
+    localStorage.clear();
     TestBed.configureTestingModule({
       providers: [
         provideRouter([
@@ -59,6 +63,7 @@ describe('songs page', () => {
         ...provideApiClient(),
         provideCommandRegistry({}),
         provideRnfToasts({ closeLabel: 'Dismiss' }),
+        provideRnForgeCoreConfig({ appName: 'apollo' }),
       ],
     });
     await TestBed.inject(ApplicationInitStatus).donePromise;
