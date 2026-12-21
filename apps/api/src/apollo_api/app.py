@@ -33,6 +33,7 @@ from apollo_api.platform.errors import ApolloError
 from apollo_api.platform.runtime import prepare
 from apollo_api.platform.settings import get_settings
 from apollo_api.routes.events import router as events_router
+from apollo_api.routes.fields import router as fields_router
 from apollo_api.routes.jobs import router as jobs_router
 from apollo_api.routes.status import router as status_router
 from apollo_api.routes.tracks import router as tracks_router
@@ -104,7 +105,13 @@ def create_app(runner: CommandRunner | None = None) -> FastApiApp:
             checks={"apollo-db": db_ready, "library-actor": actor_ready},
             required_checks=("apollo-db", "library-actor"),
         ),
-        routers=(jobs_router, events_router, status_router, tracks_router),
+        routers=(
+            jobs_router,
+            events_router,
+            status_router,
+            tracks_router,
+            fields_router,
+        ),
         title="apollo",
         lifespan=lifespan,
     )

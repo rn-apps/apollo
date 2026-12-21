@@ -46,6 +46,62 @@ export type CheckResult = {
 export type CheckStatus = 'pass' | 'warn' | 'fail' | 'skipped';
 
 /**
+ * FieldDescriptor
+ *
+ * Rendering and safety metadata for one editable track field.
+ */
+export type FieldDescriptor = {
+    /**
+     * Affectspath
+     */
+    affectsPath?: boolean;
+    /**
+     * Facet
+     */
+    facet?: string | null;
+    /**
+     * Group
+     */
+    group: 'identity' | 'credits' | 'release' | 'classification' | 'content';
+    /**
+     * Help
+     */
+    help?: string | null;
+    /**
+     * Kind
+     */
+    kind: 'text' | 'integer' | 'boolean' | 'list';
+    /**
+     * Label
+     */
+    label: string;
+    /**
+     * Name
+     */
+    name: string;
+    /**
+     * Order
+     */
+    order: number;
+    /**
+     * Readonly
+     */
+    readOnly?: boolean;
+};
+
+/**
+ * FieldList
+ *
+ * Every editable field, in display order.
+ */
+export type FieldList = {
+    /**
+     * Items
+     */
+    items: Array<FieldDescriptor>;
+};
+
+/**
  * HealthReport
  *
  * The aggregate of one readiness run.
@@ -850,6 +906,83 @@ export type EventsListResponses = {
      */
     200: unknown;
 };
+
+export type FieldsListData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/v1/fields';
+};
+
+export type FieldsListErrors = {
+    /**
+     * Bad Request
+     */
+    400: ProblemDetail;
+    /**
+     * Unauthorized
+     */
+    401: ProblemDetail;
+    /**
+     * Forbidden
+     */
+    403: ProblemDetail;
+    /**
+     * Not Found
+     */
+    404: ProblemDetail;
+    /**
+     * Conflict
+     */
+    409: ProblemDetail;
+    /**
+     * Precondition Failed
+     */
+    412: ProblemDetail;
+    /**
+     * Content Too Large
+     */
+    413: ProblemDetail;
+    /**
+     * Unsupported Media Type
+     */
+    415: ProblemDetail;
+    /**
+     * Unprocessable Content
+     */
+    422: ProblemDetail;
+    /**
+     * Precondition Required
+     */
+    428: ProblemDetail;
+    /**
+     * Too Many Requests
+     */
+    429: ProblemDetail;
+    /**
+     * Internal Server Error
+     */
+    500: ProblemDetail;
+    /**
+     * Bad Gateway
+     */
+    502: ProblemDetail;
+    /**
+     * Service Unavailable
+     */
+    503: ProblemDetail;
+};
+
+export type FieldsListError = FieldsListErrors[keyof FieldsListErrors];
+
+export type FieldsListResponses = {
+    /**
+     * Successful Response
+     */
+    200: FieldList;
+};
+
+export type FieldsListResponse = FieldsListResponses[keyof FieldsListResponses];
 
 export type JobsListData = {
     body?: never;
