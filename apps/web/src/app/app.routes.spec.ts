@@ -2,6 +2,7 @@ import type { Route } from '@angular/router';
 import { appRoutes } from './app.routes';
 import { JobDetailPage } from './features/jobs/job-detail-page';
 import { JobsPage } from './features/jobs/jobs-page';
+import { SearchesPage } from './features/library/searches-page';
 import { SongsPage } from './features/library/songs-page';
 import { NAV_ITEMS } from './shell/navigation';
 
@@ -68,6 +69,11 @@ it('S12.5.1: lists jobs (route)', async () => {
 it('S5.1.2: lists tracks (route)', async () => {
   const library = appRoutes.find((route) => route.path === 'library');
   expect(await library?.loadComponent?.()).toBe(SongsPage);
+});
+
+it('S5.2.2: search (route)', async () => {
+  const searches = appRoutes.find((route) => route.path === 'searches');
+  expect(await searches?.loadComponent?.()).toBe(SearchesPage);
 });
 
 it('S12.5.2: detail (route)', async () => {
