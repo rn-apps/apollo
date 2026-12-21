@@ -2,7 +2,7 @@
 
 import type { Client, ClientMeta, Options as Options2, RequestResult, TDataShape } from './client';
 import { client } from './client.gen';
-import type { CancelCreateData, CancelCreateErrors, CancelCreateResponses, EventsListData, EventsListErrors, EventsListResponses, FieldsListData, FieldsListErrors, FieldsListResponses, HealthzListData, HealthzListErrors, HealthzListResponses, JobsCreateData, JobsCreateErrors, JobsCreateResponses, JobsGetData, JobsGetErrors, JobsGetResponses, JobsListData, JobsListErrors, JobsListResponses, LivezListData, LivezListErrors, LivezListResponses, PauseCreateData, PauseCreateErrors, PauseCreateResponses, ReadyzListData, ReadyzListErrors, ReadyzListResponses, RefreshCreateData, RefreshCreateErrors, RefreshCreateResponses, ResumeCreateData, ResumeCreateErrors, ResumeCreateResponses, StatusListData, StatusListErrors, StatusListResponses, TracksGetData, TracksGetErrors, TracksGetResponses, TracksListData, TracksListErrors, TracksListResponses, WorkerListData, WorkerListErrors, WorkerListResponses } from './types.gen';
+import type { AudioListData, AudioListErrors, AudioListResponses, CancelCreateData, CancelCreateErrors, CancelCreateResponses, EventsListData, EventsListErrors, EventsListResponses, FieldsListData, FieldsListErrors, FieldsListResponses, HealthzListData, HealthzListErrors, HealthzListResponses, JobsCreateData, JobsCreateErrors, JobsCreateResponses, JobsGetData, JobsGetErrors, JobsGetResponses, JobsListData, JobsListErrors, JobsListResponses, LivezListData, LivezListErrors, LivezListResponses, PauseCreateData, PauseCreateErrors, PauseCreateResponses, ReadyzListData, ReadyzListErrors, ReadyzListResponses, RefreshCreateData, RefreshCreateErrors, RefreshCreateResponses, ResumeCreateData, ResumeCreateErrors, ResumeCreateResponses, StatusListData, StatusListErrors, StatusListResponses, TracksGetData, TracksGetErrors, TracksGetResponses, TracksListData, TracksListErrors, TracksListResponses, WorkerListData, WorkerListErrors, WorkerListResponses } from './types.gen';
 
 export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends boolean = boolean, TResponse = unknown> = Options2<TData, ThrowOnError, TResponse> & {
     /**
@@ -132,3 +132,10 @@ export const tracksList = <ThrowOnError extends boolean = false>(options?: Optio
  * Return one track.
  */
 export const tracksGet = <ThrowOnError extends boolean = false>(options: Options<TracksGetData, ThrowOnError>): RequestResult<TracksGetResponses, TracksGetErrors, ThrowOnError> => (options.client ?? client).get<TracksGetResponses, TracksGetErrors, ThrowOnError>({ url: '/v1/tracks/{track_id}', ...options });
+
+/**
+ * Get Track Audio
+ *
+ * Stream the track's audio file; `Range` is answered with 206.
+ */
+export const audioList = <ThrowOnError extends boolean = false>(options: Options<AudioListData, ThrowOnError>): RequestResult<AudioListResponses, AudioListErrors, ThrowOnError> => (options.client ?? client).get<AudioListResponses, AudioListErrors, ThrowOnError>({ url: '/v1/tracks/{track_id}/audio', ...options });
