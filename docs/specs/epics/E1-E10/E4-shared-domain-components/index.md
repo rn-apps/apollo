@@ -14,7 +14,7 @@
 | [F4.3 — Dry-run flow](F4.3-dry-run-flow.md) | Closed | release-1 | 2 Closed |
 | [F4.4 — Job progress](F4.4-job-progress.md) | Closed | release-1 | 1 Closed |
 | [F4.5 — Artwork picker](F4.5-artwork-picker.md) | New | — | 1 New |
-| [F4.6 — Facet view](F4.6-facet-view.md) | Active | release-1 | 1 Closed |
+| [F4.6 — Facet view](F4.6-facet-view.md) | Closed | release-1 | 1 Closed |
 | [F4.7 — Bulk edit panel](F4.7-bulk-edit-panel.md) | Closed | release-1 | 1 Closed |
 | [F4.8 — Formatting](F4.8-formatting.md) | Closed | release-1 | 1 Closed |
 
