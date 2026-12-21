@@ -10,7 +10,7 @@
 | Feature | State | Iteration | Stories |
 | -- | -- | -- | -- |
 | [F4.1 — Media editor side panel](F4.1-media-editor.md) | Active | release-1 | 2 New · 3 Closed |
-| [F4.2 — Track workspace](F4.2-track-workspace.md) | Active | release-1 | 1 New · 1 Closed |
+| [F4.2 — Track workspace](F4.2-track-workspace.md) | Active | release-1 | 2 New · 1 Closed |
 | [F4.3 — Dry-run flow](F4.3-dry-run-flow.md) | Closed | release-1 | 2 Closed |
 | [F4.4 — Job progress](F4.4-job-progress.md) | Closed | release-1 | 1 Closed |
 | [F4.5 — Artwork picker](F4.5-artwork-picker.md) | New | — | 1 New |
@@ -57,10 +57,9 @@ Decisions: [ADR-0004](../../../../adr/ADR-0004.md),
 - Every operation a target lacks is rendered disabled, with the adapter's reason
   as a tooltip and an accessible description.
 
-## Open questions
+## Considered and rejected
 
-- **Inspector or editor.** The old app had both a persistent right inspector
-  (read-only, on the workspace) and the editor drawer. The proposal is to keep
-  only the media editor, opened by row activation and by `?item=` in the URL,
-  with no separate inspector. That is one fewer surface, and it blocks F4.2's
-  S4.2.2; the read-only S4.2.1 does not need it.
+- **A read-only inspector beside the workspace** (rejected 2026-12-21, owner).
+  The old app had both a persistent right inspector and the editor drawer.
+  apollo keeps only the media editor, opened by row activation and by `?item=`
+  in the URL: one fewer surface showing the same item.
