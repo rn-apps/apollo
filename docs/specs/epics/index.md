@@ -22,13 +22,13 @@ Jump to:
 | [E3 — ngkit primitives apollo needs](E1-E10/E3-ngkit-primitives/index.md) | Active | 1 New · 6 Closed | release-1 |
 | [E4 — Shared domain components](E1-E10/E4-shared-domain-components/index.md) | Active | 2 Active · 1 New · 5 Closed | release-1 |
 | [E5 — Library browse](E1-E10/E5-library-browse/index.md) | Active | 6 Active | release-1 |
+| [E6 — Tag editing](E1-E10/E6-tag-editing/index.md) | Active | 1 Active · 5 New | release-1 |
 | [E12 — Home, status and settings](E11-E20/E12-home-status-settings/index.md) | Active | 3 Active · 1 New | release-1 |
 
 ### New
 
 | Epic | State | Features | Iterations |
 | -- | -- | -- | -- |
-| [E6 — Tag editing](E1-E10/E6-tag-editing/index.md) | New | 6 New | release-1 |
 | [E7 — Artwork and annotations](E1-E10/E7-artwork-and-annotations/index.md) | New | 6 New | — |
 | [E8 — Inbox and intake](E1-E10/E8-inbox-and-intake/index.md) | New | 5 New | — |
 | [E9 — Downloads and proposals](E1-E10/E9-downloads-and-proposals/index.md) | New | 5 New | — |
@@ -49,7 +49,7 @@ Jump to:
 | [E3 — ngkit primitives apollo needs](E1-E10/E3-ngkit-primitives/index.md) | Active | 1 New · 6 Closed | release-1 |
 | [E4 — Shared domain components](E1-E10/E4-shared-domain-components/index.md) | Active | 2 Active · 1 New · 5 Closed | release-1 |
 | [E5 — Library browse](E1-E10/E5-library-browse/index.md) | Active | 6 Active | release-1 |
-| [E6 — Tag editing](E1-E10/E6-tag-editing/index.md) | New | 6 New | release-1 |
+| [E6 — Tag editing](E1-E10/E6-tag-editing/index.md) | Active | 1 Active · 5 New | release-1 |
 | [E7 — Artwork and annotations](E1-E10/E7-artwork-and-annotations/index.md) | New | 6 New | — |
 | [E8 — Inbox and intake](E1-E10/E8-inbox-and-intake/index.md) | New | 5 New | — |
 | [E9 — Downloads and proposals](E1-E10/E9-downloads-and-proposals/index.md) | New | 5 New | — |

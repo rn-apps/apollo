@@ -94,6 +94,24 @@
         "title": "AlbumOut",
         "type": "object"
       },
+      "ApplyOut": {
+        "description": "What an apply did: its audit batch and the track as now indexed.",
+        "properties": {
+          "batchId": {
+            "title": "Batchid",
+            "type": "string"
+          },
+          "track": {
+            "$ref": "#/components/schemas/TrackOut"
+          }
+        },
+        "required": [
+          "batchId",
+          "track"
+        ],
+        "title": "ApplyOut",
+        "type": "object"
+      },
       "CapabilityOut": {
         "description": "One capability and the reason it is off.",
         "properties": {
@@ -775,6 +793,91 @@
         "title": "Page[TrackOut]",
         "type": "object"
       },
+      "PlanItemOut": {
+        "description": "One target's change: only the changed fields, before and after.",
+        "properties": {
+          "after": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/TagValue"
+            },
+            "title": "After",
+            "type": "object"
+          },
+          "before": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/TagValue"
+            },
+            "title": "Before",
+            "type": "object"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "path": {
+            "title": "Path",
+            "type": "string"
+          },
+          "relocation": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Relocation"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "path",
+          "before",
+          "after"
+        ],
+        "title": "PlanItemOut",
+        "type": "object"
+      },
+      "PlanOut": {
+        "description": "A dry run's exact plan (ADR-0009).",
+        "properties": {
+          "affected": {
+            "title": "Affected",
+            "type": "integer"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/PlanItemOut"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "planToken": {
+            "title": "Plantoken",
+            "type": "string"
+          },
+          "refusals": {
+            "items": {
+              "$ref": "#/components/schemas/RefusalOut"
+            },
+            "title": "Refusals",
+            "type": "array"
+          },
+          "truncated": {
+            "title": "Truncated",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "items",
+          "refusals",
+          "affected",
+          "truncated",
+          "planToken"
+        ],
+        "title": "PlanOut",
+        "type": "object"
+      },
       "ProblemDetail": {
         "additionalProperties": true,
         "description": "An RFC 9457 problem.\n\nExtension members are **flattened at the top level on the wire** (RFC 9457\n\u00a73.2): the model allows extra members, and ``ProblemDetail(...,\nextensions={...})`` merges a mapping in as extras. Core members win a\ncollision with an extension of the same name.",
@@ -808,6 +911,49 @@
           "instance"
         ],
         "title": "ProblemDetail",
+        "type": "object"
+      },
+      "RefusalOut": {
+        "description": "A target the plan will not touch, and why.",
+        "properties": {
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "message": {
+            "title": "Message",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "code",
+          "message"
+        ],
+        "title": "RefusalOut",
+        "type": "object"
+      },
+      "Relocation": {
+        "description": "A file move a plan item would make.",
+        "properties": {
+          "from": {
+            "title": "From",
+            "type": "string"
+          },
+          "to": {
+            "title": "To",
+            "type": "string"
+          }
+        },
+        "required": [
+          "from",
+          "to"
+        ],
+        "title": "Relocation",
         "type": "object"
       },
       "SettingsOut": {
@@ -986,6 +1132,28 @@
         ],
         "title": "StatusOut",
         "type": "object"
+      },
+      "TagValue": {
+        "anyOf": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "integer"
+          },
+          {
+            "type": "boolean"
+          },
+          {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          {
+            "type": "null"
+          }
+        ]
       },
       "ToolOut": {
         "description": "One external tool's availability and version.",
@@ -1394,6 +1562,39 @@
           "path"
         ],
         "title": "TrackOut",
+        "type": "object"
+      },
+      "TrackPatch": {
+        "description": "A tag edit of one track; a dry run unless `dry_run` is false.",
+        "properties": {
+          "changes": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/TagValue"
+            },
+            "title": "Changes",
+            "type": "object"
+          },
+          "dryRun": {
+            "default": true,
+            "title": "Dryrun",
+            "type": "boolean"
+          },
+          "planToken": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Plantoken"
+          }
+        },
+        "required": [
+          "changes"
+        ],
+        "title": "TrackPatch",
         "type": "object"
       },
       "WorkerOut": {
@@ -5381,6 +5582,195 @@
           }
         },
         "summary": "Get Track By Id",
+        "tags": [
+          "tracks"
+        ]
+      },
+      "patch": {
+        "description": "Dry-run a tag edit into a plan, or apply it against the plan's token.",
+        "operationId": "tracksPatch",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "track_id",
+            "required": true,
+            "schema": {
+              "title": "Track Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TrackPatch"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/PlanOut"
+                    },
+                    {
+                      "$ref": "#/components/schemas/ApplyOut"
+                    }
+                  ],
+                  "title": "Response Trackspatch"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "412": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Precondition Failed"
+          },
+          "413": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Content Too Large"
+          },
+          "415": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Unsupported Media Type"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          },
+          "428": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Precondition Required"
+          },
+          "429": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "502": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Bad Gateway"
+          },
+          "503": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "summary": "Patch Track",
         "tags": [
           "tracks"
         ]

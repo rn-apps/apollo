@@ -61,6 +61,19 @@ export type AlbumOut = {
 };
 
 /**
+ * ApplyOut
+ *
+ * What an apply did: its audit batch and the track as now indexed.
+ */
+export type ApplyOut = {
+    /**
+     * Batchid
+     */
+    batchId: string;
+    track: TrackOut;
+};
+
+/**
  * CapabilityOut
  *
  * One capability and the reason it is off.
@@ -448,6 +461,63 @@ export type PageTrackOut = {
 };
 
 /**
+ * PlanItemOut
+ *
+ * One target's change: only the changed fields, before and after.
+ */
+export type PlanItemOut = {
+    /**
+     * After
+     */
+    after: {
+        [key: string]: TagValue;
+    };
+    /**
+     * Before
+     */
+    before: {
+        [key: string]: TagValue;
+    };
+    /**
+     * Id
+     */
+    id: number;
+    /**
+     * Path
+     */
+    path: string;
+    relocation?: Relocation | null;
+};
+
+/**
+ * PlanOut
+ *
+ * A dry run's exact plan (ADR-0009).
+ */
+export type PlanOut = {
+    /**
+     * Affected
+     */
+    affected: number;
+    /**
+     * Items
+     */
+    items: Array<PlanItemOut>;
+    /**
+     * Plantoken
+     */
+    planToken: string;
+    /**
+     * Refusals
+     */
+    refusals: Array<RefusalOut>;
+    /**
+     * Truncated
+     */
+    truncated: boolean;
+};
+
+/**
  * ProblemDetail
  *
  * An RFC 9457 problem.
@@ -479,6 +549,42 @@ export type ProblemDetail = {
      */
     type: string;
     [key: string]: unknown;
+};
+
+/**
+ * RefusalOut
+ *
+ * A target the plan will not touch, and why.
+ */
+export type RefusalOut = {
+    /**
+     * Code
+     */
+    code: string;
+    /**
+     * Id
+     */
+    id: number;
+    /**
+     * Message
+     */
+    message: string;
+};
+
+/**
+ * Relocation
+ *
+ * A file move a plan item would make.
+ */
+export type Relocation = {
+    /**
+     * From
+     */
+    from: string;
+    /**
+     * To
+     */
+    to: string;
 };
 
 /**
@@ -607,6 +713,8 @@ export type StatusOut = {
     version: string;
     worker: WorkerOut;
 };
+
+export type TagValue = string | number | boolean | Array<string> | null;
 
 /**
  * ToolOut
@@ -799,6 +907,28 @@ export type TrackOut = {
      * Year
      */
     year?: number | null;
+};
+
+/**
+ * TrackPatch
+ *
+ * A tag edit of one track; a dry run unless `dry_run` is false.
+ */
+export type TrackPatch = {
+    /**
+     * Changes
+     */
+    changes: {
+        [key: string]: TagValue;
+    };
+    /**
+     * Dryrun
+     */
+    dryRun?: boolean;
+    /**
+     * Plantoken
+     */
+    planToken?: string | null;
 };
 
 /**
@@ -2655,6 +2785,90 @@ export type TracksGetResponses = {
 };
 
 export type TracksGetResponse = TracksGetResponses[keyof TracksGetResponses];
+
+export type TracksPatchData = {
+    body: TrackPatch;
+    path: {
+        /**
+         * Track Id
+         */
+        track_id: number;
+    };
+    query?: never;
+    url: '/v1/tracks/{track_id}';
+};
+
+export type TracksPatchErrors = {
+    /**
+     * Bad Request
+     */
+    400: ProblemDetail;
+    /**
+     * Unauthorized
+     */
+    401: ProblemDetail;
+    /**
+     * Forbidden
+     */
+    403: ProblemDetail;
+    /**
+     * Not Found
+     */
+    404: ProblemDetail;
+    /**
+     * Conflict
+     */
+    409: ProblemDetail;
+    /**
+     * Precondition Failed
+     */
+    412: ProblemDetail;
+    /**
+     * Content Too Large
+     */
+    413: ProblemDetail;
+    /**
+     * Unsupported Media Type
+     */
+    415: ProblemDetail;
+    /**
+     * Unprocessable Content
+     */
+    422: ProblemDetail;
+    /**
+     * Precondition Required
+     */
+    428: ProblemDetail;
+    /**
+     * Too Many Requests
+     */
+    429: ProblemDetail;
+    /**
+     * Internal Server Error
+     */
+    500: ProblemDetail;
+    /**
+     * Bad Gateway
+     */
+    502: ProblemDetail;
+    /**
+     * Service Unavailable
+     */
+    503: ProblemDetail;
+};
+
+export type TracksPatchError = TracksPatchErrors[keyof TracksPatchErrors];
+
+export type TracksPatchResponses = {
+    /**
+     * Response Trackspatch
+     *
+     * Successful Response
+     */
+    200: PlanOut | ApplyOut;
+};
+
+export type TracksPatchResponse = TracksPatchResponses[keyof TracksPatchResponses];
 
 export type AudioListData = {
     body?: never;

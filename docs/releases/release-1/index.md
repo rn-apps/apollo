@@ -59,7 +59,7 @@ contract and the test harness).
 | [F5.4 — Artists, genres and composers](../../specs/epics/E1-E10/E5-library-browse/F5.4-facet-drilldowns.md) | E5 | Active |
 | [F5.5 — Column manager](../../specs/epics/E1-E10/E5-library-browse/F5.5-column-manager.md) | E5 | Active |
 | [F5.6 — Audio preview](../../specs/epics/E1-E10/E5-library-browse/F5.6-audio-preview.md) | E5 | Active |
-| [F6.1 — Single track edit](../../specs/epics/E1-E10/E6-tag-editing/F6.1-single-track-edit.md) | E6 | New |
+| [F6.1 — Single track edit](../../specs/epics/E1-E10/E6-tag-editing/F6.1-single-track-edit.md) | E6 | Active |
 | [F6.2 — Bulk edit](../../specs/epics/E1-E10/E6-tag-editing/F6.2-bulk-edit.md) | E6 | New |
 | [F6.3 — Common tags](../../specs/epics/E1-E10/E6-tag-editing/F6.3-common-tags.md) | E6 | New |
 | [F6.4 — Clean tags](../../specs/epics/E1-E10/E6-tag-editing/F6.4-clean-tags.md) | E6 | New |
