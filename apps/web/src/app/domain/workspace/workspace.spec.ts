@@ -19,7 +19,7 @@ import {
   FakeMediaList,
   fakeMediaRows,
 } from '../testing/fake-media-list';
-import { ColumnSetName } from './columns';
+import { ColumnSetName, defaultColumnState } from './columns';
 import { MediaListSource } from './media-list';
 import { fromBeetsSort, toBeetsSort } from './sort';
 import { Workspace, WorkspaceAction } from './workspace';
@@ -237,6 +237,88 @@ describe('workspace', () => {
         'Format',
       ]);
       expect(localStorage.getItem('apollo.columns.inbox')).toBeNull();
+    });
+
+    it('S5.5.2: resize', async () => {
+      const m = await mountLibrary();
+      const el = m.fixture.nativeElement as HTMLElement;
+      const stored = () =>
+        JSON.parse(localStorage.getItem('apollo.columns.library')!) as {
+          id: string;
+          visible: boolean;
+          width: string;
+        }[];
+      el.querySelector<HTMLElement>(
+        '[role=separator][data-column=year]',
+      )!.dispatchEvent(
+        new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }),
+      );
+      await settle(m.fixture);
+      expect(stored().find((c) => c.id === 'year')?.width).toBe('88px');
+      await m.grid.resizeColumn('year', 120);
+      await settle(m.fixture);
+      const saved = stored();
+      expect(saved.find((c) => c.id === 'year')?.width).toBe('120px');
+      for (const d of defaultColumnState('library')) {
+        if (d.id !== 'year') {
+          expect(saved.find((c) => c.id === d.id)?.width).toBe(d.width);
+        }
+      }
+
+      TestBed.resetTestingModule();
+      const again = await mount({
+        source: createFakeMediaList({ rows: fakeMediaRows('track', 3) }),
+      });
+      const handle = (again.fixture.nativeElement as HTMLElement).querySelector(
+        '[role=separator][data-column=year]',
+      );
+      expect(handle?.getAttribute('aria-valuenow')).toBe('120');
+    });
+
+    it('S5.5.2: title fixed', async () => {
+      const m = await mountLibrary();
+      expect(await m.manager.isHideable('Title')).toBe(false);
+      expect(await m.manager.isHideable('Artist')).toBe(true);
+
+      TestBed.resetTestingModule();
+      localStorage.setItem(
+        'apollo.columns.inbox',
+        JSON.stringify([{ id: 'title', visible: false, width: '1fr' }]),
+      );
+      const inbox = await mount({
+        source: createFakeMediaList({
+          kind: 'inbox',
+          rows: fakeMediaRows('inbox', 3),
+        }),
+        columns: 'inbox',
+      });
+      const manager = await TestbedHarnessEnvironment.harnessForFixture(
+        inbox.fixture,
+        ColumnManagerHarness,
+      );
+      expect(await manager.isHideable('Title')).toBe(false);
+      expect(await inbox.grid.getHeaders()).toContain('Title');
+    });
+
+    it('S5.5.2: reset', async () => {
+      const m = await mountLibrary();
+      await m.manager.toggle('Album');
+      await settle(m.fixture);
+      await m.manager.moveUp('Year');
+      await settle(m.fixture);
+      await m.manager.toggle('Path');
+      await settle(m.fixture);
+      await m.grid.resizeColumn('artist', 200);
+      await settle(m.fixture);
+      await m.manager.reset();
+      await settle(m.fixture);
+      expect(await m.grid.getHeaders()).toEqual(defaults);
+      expect(await m.manager.getColumns()).toEqual(
+        catalogue.map((name, i) => ({ name, visible: i < 6 })),
+      );
+      expect(
+        JSON.parse(localStorage.getItem('apollo.columns.library')!),
+      ).toEqual(defaultColumnState('library'));
     });
 
     it('S5.5.1: corrupt storage', async () => {

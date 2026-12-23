@@ -14,6 +14,8 @@ export interface WorkspaceColumn {
   align: 'start' | 'end';
   /** Whether the column shows when nothing is remembered. */
   visible: boolean;
+  /** Whether the column manager can hide the column. */
+  hideable: boolean;
 }
 
 /** The column sets this story defines; the others arrive with their screens. */
@@ -27,7 +29,16 @@ const col = (
   sortable: boolean,
   align: 'start' | 'end',
   visible = true,
-): WorkspaceColumn => ({ id, header, cell, width, sortable, align, visible });
+): WorkspaceColumn => ({
+  id,
+  header,
+  cell,
+  width,
+  sortable,
+  align,
+  visible,
+  hideable: true,
+});
 
 const text = (
   id: string,
@@ -36,12 +47,17 @@ const text = (
   visible = true,
 ): WorkspaceColumn => col(id, header, 'text', width, true, 'start', visible);
 
+const fixed = (column: WorkspaceColumn): WorkspaceColumn => ({
+  ...column,
+  hideable: false,
+});
+
 /** The columns of each named set, in display order. */
 export const COLUMN_SETS: Readonly<
   Record<ColumnSetName, readonly WorkspaceColumn[]>
 > = {
   library: [
-    text('title', 'Title', '2fr'),
+    fixed(text('title', 'Title', '2fr')),
     text('artist', 'Artist', '1fr'),
     text('album', 'Album', '1fr'),
     col('year', 'Year', 'number', '72px', true, 'end'),
@@ -59,7 +75,7 @@ export const COLUMN_SETS: Readonly<
   ],
   inbox: [
     text('path', 'Path', '2fr'),
-    text('title', 'Title', '1fr'),
+    fixed(text('title', 'Title', '1fr')),
     text('artist', 'Artist', '1fr'),
     text('album', 'Album', '1fr'),
     text('format', 'Format', '80px'),

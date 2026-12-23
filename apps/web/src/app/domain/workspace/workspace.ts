@@ -168,6 +168,7 @@ export const WORKSPACE_PAGE_SIZE = 100;
       #grid
       class="block min-h-0 flex-1"
       [columnState]="columnState()"
+      (columnStateChange)="onColumns($event)"
       [list]="list"
       [selection]="selection"
       (rowActivate)="activate($event.row)"
@@ -179,7 +180,9 @@ export const WORKSPACE_PAGE_SIZE = 100;
           [header]="col.header"
           [width]="col.width"
           [sortable]="col.sortable"
-          [align]="col.align">
+          [align]="col.align"
+          [visible]="col.visible"
+          [hideable]="col.hideable">
           <ng-template [rnfGridCell]="list" let-row>
             @let value = row.values[col.id];
             @if (value === null || value === undefined) {
