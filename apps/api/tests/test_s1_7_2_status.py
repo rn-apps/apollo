@@ -6,7 +6,17 @@ from rn_forge.commons.testing import FakeRunner
 
 from apollo_api.app import create_app
 
-KEYS = {"version", "libraryRoot", "tracks", "errors", "worker", "tools", "capabilities"}
+KEYS = {
+    "version",
+    "libraryRoot",
+    "tracks",
+    "errors",
+    "worker",
+    "tools",
+    "capabilities",
+    "checks",
+    "health",
+}
 
 
 def test_s1_7_2_1_status_payload() -> None:

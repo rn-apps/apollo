@@ -65,7 +65,7 @@ contract and the test harness).
 | [F6.4 — Clean tags](../../specs/epics/E1-E10/E6-tag-editing/F6.4-clean-tags.md) | E6 | New |
 | [F6.5 — Identity editor](../../specs/epics/E1-E10/E6-tag-editing/F6.5-identity-editor.md) | E6 | New |
 | [F6.6 — Album edit](../../specs/epics/E1-E10/E6-tag-editing/F6.6-album-edit.md) | E6 | New |
-| [F12.2 — Health and capabilities](../../specs/epics/E11-E20/E12-home-status-settings/F12.2-health-and-capabilities.md) | E12 | New |
+| [F12.2 — Health and capabilities](../../specs/epics/E11-E20/E12-home-status-settings/F12.2-health-and-capabilities.md) | E12 | Active |
 | [F12.3 — Settings page](../../specs/epics/E11-E20/E12-home-status-settings/F12.3-settings-page.md) | E12 | New |
 | [F12.5 — Jobs page](../../specs/epics/E11-E20/E12-home-status-settings/F12.5-jobs-page.md) | E12 | Active |
 | [F14.2 — Batch undo](../../specs/epics/E11-E20/E14-audit-and-maintenance/F14.2-batch-undo.md) | E14 | New |

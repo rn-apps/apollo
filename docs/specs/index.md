@@ -27,7 +27,7 @@ the first checkpoint is assigned to a release.
 
 | Release | Status | Features |
 | -- | -- | -- |
-| [Release 1 — Connected home and backend runtime](../releases/release-1/index.md) | in progress | 10 Active · 9 New · 31 Closed |
+| [Release 1 — Connected home and backend runtime](../releases/release-1/index.md) | in progress | 11 Active · 8 New · 31 Closed |
 
 ## Backlog
 

@@ -102,6 +102,30 @@ export type CheckResult = {
 export type CheckStatus = 'pass' | 'warn' | 'fail' | 'skipped';
 
 /**
+ * ChecksOut
+ *
+ * The library checks and when they were taken.
+ */
+export type ChecksOut = {
+    /**
+     * Detectedat
+     */
+    detectedAt: string;
+    /**
+     * Icloudsynclibrary
+     */
+    icloudSyncLibrary: boolean | null;
+    /**
+     * Id3V24Enforced
+     */
+    id3v24Enforced: boolean;
+    /**
+     * Libraryrootwritable
+     */
+    libraryRootWritable: boolean;
+};
+
+/**
  * FacetOut
  *
  * The counted values of one facet field.
@@ -469,10 +493,15 @@ export type StatusOut = {
     capabilities: {
         [key: string]: CapabilityOut;
     };
+    checks: ChecksOut;
     /**
      * Errors
      */
     errors: number;
+    /**
+     * Health
+     */
+    health: 'ok' | 'degraded' | 'error';
     /**
      * Libraryroot
      */

@@ -22,7 +22,7 @@ Jump to:
 | [E3 — ngkit primitives apollo needs](E1-E10/E3-ngkit-primitives/index.md) | Active | 1 New · 6 Closed | release-1 |
 | [E4 — Shared domain components](E1-E10/E4-shared-domain-components/index.md) | Active | 2 Active · 1 New · 5 Closed | release-1 |
 | [E5 — Library browse](E1-E10/E5-library-browse/index.md) | Active | 6 Active | release-1 |
-| [E12 — Home, status and settings](E11-E20/E12-home-status-settings/index.md) | Active | 1 Active · 3 New | release-1 |
+| [E12 — Home, status and settings](E11-E20/E12-home-status-settings/index.md) | Active | 2 Active · 2 New | release-1 |
 
 ### New
 
@@ -60,7 +60,7 @@ Jump to:
 | Epic | State | Features | Iterations |
 | -- | -- | -- | -- |
 | [E11 — Checks and relocation](E11-E20/E11-checks-and-relocation/index.md) | New | 5 New | — |
-| [E12 — Home, status and settings](E11-E20/E12-home-status-settings/index.md) | Active | 1 Active · 3 New | release-1 |
+| [E12 — Home, status and settings](E11-E20/E12-home-status-settings/index.md) | Active | 2 Active · 2 New | release-1 |
 | [E13 — Playlists and Apple Music](E11-E20/E13-playlists-and-apple-music/index.md) | New | 7 New | — |
 | [E14 — Audit and maintenance](E11-E20/E14-audit-and-maintenance/index.md) | New | 5 New | release-1 |
 | [E15 — Acceptance and cutover](E11-E20/E15-acceptance-and-cutover/index.md) | New | 3 New | — |

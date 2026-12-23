@@ -169,6 +169,43 @@
         ],
         "type": "string"
       },
+      "ChecksOut": {
+        "description": "The library checks and when they were taken.",
+        "properties": {
+          "detectedAt": {
+            "format": "date-time",
+            "title": "Detectedat",
+            "type": "string"
+          },
+          "icloudSyncLibrary": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Icloudsynclibrary"
+          },
+          "id3v24Enforced": {
+            "title": "Id3V24Enforced",
+            "type": "boolean"
+          },
+          "libraryRootWritable": {
+            "title": "Libraryrootwritable",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id3v24Enforced",
+          "libraryRootWritable",
+          "icloudSyncLibrary",
+          "detectedAt"
+        ],
+        "title": "ChecksOut",
+        "type": "object"
+      },
       "FacetOut": {
         "description": "The counted values of one facet field.",
         "properties": {
@@ -783,9 +820,21 @@
             "title": "Capabilities",
             "type": "object"
           },
+          "checks": {
+            "$ref": "#/components/schemas/ChecksOut"
+          },
           "errors": {
             "title": "Errors",
             "type": "integer"
+          },
+          "health": {
+            "enum": [
+              "ok",
+              "degraded",
+              "error"
+            ],
+            "title": "Health",
+            "type": "string"
           },
           "libraryRoot": {
             "title": "Libraryroot",
@@ -817,7 +866,9 @@
           "errors",
           "worker",
           "tools",
-          "capabilities"
+          "capabilities",
+          "checks",
+          "health"
         ],
         "title": "StatusOut",
         "type": "object"

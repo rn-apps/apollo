@@ -4,14 +4,16 @@ from __future__ import annotations
 
 import asyncio
 from collections.abc import Callable
+from datetime import datetime
 from importlib.metadata import version
 
 from fastapi import APIRouter, FastAPI, Request
+from pydantic import Field
 from rn_forge.web import WireModel
 from sqlalchemy import func, or_, select
 
 from apollo_api.index.reads import TRACK_COUNT
-from apollo_api.media.tools import ToolReport, probe_tools
+from apollo_api.media.tools import Health, ToolReport, health_for, probe_tools
 from apollo_api.platform.errors import CapabilityUnavailableError
 from apollo_api.platform.settings import get_settings
 from apollo_api.routes.jobs import WorkerOut
@@ -34,6 +36,15 @@ class CapabilityOut(WireModel):
     reason: str | None
 
 
+class ChecksOut(WireModel):
+    """The library checks and when they were taken."""
+
+    id3v24_enforced: bool = Field(alias="id3v24Enforced")
+    library_root_writable: bool
+    icloud_sync_library: bool | None
+    detected_at: datetime
+
+
 class StatusOut(WireModel):
     """Everything the status view and the `status` frame show."""
 
@@ -44,6 +55,8 @@ class StatusOut(WireModel):
     worker: WorkerOut
     tools: dict[str, ToolOut]
     capabilities: dict[str, CapabilityOut]
+    checks: ChecksOut
+    health: Health
 
 
 async def build_status(app: FastAPI) -> StatusOut:
@@ -75,6 +88,13 @@ async def build_status(app: FastAPI) -> StatusOut:
             name: CapabilityOut(available=cap.available, reason=cap.reason)
             for name, cap in report.capabilities.items()
         },
+        checks=ChecksOut(
+            id3v24Enforced=report.checks.id3v24_enforced,
+            library_root_writable=report.checks.library_root_writable,
+            icloud_sync_library=report.checks.icloud_sync_library,
+            detected_at=report.checks.detected_at,
+        ),
+        health=health_for(report),
     )
 
 
