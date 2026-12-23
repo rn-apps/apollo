@@ -150,6 +150,7 @@ export const WORKSPACE_PAGE_SIZE = 100;
             rnfButton
             rnfToolbarItem
             [disabled]="!action.capability(targets()).available"
+            [disabledReason]="action.capability(targets()).reason"
             (click)="
               action.capability(targets()).available && action.run(targets())
             ">

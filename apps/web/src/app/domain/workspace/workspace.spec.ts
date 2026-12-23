@@ -571,6 +571,37 @@ describe('workspace', () => {
       );
     });
 
+    it('S4.2.3: reason', async () => {
+      const run = vi.fn();
+      const { fixture, grid } = await mount({
+        source: createFakeMediaList({ rows: fakeMediaRows('track', 3) }),
+        bulkActions: [
+          {
+            id: 'promote',
+            label: 'Promote',
+            capability: () => ({ available: false, reason: 'Not here' }),
+            run,
+          },
+        ],
+      });
+      await (await rowAt(grid, 0)).click();
+      await settle(fixture);
+      const promote = button(fixture, 'Promote') as HTMLButtonElement;
+      expect(promote.getAttribute('aria-disabled')).toBe('true');
+      expect(promote.hasAttribute('disabled')).toBe(false);
+      promote.focus();
+      expect(document.activeElement).toBe(promote);
+      const ids = (promote.getAttribute('aria-describedby') ?? '').split(' ');
+      expect(
+        ids.some(
+          (id) => document.getElementById(id)?.textContent === 'Not here',
+        ),
+      ).toBe(true);
+      promote.click();
+      await settle(fixture);
+      expect(run).not.toHaveBeenCalled();
+    });
+
     it('S4.2.2: row opens editor', async () => {
       const open = vi.fn().mockResolvedValue(undefined);
       const { fixture, grid } = await mount(
