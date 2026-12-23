@@ -2,7 +2,7 @@
 
 import type { Client, ClientMeta, Options as Options2, RequestResult, TDataShape } from './client';
 import { client } from './client.gen';
-import type { AlbumsGetData, AlbumsGetErrors, AlbumsGetResponses, AlbumsListData, AlbumsListErrors, AlbumsListResponses, AlbumTracksListData, AlbumTracksListErrors, AlbumTracksListResponses, AudioListData, AudioListErrors, AudioListResponses, CancelCreateData, CancelCreateErrors, CancelCreateResponses, EventsListData, EventsListErrors, EventsListResponses, FacetsGetData, FacetsGetErrors, FacetsGetResponses, FacetTracksListData, FacetTracksListErrors, FacetTracksListResponses, FieldsListData, FieldsListErrors, FieldsListResponses, HealthzListData, HealthzListErrors, HealthzListResponses, JobsCreateData, JobsCreateErrors, JobsCreateResponses, JobsGetData, JobsGetErrors, JobsGetResponses, JobsListData, JobsListErrors, JobsListResponses, LivezListData, LivezListErrors, LivezListResponses, PauseCreateData, PauseCreateErrors, PauseCreateResponses, ReadyzListData, ReadyzListErrors, ReadyzListResponses, RefreshCreateData, RefreshCreateErrors, RefreshCreateResponses, ResumeCreateData, ResumeCreateErrors, ResumeCreateResponses, StatusListData, StatusListErrors, StatusListResponses, TracksGetData, TracksGetErrors, TracksGetResponses, TracksListData, TracksListErrors, TracksListResponses, WorkerListData, WorkerListErrors, WorkerListResponses } from './types.gen';
+import type { AlbumsGetData, AlbumsGetErrors, AlbumsGetResponses, AlbumsListData, AlbumsListErrors, AlbumsListResponses, AlbumTracksListData, AlbumTracksListErrors, AlbumTracksListResponses, AudioListData, AudioListErrors, AudioListResponses, CancelCreateData, CancelCreateErrors, CancelCreateResponses, EventsListData, EventsListErrors, EventsListResponses, FacetsGetData, FacetsGetErrors, FacetsGetResponses, FacetTracksListData, FacetTracksListErrors, FacetTracksListResponses, FieldsListData, FieldsListErrors, FieldsListResponses, HealthzListData, HealthzListErrors, HealthzListResponses, JobsCreateData, JobsCreateErrors, JobsCreateResponses, JobsGetData, JobsGetErrors, JobsGetResponses, JobsListData, JobsListErrors, JobsListResponses, LivezListData, LivezListErrors, LivezListResponses, PauseCreateData, PauseCreateErrors, PauseCreateResponses, ReadyzListData, ReadyzListErrors, ReadyzListResponses, RefreshCreateData, RefreshCreateErrors, RefreshCreateResponses, ResumeCreateData, ResumeCreateErrors, ResumeCreateResponses, SettingsGetData, SettingsGetErrors, SettingsGetResponses, StatusListData, StatusListErrors, StatusListResponses, TracksGetData, TracksGetErrors, TracksGetResponses, TracksListData, TracksListErrors, TracksListResponses, WorkerListData, WorkerListErrors, WorkerListResponses } from './types.gen';
 
 export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends boolean = boolean, TResponse = unknown> = Options2<TData, ThrowOnError, TResponse> & {
     /**
@@ -139,6 +139,13 @@ export const jobsGet = <ThrowOnError extends boolean = false>(options: Options<J
  * Cancel a pending or running job.
  */
 export const cancelCreate = <ThrowOnError extends boolean = false>(options: Options<CancelCreateData, ThrowOnError>): RequestResult<CancelCreateResponses, CancelCreateErrors, ThrowOnError> => (options.client ?? client).post<CancelCreateResponses, CancelCreateErrors, ThrowOnError>({ url: '/v1/jobs/{job_id}/cancel', ...options });
+
+/**
+ * Read Settings
+ *
+ * Return the resolved settings; they are changed in the environment and need a restart.
+ */
+export const settingsGet = <ThrowOnError extends boolean = false>(options?: Options<SettingsGetData, ThrowOnError>): RequestResult<SettingsGetResponses, SettingsGetErrors, ThrowOnError> => (options?.client ?? client).get<SettingsGetResponses, SettingsGetErrors, ThrowOnError>({ url: '/v1/settings', ...options });
 
 /**
  * Get Status

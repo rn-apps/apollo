@@ -11,7 +11,7 @@
 | -- | -- | -- | -- |
 | [F12.1 — Home dashboard](F12.1-home-dashboard.md) | New | — | — |
 | [F12.2 — Health and capabilities](F12.2-health-and-capabilities.md) | Active | release-1 | 2 New · 1 Closed |
-| [F12.3 — Settings page](F12.3-settings-page.md) | New | release-1 | 2 New |
+| [F12.3 — Settings page](F12.3-settings-page.md) | Active | release-1 | 1 New · 1 Closed |
 | [F12.5 — Jobs page](F12.5-jobs-page.md) | Active | release-1 | 2 Closed |
 
 <!-- END derived features -->

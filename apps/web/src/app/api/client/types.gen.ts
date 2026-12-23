@@ -482,6 +482,91 @@ export type ProblemDetail = {
 };
 
 /**
+ * SettingsOut
+ *
+ * The resolved settings the settings page shows.
+ */
+export type SettingsOut = {
+    /**
+     * Applerelocationverified
+     */
+    appleRelocationVerified: boolean;
+    /**
+     * Bindhost
+     */
+    bindHost: string;
+    /**
+     * Jobhistorylimit
+     */
+    jobHistoryLimit: number;
+    /**
+     * Libraryroot
+     */
+    libraryRoot: string;
+    /**
+     * Musicxmlpath
+     */
+    musicXmlPath: string | null;
+    /**
+     * Pathtemplate
+     */
+    pathTemplate: string;
+    paths: SettingsPathsOut;
+    /**
+     * Statedir
+     */
+    stateDir: string;
+};
+
+/**
+ * SettingsPathsOut
+ *
+ * Each derived path of the settings, resolved.
+ */
+export type SettingsPathsOut = {
+    /**
+     * Apollodb
+     */
+    apolloDb: string;
+    /**
+     * Backups
+     */
+    backups: string;
+    /**
+     * Beetsdb
+     */
+    beetsDb: string;
+    /**
+     * Cache
+     */
+    cache: string;
+    /**
+     * Config
+     */
+    config: string;
+    /**
+     * Inbox
+     */
+    inbox: string;
+    /**
+     * Logs
+     */
+    logs: string;
+    /**
+     * Reports
+     */
+    reports: string;
+    /**
+     * Trash
+     */
+    trash: string;
+    /**
+     * Work
+     */
+    work: string;
+};
+
+/**
  * StatusOut
  *
  * Everything the status view and the `status` frame show.
@@ -2159,6 +2244,83 @@ export type CancelCreateResponses = {
      */
     202: unknown;
 };
+
+export type SettingsGetData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/v1/settings';
+};
+
+export type SettingsGetErrors = {
+    /**
+     * Bad Request
+     */
+    400: ProblemDetail;
+    /**
+     * Unauthorized
+     */
+    401: ProblemDetail;
+    /**
+     * Forbidden
+     */
+    403: ProblemDetail;
+    /**
+     * Not Found
+     */
+    404: ProblemDetail;
+    /**
+     * Conflict
+     */
+    409: ProblemDetail;
+    /**
+     * Precondition Failed
+     */
+    412: ProblemDetail;
+    /**
+     * Content Too Large
+     */
+    413: ProblemDetail;
+    /**
+     * Unsupported Media Type
+     */
+    415: ProblemDetail;
+    /**
+     * Unprocessable Content
+     */
+    422: ProblemDetail;
+    /**
+     * Precondition Required
+     */
+    428: ProblemDetail;
+    /**
+     * Too Many Requests
+     */
+    429: ProblemDetail;
+    /**
+     * Internal Server Error
+     */
+    500: ProblemDetail;
+    /**
+     * Bad Gateway
+     */
+    502: ProblemDetail;
+    /**
+     * Service Unavailable
+     */
+    503: ProblemDetail;
+};
+
+export type SettingsGetError = SettingsGetErrors[keyof SettingsGetErrors];
+
+export type SettingsGetResponses = {
+    /**
+     * Successful Response
+     */
+    200: SettingsOut;
+};
+
+export type SettingsGetResponse = SettingsGetResponses[keyof SettingsGetResponses];
 
 export type StatusListData = {
     body?: never;

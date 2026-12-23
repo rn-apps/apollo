@@ -810,6 +810,120 @@
         "title": "ProblemDetail",
         "type": "object"
       },
+      "SettingsOut": {
+        "description": "The resolved settings the settings page shows.",
+        "properties": {
+          "appleRelocationVerified": {
+            "title": "Applerelocationverified",
+            "type": "boolean"
+          },
+          "bindHost": {
+            "title": "Bindhost",
+            "type": "string"
+          },
+          "jobHistoryLimit": {
+            "title": "Jobhistorylimit",
+            "type": "integer"
+          },
+          "libraryRoot": {
+            "title": "Libraryroot",
+            "type": "string"
+          },
+          "musicXmlPath": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Musicxmlpath"
+          },
+          "pathTemplate": {
+            "title": "Pathtemplate",
+            "type": "string"
+          },
+          "paths": {
+            "$ref": "#/components/schemas/SettingsPathsOut"
+          },
+          "stateDir": {
+            "title": "Statedir",
+            "type": "string"
+          }
+        },
+        "required": [
+          "stateDir",
+          "libraryRoot",
+          "musicXmlPath",
+          "bindHost",
+          "appleRelocationVerified",
+          "jobHistoryLimit",
+          "paths",
+          "pathTemplate"
+        ],
+        "title": "SettingsOut",
+        "type": "object"
+      },
+      "SettingsPathsOut": {
+        "description": "Each derived path of the settings, resolved.",
+        "properties": {
+          "apolloDb": {
+            "title": "Apollodb",
+            "type": "string"
+          },
+          "backups": {
+            "title": "Backups",
+            "type": "string"
+          },
+          "beetsDb": {
+            "title": "Beetsdb",
+            "type": "string"
+          },
+          "cache": {
+            "title": "Cache",
+            "type": "string"
+          },
+          "config": {
+            "title": "Config",
+            "type": "string"
+          },
+          "inbox": {
+            "title": "Inbox",
+            "type": "string"
+          },
+          "logs": {
+            "title": "Logs",
+            "type": "string"
+          },
+          "reports": {
+            "title": "Reports",
+            "type": "string"
+          },
+          "trash": {
+            "title": "Trash",
+            "type": "string"
+          },
+          "work": {
+            "title": "Work",
+            "type": "string"
+          }
+        },
+        "required": [
+          "config",
+          "beetsDb",
+          "apolloDb",
+          "backups",
+          "logs",
+          "inbox",
+          "trash",
+          "cache",
+          "work",
+          "reports"
+        ],
+        "title": "SettingsPathsOut",
+        "type": "object"
+      },
       "StatusOut": {
         "description": "Everything the status view and the `status` frame show.",
         "properties": {
@@ -4384,6 +4498,168 @@
         "summary": "Cancel Job",
         "tags": [
           "jobs"
+        ]
+      }
+    },
+    "/v1/settings": {
+      "get": {
+        "description": "Return the resolved settings; they are changed in the environment and need a restart.",
+        "operationId": "settingsGet",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SettingsOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "412": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Precondition Failed"
+          },
+          "413": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Content Too Large"
+          },
+          "415": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Unsupported Media Type"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          },
+          "428": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Precondition Required"
+          },
+          "429": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "502": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Bad Gateway"
+          },
+          "503": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "summary": "Read Settings",
+        "tags": [
+          "settings"
         ]
       }
     },
