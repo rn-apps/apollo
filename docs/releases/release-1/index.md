@@ -47,7 +47,7 @@ contract and the test harness).
 | [F3.5 — Virtual data grid](../../specs/epics/E1-E10/E3-ngkit-primitives/F3.5-data-grid.md) | E3 | Closed |
 | [F3.6 — Command palette](../../specs/epics/E1-E10/E3-ngkit-primitives/F3.6-command-palette.md) | E3 | Closed |
 | [F4.1 — Media editor side panel](../../specs/epics/E1-E10/E4-shared-domain-components/F4.1-media-editor.md) | E4 | Active |
-| [F4.2 — Track workspace](../../specs/epics/E1-E10/E4-shared-domain-components/F4.2-track-workspace.md) | E4 | Active |
+| [F4.2 — Track workspace](../../specs/epics/E1-E10/E4-shared-domain-components/F4.2-track-workspace.md) | E4 | Closed |
 | [F4.3 — Dry-run flow](../../specs/epics/E1-E10/E4-shared-domain-components/F4.3-dry-run-flow.md) | E4 | Closed |
 | [F4.4 — Job progress](../../specs/epics/E1-E10/E4-shared-domain-components/F4.4-job-progress.md) | E4 | Closed |
 | [F4.6 — Facet view](../../specs/epics/E1-E10/E4-shared-domain-components/F4.6-facet-view.md) | E4 | Closed |
