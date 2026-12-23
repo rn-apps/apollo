@@ -3,50 +3,72 @@ import {
   HttpTestingController,
   provideHttpClientTesting,
 } from '@angular/common/http/testing';
+import { ApplicationInitStatus, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
+import { provideRnfToasts } from '@rn-forge/ng-tailwind';
 import { App } from './app';
+import { provideApiClient } from './core/api-client';
+import type { JobFrame, StatusFrame } from './core/live/frames';
+import { LiveState } from './core/live/live-state';
 
-describe('App', () => {
+const fake = {
+  status: signal<StatusFrame | null>(null),
+  jobs: signal<ReadonlyMap<string, JobFrame>>(new Map()),
+  connection: signal<'open' | 'reconnecting' | 'closed'>('open'),
+  lastFrames: signal<ReadonlyMap<string, JobFrame>>(new Map()),
+};
+
+const job: JobFrame = {
+  id: 'j1',
+  type: 'bulk_edit',
+  state: 'running',
+  progress: 40,
+  progressNote: '12 of 30',
+  error: null,
+  createdAt: '2026-01-01T00:00:00Z',
+  startedAt: '2026-01-01T00:00:01Z',
+  finishedAt: null,
+};
+
+describe('app', () => {
   let http: HttpTestingController;
 
   beforeEach(async () => {
-    await TestBed.configureTestingModule({
-      imports: [App],
-      providers: [provideHttpClient(), provideHttpClientTesting()],
-    }).compileComponents();
+    fake.status.set(null);
+    fake.jobs.set(new Map());
+    fake.connection.set('open');
+    fake.lastFrames.set(new Map());
+    TestBed.configureTestingModule({
+      providers: [
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        ...provideApiClient(),
+        provideRouter([]),
+        { provide: LiveState, useValue: fake },
+        provideRnfToasts({ closeLabel: 'Dismiss' }),
+      ],
+    });
+    await TestBed.inject(ApplicationInitStatus).donePromise;
     http = TestBed.inject(HttpTestingController);
   });
 
   afterEach(() => http.verify());
 
-  it('renders the page the API returns', async () => {
+  it('S2.5.5: bottom bar job', () => {
+    fake.jobs.set(new Map([['j1', job]]));
     const fixture = TestBed.createComponent(App);
     fixture.detectChanges();
-    http.expectOne('/v1/items').flush({ pageSize: 20, items: [] });
-    await fixture.whenStable();
-    const compiled = fixture.nativeElement as HTMLElement;
-    expect(compiled.querySelector('h1')?.textContent).toContain('apollo');
-    expect(
-      compiled.querySelector('[data-testid="items"]')?.textContent,
-    ).toContain('page size 20');
-  });
-
-  it('renders the problem detail when the API fails', async () => {
-    const fixture = TestBed.createComponent(App);
-    fixture.detectChanges();
-    http.expectOne('/v1/items').flush(
-      {
-        type: 'about:blank',
-        title: 'Not Found',
-        status: 404,
-        detail: 'gone',
-      },
-      { status: 404, statusText: 'Not Found' },
+    const bar = (fixture.nativeElement as HTMLElement).querySelector(
+      '[data-testid="bottom-bar"]',
     );
-    await fixture.whenStable();
-    const compiled = fixture.nativeElement as HTMLElement;
+    expect(bar?.textContent).toContain('bulk_edit');
+    expect(bar?.textContent).toContain('12 of 30');
+    const progress = bar?.querySelector('rnf-progress-bar progress');
+    expect(progress?.getAttribute('value')).toBe('40');
+    expect(progress?.getAttribute('aria-label')).toBe('bulk_edit progress');
     expect(
-      compiled.querySelector('[data-testid="error"]')?.textContent,
-    ).toContain('gone');
+      bar?.querySelector('app-job-progress[data-variant=compact]'),
+    ).not.toBeNull();
   });
 });

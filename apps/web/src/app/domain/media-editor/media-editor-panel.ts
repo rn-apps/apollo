@@ -1,0 +1,347 @@
+import { DIALOG_DATA, DialogRef } from '@angular/cdk/dialog';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  DestroyRef,
+  WritableSignal,
+  computed,
+  effect,
+  inject,
+  signal,
+} from '@angular/core';
+import { toObservable, toSignal } from '@angular/core/rxjs-interop';
+import { CommandRegistry } from '@rn-forge/ng/core';
+import {
+  RnfButton,
+  RnfConfirm,
+  RnfConfirmOptions,
+  RnfModal,
+  RnfModalActions,
+  RnfModalTitle,
+  RnfStatusBadge,
+  RnfTab,
+  RnfTabList,
+  RnfTabPanel,
+  RnfTabs,
+  RnfTone,
+  RnfTooltip,
+} from '@rn-forge/ng-tailwind';
+import { concat, firstValueFrom, of, switchMap } from 'rxjs';
+import { QualityPipe } from '../../core/format';
+import { DryRunFlow } from '../dry-run/dry-run-flow';
+import {
+  ApplyResult,
+  Capabilities,
+  MediaAdapter,
+  MediaItem,
+  MediaOp,
+  MediaTarget,
+  PATH_MISMATCH,
+  Plan,
+  TagValues,
+} from '../media/media';
+import { MediaTagsForm } from './tags-form';
+
+/** What the media editor panel is opened with. */
+export interface MediaEditorData {
+  adapters: Record<MediaTarget['kind'], MediaAdapter>;
+  list: readonly MediaTarget[];
+  index: number;
+  current: WritableSignal<MediaTarget | null>;
+}
+
+/** The confirm shown before edits are lost by a move or a close. */
+export const DISCARD_CHANGES: RnfConfirmOptions = {
+  title: 'Discard changes?',
+  message: 'Your edits to this item will be lost.',
+  confirmLabel: 'Discard',
+  cancelLabel: 'Keep editing',
+  tone: 'danger',
+};
+
+const CHECK_BADGES: Record<
+  MediaItem['check']['status'],
+  { tone: RnfTone; label: string }
+> = {
+  ok: { tone: 'success', label: 'Checks pass' },
+  warning: { tone: 'warning', label: 'Check warnings' },
+  error: { tone: 'danger', label: 'Check errors' },
+  unchecked: { tone: 'neutral', label: 'Not checked' },
+};
+
+const TABS: readonly { value: string; label: string; op: MediaOp }[] = [
+  { value: 'tags', label: 'Tags', op: 'tags' },
+  { value: 'artwork', label: 'Artwork', op: 'artwork' },
+  { value: 'trim', label: 'Trim', op: 'trim' },
+  { value: 'replace', label: 'Replace', op: 'replace' },
+  { value: 'checks', label: 'Checks', op: 'check' },
+];
+
+/** The media editor's side panel: header and tabs for one target, with previous and next. */
+@Component({
+  selector: 'app-media-editor-panel',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [
+    MediaTagsForm,
+    QualityPipe,
+    RnfButton,
+    RnfModal,
+    RnfModalActions,
+    RnfModalTitle,
+    RnfStatusBadge,
+    RnfTab,
+    RnfTabList,
+    RnfTabPanel,
+    RnfTabs,
+    RnfTooltip,
+  ],
+  template: `
+    <rnf-modal [dirty]="dirty()" [discard]="discard">
+      <h2 rnfModalTitle>{{ item()?.title }}</h2>
+      @if (item(); as item) {
+        <div class="flex items-center gap-4">
+          @if (item.artworkUrl !== null) {
+            <img [src]="item.artworkUrl" alt="" width="64" height="64" />
+          }
+          <div class="flex flex-col gap-1">
+            <p>{{ item.artist }}</p>
+            <div class="flex gap-2">
+              <rnf-status-badge
+                tone="neutral"
+                [label]="item.quality | quality" />
+              <rnf-status-badge
+                [tone]="checkBadge(item).tone"
+                [label]="checkBadge(item).label" />
+            </div>
+          </div>
+        </div>
+      }
+      <rnf-tabs [(selected)]="tab">
+        <div rnfTabList ariaLabel="Editor sections">
+          @for (t of tabs; track t.value) {
+            <button
+              rnfTab
+              type="button"
+              [value]="t.value"
+              [disabled]="!caps()[t.op].available"
+              [rnfTooltip]="
+                caps()[t.op].available ? null : caps()[t.op].reason
+              ">
+              {{ t.label }}
+            </button>
+          }
+        </div>
+        <div rnfTabPanel value="tags">
+          @if (item(); as item) {
+            <app-media-tags-form [item]="item" (changes)="edited($event)" />
+          }
+        </div>
+        <div rnfTabPanel value="artwork"></div>
+        <div rnfTabPanel value="trim"></div>
+        <div rnfTabPanel value="replace"></div>
+        <div rnfTabPanel value="checks">
+          @if (item(); as item) {
+            @if (item.check.issues.length === 0) {
+              <p>No check issues</p>
+            } @else {
+              <ul>
+                @for (issue of item.check.issues; track $index) {
+                  <li>{{ issue.message }}</li>
+                }
+              </ul>
+            }
+            @if (pathMismatch()) {
+              <button
+                type="button"
+                rnfButton
+                [disabled]="!caps().tags.available || dirty() || saving()"
+                [disabledReason]="actionReason('tags')"
+                (click)="fromPath()">
+                Update tags from path
+              </button>
+            }
+          }
+        </div>
+      </rnf-tabs>
+      <div rnfModalActions>
+        <button type="button" rnfButton (click)="close()">Close</button>
+        <button
+          type="button"
+          rnfButton
+          [disabled]="!caps().clean.available || dirty() || saving()"
+          [disabledReason]="actionReason('clean')"
+          (click)="clean()">
+          Clean tags
+        </button>
+        <button
+          type="button"
+          rnfButton
+          variant="primary"
+          [disabled]="!caps().tags.available || !dirty() || saving()"
+          [disabledReason]="caps().tags.available ? null : caps().tags.reason"
+          (click)="save()">
+          Save
+        </button>
+      </div>
+    </rnf-modal>
+  `,
+})
+export class MediaEditorPanel {
+  private readonly data = inject<MediaEditorData>(DIALOG_DATA);
+  private readonly ref = inject<DialogRef<void>>(DialogRef);
+  private readonly confirm = inject(RnfConfirm);
+  private readonly flow = inject(DryRunFlow);
+
+  protected readonly discard = DISCARD_CHANGES;
+  protected readonly tabs = TABS;
+  protected readonly tab = signal<string>('tags');
+  private readonly index = signal(this.data.index);
+  private readonly target = computed(() => this.data.list[this.index()]);
+  protected readonly caps = computed<Capabilities>(() => {
+    const t = this.target();
+    return this.data.adapters[t.kind].capabilities(t)();
+  });
+  private confirming = false;
+
+  /** Whether the panel holds edits that a move or close would lose; the tags form sets it. */
+  readonly dirty = signal(false);
+  private readonly changes = signal<TagValues>({});
+  private readonly reload = signal(0);
+  protected readonly saving = signal(false);
+
+  protected readonly item = toSignal(
+    toObservable(
+      computed(() => ({ target: this.target(), n: this.reload() })),
+    ).pipe(
+      switchMap(({ target: t }) =>
+        concat(of(null), this.data.adapters[t.kind].load(t)),
+      ),
+    ),
+    { initialValue: null },
+  );
+
+  constructor() {
+    const registry = inject(CommandRegistry);
+    const destroyRef = inject(DestroyRef);
+    const opts = { allowInEditable: true };
+    registry.registerShortcut(
+      '$mod+ArrowDown',
+      () => void this.move(1),
+      opts,
+      destroyRef,
+    );
+    registry.registerShortcut(
+      '$mod+ArrowUp',
+      () => void this.move(-1),
+      opts,
+      destroyRef,
+    );
+    effect(() => {
+      const op = TABS.find((t) => t.value === this.tab())?.op;
+      if (op !== undefined && op !== 'tags' && !this.caps()[op].available) {
+        this.tab.set('tags');
+      }
+    });
+  }
+
+  protected readonly pathMismatch = computed(
+    () =>
+      this.item()?.check.issues.some((i) => i.code === PATH_MISMATCH) ?? false,
+  );
+
+  /** The reason a clean or tags-from-path action is disabled, or null. */
+  protected actionReason(op: 'clean' | 'tags'): string | null {
+    const cap = this.caps()[op];
+    if (!cap.available) return cap.reason ?? null;
+    return this.dirty() ? 'Save or discard your edits first.' : null;
+  }
+
+  protected checkBadge(item: MediaItem): { tone: RnfTone; label: string } {
+    return CHECK_BADGES[item.check.status];
+  }
+
+  protected edited(changes: TagValues): void {
+    this.changes.set(changes);
+    this.dirty.set(Object.keys(changes).length > 0);
+  }
+
+  protected save(): Promise<void> {
+    const target = this.target();
+    const adapter = this.data.adapters[target.kind];
+    const changes = this.changes();
+    return this.apply(
+      'Save tags',
+      () => firstValueFrom(adapter.saveTags(target, changes, true)),
+      (token) =>
+        firstValueFrom(adapter.saveTags(target, changes, false, token)),
+    );
+  }
+
+  protected clean(): Promise<void> {
+    const target = this.target();
+    const adapter = this.data.adapters[target.kind];
+    return this.apply(
+      'Clean tags',
+      () => firstValueFrom(adapter.cleanTags(target, true)),
+      (token) => firstValueFrom(adapter.cleanTags(target, false, token)),
+    );
+  }
+
+  protected fromPath(): Promise<void> {
+    const target = this.target();
+    const adapter = this.data.adapters[target.kind];
+    return this.apply(
+      'Update tags from path',
+      () => firstValueFrom(adapter.tagsFromPath(target, true)),
+      (token) => firstValueFrom(adapter.tagsFromPath(target, false, token)),
+    );
+  }
+
+  private async apply(
+    title: string,
+    preview: () => Promise<Plan>,
+    apply: (token: string) => Promise<ApplyResult>,
+  ): Promise<void> {
+    this.saving.set(true);
+    try {
+      const result = await this.flow.run({ title, preview, apply });
+      if (result !== null) {
+        this.clear();
+        this.reload.update((n) => n + 1);
+      }
+    } finally {
+      this.saving.set(false);
+    }
+  }
+
+  private clear(): void {
+    this.changes.set({});
+    this.dirty.set(false);
+  }
+
+  private async guard(): Promise<boolean> {
+    if (!this.dirty()) return true;
+    if (this.confirming) return false;
+    this.confirming = true;
+    try {
+      return await this.confirm.ask(DISCARD_CHANGES);
+    } finally {
+      this.confirming = false;
+    }
+  }
+
+  private async move(step: 1 | -1): Promise<void> {
+    if (this.confirming) return;
+    const next = this.index() + step;
+    if (next < 0 || next >= this.data.list.length) return;
+    if (!(await this.guard())) return;
+    this.index.set(next);
+    this.data.current.set(this.data.list[next]);
+    this.clear();
+  }
+
+  protected async close(): Promise<void> {
+    if (this.confirming) return;
+    if (await this.guard()) this.ref.close();
+  }
+}

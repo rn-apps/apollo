@@ -1,0 +1,102 @@
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  inject,
+  input,
+} from '@angular/core';
+import {
+  RnfButton,
+  RnfProgressBar,
+  RnfStatusBadge,
+} from '@rn-forge/ng-tailwind';
+import { cancelCreate, type JobState } from '../../api/client';
+import { TERMINAL_STATES } from '../../core/live/frames';
+import { LiveState } from '../../core/live/live-state';
+
+/** What `JobProgress` needs of a job; `JobFrame` and the API's `JobOut` both fit. */
+export interface JobSnapshot {
+  id: string;
+  type: string;
+  state: JobState;
+  progress: number;
+  progressNote: string | null;
+  error: string | null;
+}
+
+/** How much of a job `JobProgress` shows. */
+export type JobProgressVariant = 'full' | 'row' | 'compact';
+
+const TONES = {
+  pending: 'neutral',
+  running: 'info',
+  succeeded: 'success',
+  failed: 'danger',
+  cancelled: 'warning',
+} as const satisfies Record<JobState, string>;
+
+/**
+ * One job: type, state badge, progress bar, message and cancel action. It
+ * follows the live stream's last frame for the job, falling back to its input.
+ */
+@Component({
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [RnfButton, RnfProgressBar, RnfStatusBadge],
+  selector: 'app-job-progress',
+  host: { '[attr.data-variant]': 'variant()' },
+  template: `
+    <div
+      data-testid="job-progress"
+      [class]="
+        variant() === 'full' ? 'flex flex-col gap-2' : 'flex items-center gap-3'
+      "
+      [attr.data-variant]="variant()"
+      [attr.data-state]="current().state">
+      <span>{{ current().type }}</span>
+      @if (variant() !== 'compact') {
+        <rnf-status-badge [label]="current().state" [tone]="tone()" />
+      }
+      <rnf-progress-bar
+        [size]="variant() === 'full' ? 'md' : 'sm'"
+        [value]="current().progress"
+        [max]="100"
+        [label]="current().type + ' progress'" />
+      @if (message(); as text) {
+        <span>{{ text }}</span>
+      }
+      @if (variant() !== 'compact' && !terminal()) {
+        <button type="button" rnfButton (click)="cancel()">Cancel</button>
+      }
+    </div>
+  `,
+})
+export class JobProgress {
+  private readonly live = inject(LiveState);
+
+  /** The job to show, as last known when the page loaded it. */
+  readonly job = input.required<JobSnapshot>();
+
+  /** How much to show. */
+  readonly variant = input<JobProgressVariant>('row');
+
+  protected readonly current = computed<JobSnapshot>(
+    () => this.live.lastFrames().get(this.job().id) ?? this.job(),
+  );
+  protected readonly tone = computed(() => TONES[this.current().state]);
+  protected readonly terminal = computed(() =>
+    TERMINAL_STATES.has(this.current().state),
+  );
+  protected readonly message = computed(() => {
+    const job = this.current();
+    return job.state === 'failed'
+      ? (job.error ?? job.progressNote)
+      : job.progressNote;
+  });
+
+  protected async cancel(): Promise<void> {
+    await cancelCreate({
+      path: { job_id: this.current().id },
+      throwOnError: true,
+    });
+  }
+}

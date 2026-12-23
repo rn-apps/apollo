@@ -1,0 +1,401 @@
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  effect,
+  inject,
+  Injector,
+  input,
+  linkedSignal,
+  OnInit,
+  untracked,
+} from '@angular/core';
+import { DOCUMENT } from '@angular/common';
+import { Router, RouterLink } from '@angular/router';
+import {
+  hasProblemType,
+  LocalStorageService,
+  problemMessage,
+} from '@rn-forge/ng/core';
+import {
+  createGridSelection,
+  createWindowedList,
+  GridColumnState,
+  GridSelectionModel,
+  SortState,
+  WindowedList,
+} from '@rn-forge/ng/data';
+import {
+  RnfButton,
+  RnfControl,
+  RnfEmptyState,
+  RnfField,
+  RnfGrid,
+  RnfGridCell,
+  RnfGridColumn,
+  RnfGridColumnManager,
+  RnfGridEmpty,
+  RnfGridError,
+  RnfSelectionChip,
+  RnfStateActions,
+  RnfStateBlock,
+  RnfStateHeading,
+  RnfToasts,
+  RnfToolbar,
+  RnfToolbarItem,
+} from '@rn-forge/ng-tailwind';
+import { fromCursorPages } from '../../core/cursor-source';
+import { DurationPipe, MISSING } from '../../core/format';
+import { urlState } from '../../core/url-state';
+import { BULK_ADAPTERS } from '../bulk-edit/bulk';
+import { BulkEdit } from '../bulk-edit/bulk-edit';
+import { MediaEditor } from '../media-editor/media-editor';
+import { Capability, MediaTarget, TagValue } from '../media/media';
+import { decodeTarget, encodeTarget } from '../media/target-codec';
+import { loadColumns, saveColumns } from './column-store';
+import { COLUMN_SETS, ColumnSetName } from './columns';
+import { MediaListSource, MediaRow } from './media-list';
+import { fromBeetsSort, toBeetsSort } from './sort';
+
+/** A link the empty state offers, such as where to fill the list. */
+export interface WorkspaceEmptyLink {
+  label: string;
+  href: string;
+}
+
+/** A screen's action on the selected targets, shown in the selection toolbar. */
+export interface WorkspaceAction {
+  /** Stable key, used to track the button. */
+  id: string;
+  label: string;
+  /** Whether the action can run on these targets; unavailable renders it disabled. */
+  capability(targets: readonly MediaTarget[]): Capability;
+  run(targets: readonly MediaTarget[]): void;
+}
+
+/** Rows asked of the source per page. */
+export const WORKSPACE_PAGE_SIZE = 100;
+
+/** Lists media items over a source with a named column set; the URL owns `q` and `sort`. */
+@Component({
+  selector: 'app-workspace',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  host: { class: 'flex flex-col' },
+  imports: [
+    RnfGrid,
+    RnfGridColumn,
+    RnfGridColumnManager,
+    RnfGridCell,
+    RnfGridEmpty,
+    RnfGridError,
+    RnfEmptyState,
+    RnfStateHeading,
+    RnfStateBlock,
+    RnfStateActions,
+    RnfButton,
+    RnfField,
+    RnfControl,
+    RnfToolbar,
+    RnfToolbarItem,
+    RnfSelectionChip,
+    RouterLink,
+    DurationPipe,
+  ],
+  template: `
+    <form
+      role="search"
+      class="flex flex-wrap items-start gap-2 pb-2"
+      (submit)="search($event)">
+      <rnf-field class="min-w-64 flex-1" label="Query" [error]="queryError()">
+        <input
+          rnfControl
+          type="search"
+          [value]="draft()"
+          [placeholder]="placeholder()"
+          (input)="draft.set($any($event.target).value)" />
+      </rnf-field>
+      <button type="submit" rnfButton variant="primary">Search</button>
+      @if (url.q()) {
+        <button type="button" rnfButton variant="ghost" (click)="clear()">
+          Clear
+        </button>
+      }
+      <button type="button" rnfButton variant="ghost" (click)="copyLink()">
+        Copy link
+      </button>
+      @if (matches() !== undefined) {
+        <span data-testid="workspace-count" class="self-center">
+          {{ matches() }} matches
+        </span>
+      }
+    </form>
+    @if (count() > 0) {
+      <rnf-toolbar ariaLabel="Selection">
+        <rnf-selection-chip
+          [count]="count()"
+          [label]="count() + ' selected'"
+          clearLabel="Clear selection"
+          (cleared)="selection.clear()" />
+        <button
+          type="button"
+          rnfButton
+          rnfToolbarItem
+          [disabled]="!canEdit()"
+          (click)="canEdit() && edit()">
+          Edit {{ count() }}
+        </button>
+        @for (action of bulkActions(); track action.id) {
+          <button
+            type="button"
+            rnfButton
+            rnfToolbarItem
+            [disabled]="!action.capability(targets()).available"
+            [disabledReason]="action.capability(targets()).reason"
+            (click)="
+              action.capability(targets()).available && action.run(targets())
+            ">
+            {{ action.label }}
+          </button>
+        }
+      </rnf-toolbar>
+    }
+    <div class="flex justify-end pb-1">
+      <rnf-grid-column-manager
+        [grid]="grid"
+        [columnState]="columnState()"
+        (columnStateChange)="onColumns($event)" />
+    </div>
+    <rnf-grid
+      #grid
+      class="block min-h-0 flex-1"
+      [columnState]="columnState()"
+      (columnStateChange)="onColumns($event)"
+      [list]="list"
+      [selection]="selection"
+      (rowActivate)="activate($event.row)"
+      [sort]="sort()"
+      (sortChange)="onSort($event)">
+      @for (col of columnSet(); track col.id) {
+        <rnf-grid-column
+          [id]="col.id"
+          [header]="col.header"
+          [width]="col.width"
+          [sortable]="col.sortable"
+          [align]="col.align"
+          [visible]="col.visible"
+          [hideable]="col.hideable">
+          <ng-template [rnfGridCell]="list" let-row>
+            @let value = row.values[col.id];
+            @if (value === null || value === undefined) {
+              {{ missing }}
+            } @else {
+              @switch (col.cell) {
+                @case ('duration') {
+                  {{ number(value) | duration }}
+                }
+                @case ('list') {
+                  {{ listText(value) }}
+                }
+                @case ('bitrate') {
+                  {{ kbps(value) }}
+                }
+                @case ('path') {
+                  <span class="font-mono">{{ value }}</span>
+                }
+                @default {
+                  {{ value }}
+                }
+              }
+            }
+          </ng-template>
+        </rnf-grid-column>
+      }
+      <ng-template rnfGridEmpty>
+        <rnf-empty-state>
+          <h2 rnfStateHeading data-testid="workspace-empty">
+            {{ emptyMessage() }}
+          </h2>
+          @if (!requireNothing() && emptyLink(); as link) {
+            <div rnfStateActions>
+              <a
+                rnfButton
+                data-testid="workspace-empty-link"
+                [routerLink]="link.href">
+                {{ link.label }}
+              </a>
+            </div>
+          }
+        </rnf-empty-state>
+      </ng-template>
+      <ng-template rnfGridError let-error>
+        @if (!queryError()) {
+          <rnf-state-block tone="danger" live="assertive">
+            <h2 rnfStateHeading>Could not load</h2>
+            <p data-testid="workspace-error">{{ message(error) }}</p>
+          </rnf-state-block>
+        }
+      </ng-template>
+    </rnf-grid>
+  `,
+})
+export class Workspace implements OnInit {
+  readonly source = input.required<MediaListSource>();
+  readonly columns = input.required<ColumnSetName>();
+  readonly baseQuery = input('');
+  readonly emptyText = input('Nothing to show');
+  readonly emptyLink = input<WorkspaceEmptyLink | null>(null);
+  readonly bulkActions = input<readonly WorkspaceAction[]>([]);
+  /** When true, no source call is made until the URL carries a `q`. */
+  readonly requireQuery = input(false);
+
+  protected readonly missing = MISSING;
+  protected readonly message = problemMessage;
+  protected readonly url = urlState();
+  private readonly injector = inject(Injector);
+  private readonly router = inject(Router);
+  private readonly document = inject(DOCUMENT);
+  private readonly toasts = inject(RnfToasts);
+  private readonly storage = inject(LocalStorageService);
+
+  protected readonly draft = linkedSignal(() => this.url.q() ?? '');
+  protected readonly hasQuery = computed(
+    () => (this.url.q() ?? '').trim() !== '',
+  );
+  private readonly requireNothing = computed(
+    () => this.requireQuery() && !this.hasQuery(),
+  );
+  protected readonly emptyMessage = computed(() =>
+    this.requireNothing() ? 'Nothing searched yet' : this.emptyText(),
+  );
+  protected readonly placeholder = computed(() =>
+    this.baseQuery().trim() !== ''
+      ? 'Search within this view…'
+      : 'Search the library…',
+  );
+  protected readonly matches = computed(() =>
+    this.requireNothing() ? undefined : this.list.totalSize(),
+  );
+  protected readonly queryError = computed(() =>
+    hasProblemType(this.list.error(), '/problems/invalid-query')
+      ? problemMessage(this.list.error())
+      : null,
+  );
+
+  protected readonly columnSet = computed(() => COLUMN_SETS[this.columns()]);
+  protected readonly columnState = linkedSignal(() =>
+    loadColumns(this.storage, this.columns()),
+  );
+  private readonly query = computed(() =>
+    [this.baseQuery(), this.url.q() ?? '']
+      .map((part) => part.trim())
+      .filter((part) => part !== '')
+      .join(' '),
+  );
+  protected readonly sort = computed(() => fromBeetsSort(this.url.sort()));
+  protected list!: WindowedList<MediaRow, string>;
+  private readonly bulkEdit = inject(BulkEdit);
+  private readonly editor = inject(MediaEditor, { optional: true });
+  private readonly adapters = inject(BULK_ADAPTERS, { optional: true });
+  protected selection!: GridSelectionModel<MediaRow, string>;
+  protected readonly count = computed(() => this.selection.count() ?? 0);
+  protected readonly targets = computed((): MediaTarget[] => {
+    const state = this.selection.state();
+    if (state.mode !== 'ids') return [];
+    return state.ids
+      .map((id) => decodeTarget(id))
+      .filter((t): t is MediaTarget => t !== null);
+  });
+  protected readonly canEdit = computed(
+    () => this.adapters?.[this.source().kind] !== undefined,
+  );
+
+  constructor() {
+    effect(() => {
+      const q = this.query();
+      if (!this.list) return;
+      untracked(() => {
+        if (q !== this.list.filter()['q']) this.list.setFilter({ q });
+      });
+    });
+  }
+
+  ngOnInit(): void {
+    this.list = createWindowedList(
+      fromCursorPages<MediaRow>((r) => {
+        if (this.requireNothing()) {
+          return Promise.resolve({ items: [], totalSize: 0 });
+        }
+        return this.source().fetch(
+          r.pageToken ?? null,
+          r.pageSize,
+          String(r.filter['q'] ?? ''),
+          toBeetsSort(r.sort),
+        );
+      }),
+      {
+        rowId: (row: MediaRow) => encodeTarget(row.target),
+        pageSize: WORKSPACE_PAGE_SIZE,
+        sort: this.sort(),
+        filter: { q: this.query() },
+        injector: this.injector,
+      },
+    );
+    this.selection = createGridSelection(this.list, {
+      mode: 'multi',
+      injector: this.injector,
+    });
+  }
+
+  protected search(event: Event): void {
+    event.preventDefault();
+    this.url.q.set(this.draft().trim() || null);
+  }
+
+  protected clear(): void {
+    this.url.q.set(null);
+  }
+
+  protected copyLink(): void {
+    const href = new URL(this.router.url, this.document.baseURI).href;
+    void this.document.defaultView?.navigator.clipboard
+      .writeText(href)
+      .then(() =>
+        this.toasts.show({ message: 'Link copied', tone: 'success' }),
+      );
+  }
+
+  protected edit(): void {
+    void this.bulkEdit.open(this.targets());
+  }
+
+  protected activate(row: MediaRow): void {
+    void this.editor?.open(
+      row.target,
+      this.list.rows().map((r) => r.target),
+    );
+  }
+
+  protected onSort(sorts: readonly SortState[] | undefined): void {
+    this.url.sort.set(toBeetsSort(sorts ?? []) || null);
+  }
+
+  protected number(value: TagValue): number | null {
+    return typeof value === 'number' ? value : null;
+  }
+
+  protected onColumns(state: readonly GridColumnState[] | undefined): void {
+    if (state === undefined) return;
+    this.columnState.set([...state]);
+    saveColumns(this.storage, this.columns(), state);
+  }
+
+  protected kbps(value: TagValue): string {
+    return typeof value === 'number'
+      ? `${Math.round(value / 1000)} kbps`
+      : String(value);
+  }
+
+  protected listText(value: TagValue): string {
+    return Array.isArray(value) ? value.join(', ') : String(value);
+  }
+}

@@ -1,17 +1,130 @@
-"""The ASGI application: `task api:dev` serves `app`."""
+"""The ASGI application: `task api:dev` serves `app`.
+
+The lifespan prepares the runtime tree, initialises logging to its `logs/`
+directory, migrates `apollo.db` to head, opens it, starts the beets library
+actor, probes the external tools and starts the job worker once at startup, and
+closes them in reverse order. `/readyz` turns 200 once `apollo.db` and the
+library actor are up. Request bodies are limited to 25 MiB for artwork uploads.
+"""
 
 from __future__ import annotations
 
+import asyncio
+import logging
+from collections.abc import AsyncGenerator
+from contextlib import asynccontextmanager
+from typing import Final
+
+from fastapi import FastAPI
+from rn_forge.commons import AppLogger
+from rn_forge.commons.runtime.commands import CommandRunner, SubprocessRunner
 from rn_forge.fastapi import AppConfig, FastApiApp
-from rn_forge.web import NOT_FOUND, default_registry
+from rn_forge.fastapi.problem import log_server_errors
+from rn_forge.sqlalchemy.migrate import run_migrations
+from rn_forge.web import ProblemRegistry, default_registry
+from sqlalchemy import text
 
-from apollo_api.errors import ItemNotFound
-from apollo_api.routes import router
+from apollo_api.index.actor import open_library_actor
+from apollo_api.jobs.worker import build_worker
+from apollo_api.media.tools import probe_tools
+from apollo_api.migrations import SCRIPT_LOCATION
+from apollo_api.platform.db import open_database
+from apollo_api.platform.errors import ApolloError
+from apollo_api.platform.runtime import prepare
+from apollo_api.platform.settings import get_settings
+from apollo_api.routes.albums import router as albums_router
+from apollo_api.routes.audit import router as audit_router
+from apollo_api.routes.events import router as events_router
+from apollo_api.routes.facets import router as facets_router
+from apollo_api.routes.fields import router as fields_router
+from apollo_api.routes.jobs import router as jobs_router
+from apollo_api.routes.settings import router as settings_router
+from apollo_api.routes.status import router as status_router
+from apollo_api.routes.tracks import router as tracks_router
 
-registry = default_registry().register(ItemNotFound, NOT_FOUND)
+MAX_BODY_BYTES: Final = 25 * 1024 * 1024
 
-app = FastApiApp(
-    AppConfig(registry=registry),
-    routers=(router,),
-    title="apollo",
-)
+_LOG = AppLogger.get_logger("apollo")
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI) -> AsyncGenerator[None]:
+    """Prepare the runtime tree, start logging, migrate apollo.db, open it, the library actor, and start the job worker."""
+    settings = get_settings()
+    prepare(settings)
+    AppLogger.initialize(
+        root_logger_name="apollo",
+        level=logging.INFO,
+        file=str(settings.logs_path / "apollo"),
+        update_loggers={
+            "beets": logging.WARNING,
+            "uvicorn.access": logging.WARNING,
+            "uvicorn.error": logging.INFO,
+        },
+        force_reconfigure=True,
+    )
+    _LOG.info("apollo started | state_dir={}", settings.state_dir.resolve())
+    await asyncio.to_thread(
+        run_migrations,
+        SCRIPT_LOCATION,
+        f"sqlite+aiosqlite:///{settings.apollo_db_path}",
+    )
+    engine, app.state.sessions = open_database(settings.apollo_db_path)
+    app.state.library = open_library_actor(settings)
+    app.state.tools = await asyncio.to_thread(probe_tools, app.state.runner)
+    app.state.jobs = build_worker(app.state.sessions, app.state.library, settings)
+    try:
+        await app.state.jobs.start()
+        yield
+    finally:
+        await app.state.jobs.close()
+        app.state.library.close()
+        await engine.dispose()
+
+
+def build_registry() -> ProblemRegistry:
+    """Map every `ApolloError` to its problem; call after all error modules import."""
+    return default_registry(type_base="/problems/").register_hierarchy(ApolloError)
+
+
+def create_app(runner: CommandRunner | None = None) -> FastApiApp:
+    """Build the application, logging 5xx problems under the `apollo` logger."""
+
+    async def db_ready() -> bool:
+        sessions = getattr(application.state, "sessions", None)
+        if sessions is None:
+            return False
+        async with sessions() as db:
+            await db.execute(text("SELECT 1"))
+        return True
+
+    def actor_ready() -> bool:
+        return getattr(application.state, "library", None) is not None
+
+    application = FastApiApp(
+        AppConfig(
+            registry=build_registry(),
+            max_body_bytes=MAX_BODY_BYTES,
+            log=log_server_errors(AppLogger.get_logger("apollo.http")),
+            checks={"apollo-db": db_ready, "library-actor": actor_ready},
+            required_checks=("apollo-db", "library-actor"),
+        ),
+        routers=(
+            jobs_router,
+            events_router,
+            status_router,
+            tracks_router,
+            fields_router,
+            albums_router,
+            facets_router,
+            settings_router,
+            audit_router,
+        ),
+        title="apollo",
+        lifespan=lifespan,
+    )
+    application.state.runner = runner or SubprocessRunner()
+    return application
+
+
+app = create_app()

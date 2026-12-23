@@ -1,0 +1,21 @@
+import type { JobType } from '../../api/client';
+
+/** The resource kinds a screen refetches on. */
+export type ApolloKey =
+  'tracks' | 'albums' | 'facets' | 'inbox' | 'playlists' | 'audit' | 'errors';
+
+/** What each job type invalidates when it ends. The one table. */
+export const JOB_INVALIDATES = {
+  scan: ['tracks', 'albums', 'facets', 'errors'],
+  relocate: ['tracks', 'albums', 'facets', 'audit'],
+  bulk_edit: ['tracks', 'albums', 'facets', 'audit'],
+  download: ['inbox'],
+  replace: ['tracks', 'audit'],
+  apple_sync: ['playlists'],
+  intake: ['inbox', 'tracks', 'albums', 'facets', 'audit'],
+  artwork: ['tracks', 'albums', 'audit'],
+  check: ['errors'],
+  apple_stats: ['tracks'],
+  trim: ['tracks', 'audit'],
+  undo: ['tracks', 'albums', 'facets', 'playlists', 'audit'],
+} as const satisfies Record<JobType, readonly ApolloKey[]>;

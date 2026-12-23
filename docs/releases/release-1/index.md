@@ -1,0 +1,104 @@
+# Release 1 — Connected home and backend runtime
+
+|  |  |
+| -- | -- |
+| **Status** | in progress |
+| **Start Date** | 2026-11-18 |
+
+Two local checkpoints: a themed Apollo home with a logo and a live connection to
+the scaffold API, then the backend runtime (dependencies, settings, the API
+contract and the test harness).
+
+## Entry criteria
+
+- The checkout has Angular and FastAPI dev tasks and the API liveness route.
+
+## Scope
+
+<!-- BEGIN derived scope -->
+
+| Feature | Epic | State |
+| -- | -- | -- |
+| [F1.1 — Dependencies, entry point and CI tools](../../specs/epics/E1-E10/E1-backend-foundation/F1.1-dependencies-and-entry.md) | E1 | Closed |
+| [F1.2 — Settings, runtime paths and logging](../../specs/epics/E1-E10/E1-backend-foundation/F1.2-settings-and-runtime.md) | E1 | Closed |
+| [F1.3 — Errors, paging and the API contract](../../specs/epics/E1-E10/E1-backend-foundation/F1.3-api-contract.md) | E1 | Closed |
+| [F1.4 — apollo.db](../../specs/epics/E1-E10/E1-backend-foundation/F1.4-apollo-db.md) | E1 | Closed |
+| [F1.5 — The beets actor, projections, paging and snapshots](../../specs/epics/E1-E10/E1-backend-foundation/F1.5-beets-actor.md) | E1 | Closed |
+| [F1.6 — Job runtime and event stream](../../specs/epics/E1-E10/E1-backend-foundation/F1.6-jobs-and-events.md) | E1 | Closed |
+| [F1.7 — Status, tools and capabilities](../../specs/epics/E1-E10/E1-backend-foundation/F1.7-status-and-capabilities.md) | E1 | Closed |
+| [F1.8 — Audit, trash and undo core](../../specs/epics/E1-E10/E1-backend-foundation/F1.8-audit-and-trash.md) | E1 | Closed |
+| [F1.9 — Test harness and layering guardrails](../../specs/epics/E1-E10/E1-backend-foundation/F1.9-harness-and-guardrails.md) | E1 | Closed |
+| [F1.10 — Errors on pykit's classes](../../specs/epics/E1-E10/E1-backend-foundation/F1.10-errors-on-pykit.md) | E1 | Closed |
+| [F1.11 — Current kiln, ngkit 0.9 and pykit floors](../../specs/epics/E1-E10/E1-backend-foundation/F1.11-current-kiln-and-ngkit.md) | E1 | Closed |
+| [F1.12 — Retire the starter items route](../../specs/epics/E1-E10/E1-backend-foundation/F1.12-starter-items-route.md) | E1 | Closed |
+| [F1.13 — Settings on pykit's `EnvSettings`](../../specs/epics/E1-E10/E1-backend-foundation/F1.13-settings-on-envsettings.md) | E1 | Closed |
+| [F1.14 — Library scan job](../../specs/epics/E1-E10/E1-backend-foundation/F1.14-scan-job.md) | E1 | Closed |
+| [F2.1 — Web dependencies on current ngkit](../../specs/epics/E1-E10/E2-frontend-foundation/F2.1-web-dependencies.md) | E2 | Closed |
+| [F2.2 — Generated API client](../../specs/epics/E1-E10/E2-frontend-foundation/F2.2-generated-client.md) | E2 | Closed |
+| [F2.3 — Live state: event stream, status store and invalidation](../../specs/epics/E1-E10/E2-frontend-foundation/F2.3-live-state.md) | E2 | Closed |
+| [F2.4 — apollo theme over ngkit tokens](../../specs/epics/E1-E10/E2-frontend-foundation/F2.4-theme.md) | E2 | Closed |
+| [F2.5 — Shell, navigation, routes and URL state](../../specs/epics/E1-E10/E2-frontend-foundation/F2.5-shell-and-routes.md) | E2 | Active |
+| [F2.6 — Frontend layering lint](../../specs/epics/E1-E10/E2-frontend-foundation/F2.6-frontend-guardrails.md) | E2 | Closed |
+| [F2.7 — Branded home with a live API check](../../specs/epics/E1-E10/E2-frontend-foundation/F2.7-connected-home.md) | E2 | Closed |
+| [F3.1 — Overlays: modal, side panel and confirm](../../specs/epics/E1-E10/E3-ngkit-primitives/F3.1-overlays.md) | E3 | Closed |
+| [F3.2 — Form controls](../../specs/epics/E1-E10/E3-ngkit-primitives/F3.2-form-controls.md) | E3 | Closed |
+| [F3.3 — Feedback: states, badges, toast and progress](../../specs/epics/E1-E10/E3-ngkit-primitives/F3.3-feedback.md) | E3 | Closed |
+| [F3.4 — Toolbar, selection chip and tabs](../../specs/epics/E1-E10/E3-ngkit-primitives/F3.4-toolbar-and-selection.md) | E3 | Closed |
+| [F3.5 — Virtual data grid](../../specs/epics/E1-E10/E3-ngkit-primitives/F3.5-data-grid.md) | E3 | Closed |
+| [F3.6 — Command palette](../../specs/epics/E1-E10/E3-ngkit-primitives/F3.6-command-palette.md) | E3 | Closed |
+| [F4.1 — Media editor side panel](../../specs/epics/E1-E10/E4-shared-domain-components/F4.1-media-editor.md) | E4 | Active |
+| [F4.2 — Track workspace](../../specs/epics/E1-E10/E4-shared-domain-components/F4.2-track-workspace.md) | E4 | Closed |
+| [F4.3 — Dry-run flow](../../specs/epics/E1-E10/E4-shared-domain-components/F4.3-dry-run-flow.md) | E4 | Closed |
+| [F4.4 — Job progress](../../specs/epics/E1-E10/E4-shared-domain-components/F4.4-job-progress.md) | E4 | Closed |
+| [F4.6 — Facet view](../../specs/epics/E1-E10/E4-shared-domain-components/F4.6-facet-view.md) | E4 | Closed |
+| [F4.7 — Bulk edit panel](../../specs/epics/E1-E10/E4-shared-domain-components/F4.7-bulk-edit-panel.md) | E4 | Closed |
+| [F4.8 — Formatting](../../specs/epics/E1-E10/E4-shared-domain-components/F4.8-formatting.md) | E4 | Closed |
+| [F5.1 — Songs grid](../../specs/epics/E1-E10/E5-library-browse/F5.1-songs-grid.md) | E5 | Active |
+| [F5.2 — Search and fields](../../specs/epics/E1-E10/E5-library-browse/F5.2-search-and-fields.md) | E5 | Active |
+| [F5.3 — Albums](../../specs/epics/E1-E10/E5-library-browse/F5.3-albums.md) | E5 | Active |
+| [F5.4 — Artists, genres and composers](../../specs/epics/E1-E10/E5-library-browse/F5.4-facet-drilldowns.md) | E5 | Active |
+| [F5.5 — Column manager](../../specs/epics/E1-E10/E5-library-browse/F5.5-column-manager.md) | E5 | Active |
+| [F5.6 — Audio preview](../../specs/epics/E1-E10/E5-library-browse/F5.6-audio-preview.md) | E5 | Active |
+| [F6.1 — Single track edit](../../specs/epics/E1-E10/E6-tag-editing/F6.1-single-track-edit.md) | E6 | Active |
+| [F6.2 — Bulk edit](../../specs/epics/E1-E10/E6-tag-editing/F6.2-bulk-edit.md) | E6 | New |
+| [F6.3 — Common tags](../../specs/epics/E1-E10/E6-tag-editing/F6.3-common-tags.md) | E6 | New |
+| [F6.4 — Clean tags](../../specs/epics/E1-E10/E6-tag-editing/F6.4-clean-tags.md) | E6 | New |
+| [F6.5 — Identity editor](../../specs/epics/E1-E10/E6-tag-editing/F6.5-identity-editor.md) | E6 | New |
+| [F6.6 — Album edit](../../specs/epics/E1-E10/E6-tag-editing/F6.6-album-edit.md) | E6 | New |
+| [F12.2 — Health and capabilities](../../specs/epics/E11-E20/E12-home-status-settings/F12.2-health-and-capabilities.md) | E12 | Active |
+| [F12.3 — Settings page](../../specs/epics/E11-E20/E12-home-status-settings/F12.3-settings-page.md) | E12 | Active |
+| [F12.5 — Jobs page](../../specs/epics/E11-E20/E12-home-status-settings/F12.5-jobs-page.md) | E12 | Active |
+| [F14.2 — Batch undo](../../specs/epics/E11-E20/E14-audit-and-maintenance/F14.2-batch-undo.md) | E14 | Active |
+
+<!-- END derived scope -->
+
+## Decisions
+
+None yet. The theme and health check follow [ADR-0003](../../adr/ADR-0003.md)
+and [ADR-0020](../../adr/ADR-0020.md).
+
+## Breaking changes
+
+None.
+
+## Progress
+
+The connected home is closed: the owner walked through connection and recovery
+in the browser on 2026-11-19, and the palette check moved to F2.5. The backend
+runtime follows the
+[foundation sequence](../../specs/index.md#foundation-sequence): F1.1, F1.2,
+F1.3, then F1.9.
+
+## Commits
+
+```sh
+git log --oneline -E --grep='([FS]2\.(1|4|7)|[FS]1\.(1|2|3|9))(\.|[^0-9]|$)'
+```
+
+## Exit criteria
+
+- All scoped stories meet their acceptance and `task validate` passes.
+- The owner verifies the live API connection, the unavailable state and recovery
+  through Retry.
+- The owner starts the API against a temporary state directory and inspects its
+  runtime tree, log and problem responses.

@@ -1,0 +1,92 @@
+import type { GridColumnState } from '@rn-forge/ng/data';
+
+/** How a column renders its field's value. */
+export type CellKind =
+  'text' | 'number' | 'duration' | 'list' | 'bitrate' | 'path';
+
+/** One column of a set; `id` is the field key in `MediaRow.values` and the sort key. */
+export interface WorkspaceColumn {
+  id: string;
+  header: string;
+  cell: CellKind;
+  width: string;
+  sortable: boolean;
+  align: 'start' | 'end';
+  /** Whether the column shows when nothing is remembered. */
+  visible: boolean;
+  /** Whether the column manager can hide the column. */
+  hideable: boolean;
+}
+
+/** The column sets this story defines; the others arrive with their screens. */
+export type ColumnSetName = 'library' | 'inbox';
+
+const col = (
+  id: string,
+  header: string,
+  cell: CellKind,
+  width: string,
+  sortable: boolean,
+  align: 'start' | 'end',
+  visible = true,
+): WorkspaceColumn => ({
+  id,
+  header,
+  cell,
+  width,
+  sortable,
+  align,
+  visible,
+  hideable: true,
+});
+
+const text = (
+  id: string,
+  header: string,
+  width: string,
+  visible = true,
+): WorkspaceColumn => col(id, header, 'text', width, true, 'start', visible);
+
+const fixed = (column: WorkspaceColumn): WorkspaceColumn => ({
+  ...column,
+  hideable: false,
+});
+
+/** The columns of each named set, in display order. */
+export const COLUMN_SETS: Readonly<
+  Record<ColumnSetName, readonly WorkspaceColumn[]>
+> = {
+  library: [
+    fixed(text('title', 'Title', '2fr')),
+    text('artist', 'Artist', '1fr'),
+    text('album', 'Album', '1fr'),
+    col('year', 'Year', 'number', '72px', true, 'end'),
+    col('length', 'Time', 'duration', '72px', true, 'end'),
+    col('genres', 'Genres', 'list', '1fr', false, 'start'),
+    text('albumartist', 'Album artist', '1fr', false),
+    col('composers', 'Composers', 'list', '1fr', false, 'start', false),
+    col('track', '#', 'number', '56px', true, 'end', false),
+    col('disc', 'Disc', 'number', '56px', true, 'end', false),
+    col('bitrate', 'Bitrate', 'bitrate', '96px', true, 'end', false),
+    text('format', 'Format', '80px', false),
+    col('labels', 'Labels', 'list', '1fr', false, 'start', false),
+    text('language', 'Language', '96px', false),
+    col('path', 'Path', 'path', '2fr', true, 'start', false),
+  ],
+  inbox: [
+    text('path', 'Path', '2fr'),
+    fixed(text('title', 'Title', '1fr')),
+    text('artist', 'Artist', '1fr'),
+    text('album', 'Album', '1fr'),
+    text('format', 'Format', '80px'),
+  ],
+};
+
+/** The column state of `set` with nothing remembered: the catalogue's visibility and widths. */
+export function defaultColumnState(set: ColumnSetName): GridColumnState[] {
+  return COLUMN_SETS[set].map(({ id, visible, width }) => ({
+    id,
+    visible,
+    width,
+  }));
+}

@@ -1,0 +1,775 @@
+import { CdkVirtualScrollViewport } from '@angular/cdk/scrolling';
+import { TestbedHarnessEnvironment } from '@angular/cdk/testing/testbed';
+import { HttpErrorResponse, HttpHeaders } from '@angular/common/http';
+import { Component, Provider } from '@angular/core';
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { provideRouter, Router } from '@angular/router';
+import { RouterTestingHarness } from '@angular/router/testing';
+import { provideRnfToasts, RnfToasts } from '@rn-forge/ng-tailwind';
+import { provideRnForgeCoreConfig } from '@rn-forge/ng/core';
+import {
+  ColumnManagerHarness,
+  GridHarness,
+} from '@rn-forge/ng-tailwind/testing';
+import { BULK_ADAPTERS } from '../bulk-edit/bulk';
+import { BulkEdit } from '../bulk-edit/bulk-edit';
+import { MediaEditor } from '../media-editor/media-editor';
+import {
+  createFakeMediaList,
+  FakeMediaList,
+  fakeMediaRows,
+} from '../testing/fake-media-list';
+import { ColumnSetName, defaultColumnState } from './columns';
+import { MediaListSource } from './media-list';
+import { fromBeetsSort, toBeetsSort } from './sort';
+import { Workspace, WorkspaceAction } from './workspace';
+
+@Component({
+  imports: [Workspace],
+  template: `<app-workspace
+    style="height: 300px"
+    [source]="source"
+    [columns]="columns"
+    [baseQuery]="baseQuery"
+    [bulkActions]="bulkActions"
+    [requireQuery]="requireQuery"
+    emptyText="No tracks" />`,
+})
+class Host {
+  static setup: Partial<Host> = {};
+  source: MediaListSource = createFakeMediaList();
+  columns: ColumnSetName = 'library';
+  baseQuery = '';
+  bulkActions: WorkspaceAction[] = [];
+  requireQuery = false;
+
+  constructor() {
+    Object.assign(this, Host.setup);
+  }
+}
+
+async function settle(fixture: ComponentFixture<unknown>, rounds = 3) {
+  for (let i = 0; i < rounds; i++) {
+    fixture.detectChanges();
+    await fixture.whenStable();
+  }
+}
+
+async function mount(
+  setup: Partial<Host>,
+  url = '/library',
+  providers: Provider[] = [],
+): Promise<{
+  fixture: ComponentFixture<unknown>;
+  harness: RouterTestingHarness;
+  grid: GridHarness;
+}> {
+  TestBed.configureTestingModule({
+    providers: [
+      provideRouter([{ path: 'library', component: Host }]),
+      provideRnfToasts({ closeLabel: 'Dismiss' }),
+      provideRnForgeCoreConfig({ appName: 'apollo' }),
+      ...providers,
+    ],
+  });
+  const harness = await RouterTestingHarness.create();
+  Host.setup = setup;
+  await harness.navigateByUrl(url, Host);
+  await settle(harness.fixture);
+  const grid = await TestbedHarnessEnvironment.harnessForFixture(
+    harness.fixture,
+    GridHarness,
+  );
+  return { fixture: harness.fixture, harness, grid };
+}
+
+describe('sort terms', () => {
+  it('S4.2.1: url owns sort (terms)', () => {
+    expect(toBeetsSort(fromBeetsSort('title+ year-'))).toBe('title+ year-');
+    expect(fromBeetsSort('year')).toEqual([{ key: 'year', direction: 'asc' }]);
+    expect(fromBeetsSort('bad! year- year+')).toEqual([
+      { key: 'year', direction: 'desc' },
+    ]);
+    expect(fromBeetsSort(null)).toEqual([]);
+    expect(toBeetsSort([])).toBe('');
+  });
+});
+
+describe('workspace', () => {
+  beforeEach(() => localStorage.clear());
+
+  beforeAll(() => {
+    HTMLElement.prototype.scrollTo ??= () => undefined;
+  });
+
+  it('S4.2.1: columns from set', async () => {
+    const { grid } = await mount({
+      source: createFakeMediaList({ rows: fakeMediaRows('track', 3) }),
+    });
+    expect(await grid.getHeaders()).toEqual([
+      'Title',
+      'Artist',
+      'Album',
+      'Year',
+      'Time',
+      'Genres',
+    ]);
+    const rows = await grid.getRows();
+    expect(await rows[0].getCellTexts()).toEqual([
+      'Track 0',
+      'Artist 0',
+      'Album 0',
+      '2000',
+      '3:00',
+      'Jazz, Bop',
+    ]);
+  });
+
+  it('S5.5.1: bitrate cell', async () => {
+    const rows = fakeMediaRows('track', 1);
+    rows[0] = { ...rows[0], values: { ...rows[0].values, bitrate: 320000 } };
+    localStorage.setItem(
+      'apollo.columns.library',
+      JSON.stringify([{ id: 'bitrate', visible: true, width: '96px' }]),
+    );
+    const { grid } = await mount({ source: createFakeMediaList({ rows }) });
+    expect(await grid.getHeaders()).toContain('Bitrate');
+    expect(await (await grid.getRows())[0].getCellTexts()).toContain(
+      '320 kbps',
+    );
+  });
+
+  describe('column manager', () => {
+    const catalogue = [
+      'Title',
+      'Artist',
+      'Album',
+      'Year',
+      'Time',
+      'Genres',
+      'Album artist',
+      'Composers',
+      '#',
+      'Disc',
+      'Bitrate',
+      'Format',
+      'Labels',
+      'Language',
+      'Path',
+    ];
+    const defaults = ['Title', 'Artist', 'Album', 'Year', 'Time', 'Genres'];
+
+    async function mountLibrary() {
+      const m = await mount({
+        source: createFakeMediaList({ rows: fakeMediaRows('track', 3) }),
+      });
+      const manager = await TestbedHarnessEnvironment.harnessForFixture(
+        m.fixture,
+        ColumnManagerHarness,
+      );
+      return { ...m, manager };
+    }
+
+    async function changeColumns() {
+      const m = await mountLibrary();
+      expect(await m.manager.getColumns()).toEqual(
+        catalogue.map((name, i) => ({ name, visible: i < 6 })),
+      );
+      await m.manager.toggle('Album');
+      await settle(m.fixture);
+      expect(await m.grid.getHeaders()).toEqual([
+        'Title',
+        'Artist',
+        'Year',
+        'Time',
+        'Genres',
+      ]);
+      await m.manager.moveUp('Year');
+      await settle(m.fixture);
+      await m.manager.moveUp('Year');
+      await settle(m.fixture);
+      expect(await m.grid.getHeaders()).toEqual([
+        'Title',
+        'Year',
+        'Artist',
+        'Time',
+        'Genres',
+      ]);
+    }
+
+    it('S5.5.1: hide and reorder', changeColumns);
+
+    it('S5.5.1: remembered', async () => {
+      await changeColumns();
+      const saved = JSON.parse(
+        localStorage.getItem('apollo.columns.library')!,
+      ) as { id: string; visible: boolean; width: string }[];
+      expect(saved).toHaveLength(15);
+      expect(saved.find((c) => c.id === 'album')?.visible).toBe(false);
+      const ids = saved.map((c) => c.id);
+      expect(ids.indexOf('year')).toBeLessThan(ids.indexOf('artist'));
+
+      TestBed.resetTestingModule();
+      const again = await mount({
+        source: createFakeMediaList({ rows: fakeMediaRows('track', 3) }),
+      });
+      expect(await again.grid.getHeaders()).toEqual([
+        'Title',
+        'Year',
+        'Artist',
+        'Time',
+        'Genres',
+      ]);
+
+      TestBed.resetTestingModule();
+      const inbox = await mount({
+        source: createFakeMediaList({
+          kind: 'inbox',
+          rows: fakeMediaRows('inbox', 3),
+        }),
+        columns: 'inbox',
+      });
+      expect(await inbox.grid.getHeaders()).toEqual([
+        'Path',
+        'Title',
+        'Artist',
+        'Album',
+        'Format',
+      ]);
+      expect(localStorage.getItem('apollo.columns.inbox')).toBeNull();
+    });
+
+    it('S5.5.2: resize', async () => {
+      const m = await mountLibrary();
+      const el = m.fixture.nativeElement as HTMLElement;
+      const stored = () =>
+        JSON.parse(localStorage.getItem('apollo.columns.library')!) as {
+          id: string;
+          visible: boolean;
+          width: string;
+        }[];
+      el.querySelector<HTMLElement>(
+        '[role=separator][data-column=year]',
+      )!.dispatchEvent(
+        new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }),
+      );
+      await settle(m.fixture);
+      expect(stored().find((c) => c.id === 'year')?.width).toBe('88px');
+      await m.grid.resizeColumn('year', 120);
+      await settle(m.fixture);
+      const saved = stored();
+      expect(saved.find((c) => c.id === 'year')?.width).toBe('120px');
+      for (const d of defaultColumnState('library')) {
+        if (d.id !== 'year') {
+          expect(saved.find((c) => c.id === d.id)?.width).toBe(d.width);
+        }
+      }
+
+      TestBed.resetTestingModule();
+      const again = await mount({
+        source: createFakeMediaList({ rows: fakeMediaRows('track', 3) }),
+      });
+      const handle = (again.fixture.nativeElement as HTMLElement).querySelector(
+        '[role=separator][data-column=year]',
+      );
+      expect(handle?.getAttribute('aria-valuenow')).toBe('120');
+    });
+
+    it('S5.5.2: title fixed', async () => {
+      const m = await mountLibrary();
+      expect(await m.manager.isHideable('Title')).toBe(false);
+      expect(await m.manager.isHideable('Artist')).toBe(true);
+
+      TestBed.resetTestingModule();
+      localStorage.setItem(
+        'apollo.columns.inbox',
+        JSON.stringify([{ id: 'title', visible: false, width: '1fr' }]),
+      );
+      const inbox = await mount({
+        source: createFakeMediaList({
+          kind: 'inbox',
+          rows: fakeMediaRows('inbox', 3),
+        }),
+        columns: 'inbox',
+      });
+      const manager = await TestbedHarnessEnvironment.harnessForFixture(
+        inbox.fixture,
+        ColumnManagerHarness,
+      );
+      expect(await manager.isHideable('Title')).toBe(false);
+      expect(await inbox.grid.getHeaders()).toContain('Title');
+    });
+
+    it('S5.5.2: reset', async () => {
+      const m = await mountLibrary();
+      await m.manager.toggle('Album');
+      await settle(m.fixture);
+      await m.manager.moveUp('Year');
+      await settle(m.fixture);
+      await m.manager.toggle('Path');
+      await settle(m.fixture);
+      await m.grid.resizeColumn('artist', 200);
+      await settle(m.fixture);
+      await m.manager.reset();
+      await settle(m.fixture);
+      expect(await m.grid.getHeaders()).toEqual(defaults);
+      expect(await m.manager.getColumns()).toEqual(
+        catalogue.map((name, i) => ({ name, visible: i < 6 })),
+      );
+      expect(
+        JSON.parse(localStorage.getItem('apollo.columns.library')!),
+      ).toEqual(defaultColumnState('library'));
+    });
+
+    it('S5.5.1: corrupt storage', async () => {
+      const corrupt = [
+        'not json',
+        JSON.stringify([{ id: 'zzz', visible: true, width: '1fr' }]),
+        JSON.stringify({ a: 1 }),
+      ];
+      for (const value of corrupt) {
+        localStorage.clear();
+        localStorage.setItem('apollo.columns.library', value);
+        TestBed.resetTestingModule();
+        const { grid } = await mount({
+          source: createFakeMediaList({ rows: fakeMediaRows('track', 3) }),
+        });
+        expect(await grid.getHeaders()).toEqual(defaults);
+      }
+      localStorage.setItem(
+        'apollo.columns.library',
+        JSON.stringify([{ id: 'year', visible: false, width: '72px' }]),
+      );
+      TestBed.resetTestingModule();
+      const { grid } = await mount({
+        source: createFakeMediaList({ rows: fakeMediaRows('track', 3) }),
+      });
+      expect(await grid.getHeaders()).toEqual([
+        'Title',
+        'Artist',
+        'Album',
+        'Time',
+        'Genres',
+      ]);
+    });
+  });
+
+  it('S4.2.1: columns from set (inbox, missing)', async () => {
+    const rows = fakeMediaRows('inbox', 3);
+    const { grid } = await mount({
+      source: createFakeMediaList({ kind: 'inbox', rows }),
+      columns: 'inbox',
+    });
+    expect(await grid.getHeaders()).toEqual([
+      'Path',
+      'Title',
+      'Artist',
+      'Album',
+      'Format',
+    ]);
+    expect(await (await grid.getRows())[0].getCellTexts()).toEqual([
+      'inbox/0.flac',
+      'File 0',
+      'Artist 0',
+      'Album 0',
+      'FLAC',
+    ]);
+  });
+
+  it('S4.2.1: columns from set (null value)', async () => {
+    const rows = fakeMediaRows('track', 1);
+    rows[0] = { ...rows[0], values: { ...rows[0].values, year: null } };
+    const { grid } = await mount({
+      source: createFakeMediaList({ rows }),
+    });
+    expect((await (await grid.getRows())[0].getCellTexts())[3]).toBe('—');
+  });
+
+  it('S4.2.1: url owns sort', async () => {
+    const source = createFakeMediaList();
+    const { fixture, grid } = await mount({ source }, '/library?sort=title-');
+    expect(source.calls[0].sort).toBe('title-');
+    expect(await grid.getSort('Title')).toBe('descending');
+
+    await grid.sortBy('Artist');
+    await settle(fixture);
+    expect(decodeURIComponent(TestBed.inject(Router).url)).toContain(
+      'sort=artist+',
+    );
+    const last = source.calls[source.calls.length - 1];
+    expect(last.sort).toBe('artist+');
+    expect(last.pageToken).toBeNull();
+  });
+
+  it('S4.2.1: base query', async () => {
+    const source = createFakeMediaList();
+    const { harness, fixture } = await mount(
+      { source, baseQuery: 'album_id:7' },
+      '/library?q=miles',
+    );
+    expect(source.calls.length).toBe(1);
+    expect(source.calls[0].query).toBe('album_id:7 miles');
+
+    await harness.navigateByUrl('/library?q=davis');
+    await settle(fixture);
+    const last = source.calls[source.calls.length - 1];
+    expect(source.calls.length).toBe(2);
+    expect(last.pageToken).toBeNull();
+    expect(last.query).toBe('album_id:7 davis');
+  });
+
+  it('S4.2.1: base query (none)', async () => {
+    const source = createFakeMediaList();
+    await mount({ source });
+    expect(source.calls[0].query).toBe('');
+  });
+
+  it('S4.2.1: empty state', async () => {
+    const { fixture } = await mount({
+      source: createFakeMediaList({ rows: [] }),
+    });
+    const el: HTMLElement = fixture.nativeElement;
+    expect(
+      el.querySelector('[data-testid=workspace-empty]')?.textContent?.trim(),
+    ).toBe('No tracks');
+  });
+
+  it('S4.2.1: error state', async () => {
+    const error = new HttpErrorResponse({
+      status: 503,
+      statusText: 'Service Unavailable',
+      error: { title: 'Unavailable', detail: 'Index is rebuilding' },
+      headers: new HttpHeaders({ 'Content-Type': 'application/problem+json' }),
+    });
+    const { fixture } = await mount({ source: createFakeMediaList({ error }) });
+    const el: HTMLElement = fixture.nativeElement;
+    expect(
+      el.querySelector('[data-testid=workspace-error]')?.textContent?.trim(),
+    ).toBe('Index is rebuilding');
+    expect(el.querySelector('[data-testid=workspace-empty]')).toBeNull();
+  });
+
+  it('S4.2.1: pages on scroll', async () => {
+    const source: FakeMediaList = createFakeMediaList({
+      rows: fakeMediaRows('track', 250),
+    });
+    const { fixture, grid } = await mount({ source });
+    expect(source.calls.map((c) => c.pageToken)).toEqual([null]);
+    expect(source.calls.every((c) => c.pageSize === 100)).toBe(true);
+
+    const viewport: CdkVirtualScrollViewport = fixture.debugElement.query(
+      (d) => d.nativeElement.localName === 'cdk-virtual-scroll-viewport',
+    ).componentInstance;
+    for (let round = 0; round < 5; round++) {
+      const before = source.calls.length;
+      const n = Number(await grid.getAriaRowCount());
+      viewport.setRenderedRange({ start: Math.max(n - 10, 0), end: n + 1 });
+      await settle(fixture);
+      if (source.calls.length === before) break;
+    }
+    expect(source.calls.map((c) => c.pageToken)).toEqual([null, '100', '200']);
+  });
+
+  describe('selection', () => {
+    const tgt = (id: number) => ({ kind: 'track', id });
+    const rowAt = async (grid: GridHarness, index: number) => {
+      for (const row of await grid.getRows()) {
+        if ((await row.getIndex()) === index) return row;
+      }
+      throw new Error(`row ${index} not rendered`);
+    };
+    const button = (fixture: ComponentFixture<unknown>, text: string) =>
+      Array.from<HTMLButtonElement>(
+        (fixture.nativeElement as HTMLElement).querySelectorAll(
+          'rnf-toolbar button',
+        ),
+      ).find((b) => b.textContent?.trim() === text);
+
+    it('S4.2.2: bulk actions', async () => {
+      const open = vi.fn().mockResolvedValue(null);
+      const run = vi.fn();
+      const { fixture, grid } = await mount(
+        {
+          source: createFakeMediaList({ rows: fakeMediaRows('track', 5) }),
+          bulkActions: [
+            {
+              id: 'promote',
+              label: 'Promote',
+              capability: () => ({ available: true }),
+              run,
+            },
+          ],
+        },
+        '/library',
+        [
+          { provide: BULK_ADAPTERS, useValue: { track: {}, inbox: {} } },
+          { provide: BulkEdit, useValue: { open } },
+        ],
+      );
+      const el: HTMLElement = fixture.nativeElement;
+      expect(el.querySelector('rnf-toolbar')).toBeNull();
+
+      await (await rowAt(grid, 0)).click();
+      await (await rowAt(grid, 2)).click({ shift: true });
+      await settle(fixture);
+      expect(el.querySelector('rnf-toolbar')?.textContent).toContain(
+        '3 selected',
+      );
+      expect(button(fixture, 'Edit 3')?.getAttribute('aria-disabled')).not.toBe(
+        'true',
+      );
+      expect(
+        button(fixture, 'Promote')?.getAttribute('aria-disabled'),
+      ).not.toBe('true');
+      const expected = expect.arrayContaining([tgt(1), tgt(2), tgt(3)]);
+
+      button(fixture, 'Edit 3')?.click();
+      await settle(fixture);
+      expect(open).toHaveBeenCalledTimes(1);
+      expect(open.mock.calls[0][0]).toHaveLength(3);
+      expect(open.mock.calls[0][0]).toEqual(expected);
+
+      button(fixture, 'Promote')?.click();
+      await settle(fixture);
+      expect(run).toHaveBeenCalledTimes(1);
+      expect(run.mock.calls[0][0]).toHaveLength(3);
+      expect(run.mock.calls[0][0]).toEqual(expected);
+
+      el.querySelector<HTMLElement>('[aria-label="Clear selection"]')?.click();
+      await settle(fixture);
+      expect(el.querySelector('rnf-toolbar')).toBeNull();
+      expect(button(fixture, 'Promote')).toBeUndefined();
+      expect(el.textContent).not.toContain('Edit ');
+      expect(el.textContent).not.toContain('Promote');
+    });
+
+    it('S4.2.2: capability', async () => {
+      const run = vi.fn();
+      const { fixture, grid } = await mount({
+        source: createFakeMediaList({ rows: fakeMediaRows('track', 3) }),
+        bulkActions: [
+          {
+            id: 'promote',
+            label: 'Promote',
+            capability: () => ({ available: false, reason: 'Not here' }),
+            run,
+          },
+        ],
+      });
+      await (await rowAt(grid, 0)).click();
+      await settle(fixture);
+      const edit = button(fixture, 'Edit 1');
+      const promote = button(fixture, 'Promote');
+      expect(edit?.getAttribute('aria-disabled')).toBe('true');
+      expect(promote?.getAttribute('aria-disabled')).toBe('true');
+      promote?.click();
+      expect(run).not.toHaveBeenCalled();
+      expect(edit?.hasAttribute('title')).toBe(false);
+      expect(promote?.hasAttribute('title')).toBe(false);
+      expect((fixture.nativeElement as HTMLElement).textContent).not.toContain(
+        'Not here',
+      );
+    });
+
+    it('S4.2.3: reason', async () => {
+      const run = vi.fn();
+      const { fixture, grid } = await mount({
+        source: createFakeMediaList({ rows: fakeMediaRows('track', 3) }),
+        bulkActions: [
+          {
+            id: 'promote',
+            label: 'Promote',
+            capability: () => ({ available: false, reason: 'Not here' }),
+            run,
+          },
+        ],
+      });
+      await (await rowAt(grid, 0)).click();
+      await settle(fixture);
+      const promote = button(fixture, 'Promote') as HTMLButtonElement;
+      expect(promote.getAttribute('aria-disabled')).toBe('true');
+      expect(promote.hasAttribute('disabled')).toBe(false);
+      promote.focus();
+      expect(document.activeElement).toBe(promote);
+      const ids = (promote.getAttribute('aria-describedby') ?? '').split(' ');
+      expect(
+        ids.some(
+          (id) => document.getElementById(id)?.textContent === 'Not here',
+        ),
+      ).toBe(true);
+      promote.click();
+      await settle(fixture);
+      expect(run).not.toHaveBeenCalled();
+    });
+
+    it('S4.2.2: row opens editor', async () => {
+      const open = vi.fn().mockResolvedValue(undefined);
+      const { fixture, grid } = await mount(
+        { source: createFakeMediaList({ rows: fakeMediaRows('track', 3) }) },
+        '/library',
+        [{ provide: MediaEditor, useValue: { open } }],
+      );
+      await (await rowAt(grid, 1)).click();
+      await settle(fixture);
+      (fixture.nativeElement as HTMLElement)
+        .querySelector('[role=row][data-row-index="1"]')
+        ?.dispatchEvent(
+          new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }),
+        );
+      await settle(fixture);
+      expect(open).toHaveBeenCalledTimes(1);
+      expect(open).toHaveBeenCalledWith(tgt(2), [tgt(1), tgt(2), tgt(3)]);
+    });
+  });
+
+  describe('query bar', () => {
+    const problem = new HttpErrorResponse({
+      status: 422,
+      statusText: 'Unprocessable Entity',
+      url: 'http://x/v1/tracks',
+      error: {
+        type: '/problems/invalid-query',
+        title: 'Invalid query',
+        detail: 'Unclosed quote',
+      },
+      headers: new HttpHeaders({ 'Content-Type': 'application/problem+json' }),
+    });
+    const box = (el: HTMLElement) =>
+      el.querySelector('input[type=search]') as HTMLInputElement;
+    const type = (el: HTMLElement, text: string) => {
+      const input = box(el);
+      input.value = text;
+      input.dispatchEvent(new Event('input'));
+    };
+    const button = (el: HTMLElement, text: string) =>
+      Array.from(el.querySelectorAll('form[role=search] button')).find(
+        (b) => b.textContent?.trim() === text,
+      ) as HTMLButtonElement | undefined;
+    const url = () => decodeURIComponent(TestBed.inject(Router).url);
+
+    afterEach(() => {
+      delete (navigator as any).clipboard;
+    });
+
+    it('S4.2.4: submits to url', async () => {
+      const source = createFakeMediaList();
+      const { fixture } = await mount({ source, baseQuery: 'album_id:7' });
+      const el: HTMLElement = fixture.nativeElement;
+      type(el, 'genres:Jazz');
+      await settle(fixture);
+      button(el, 'Search')!.click();
+      await settle(fixture);
+      expect(url()).toContain('q=genres:Jazz');
+      const last = source.calls[source.calls.length - 1];
+      expect(last.query).toBe('album_id:7 genres:Jazz');
+      expect(last.pageToken).toBeNull();
+
+      type(el, 'year:2000');
+      await settle(fixture);
+      el.querySelector('form[role=search]')!.dispatchEvent(
+        new Event('submit', { cancelable: true }),
+      );
+      await settle(fixture);
+      expect(url()).toContain('q=year:2000');
+
+      TestBed.resetTestingModule();
+      const again = await mount({}, '/library?q=miles');
+      expect(box(again.fixture.nativeElement).value).toBe('miles');
+    });
+
+    it('S4.2.4: clear', async () => {
+      const { fixture } = await mount({}, '/library?q=miles');
+      const el: HTMLElement = fixture.nativeElement;
+      const clear = button(el, 'Clear');
+      expect(clear).toBeTruthy();
+      clear!.click();
+      await settle(fixture);
+      expect(url()).not.toContain('q=');
+      expect(box(el).value).toBe('');
+      expect(button(el, 'Clear')).toBeUndefined();
+
+      TestBed.resetTestingModule();
+      const plain = await mount({}, '/library');
+      expect(button(plain.fixture.nativeElement, 'Clear')).toBeUndefined();
+    });
+
+    it('S4.2.4: count', async () => {
+      const { fixture } = await mount({
+        source: createFakeMediaList({ rows: fakeMediaRows('track', 7) }),
+      });
+      const el: HTMLElement = fixture.nativeElement;
+      expect(
+        el.querySelector('[data-testid=workspace-count]')?.textContent?.trim(),
+      ).toBe('7 matches');
+    });
+
+    it('S4.2.4: placeholder', async () => {
+      const { fixture } = await mount({ baseQuery: '' });
+      expect(box(fixture.nativeElement).placeholder).toBe(
+        'Search the library…',
+      );
+      TestBed.resetTestingModule();
+      const scoped = await mount({ baseQuery: 'album_id:7' });
+      expect(box(scoped.fixture.nativeElement).placeholder).toBe(
+        'Search within this view…',
+      );
+    });
+
+    it('S4.2.4: invalid query', async () => {
+      const { fixture } = await mount({
+        source: createFakeMediaList({ error: problem }),
+      });
+      const el: HTMLElement = fixture.nativeElement;
+      expect(el.querySelector('[data-testid=workspace-error]')).toBeNull();
+      expect(
+        el.querySelector('rnf-field p.rnf-field-error')?.textContent,
+      ).toContain('Unclosed quote');
+      expect(box(el).getAttribute('aria-invalid')).toBe('true');
+    });
+
+    it('S4.2.4: copy link', async () => {
+      const writeText = vi.fn().mockResolvedValue(undefined);
+      Object.defineProperty(navigator, 'clipboard', {
+        value: { writeText },
+        configurable: true,
+      });
+      const { fixture } = await mount({}, '/library?q=miles');
+      const el: HTMLElement = fixture.nativeElement;
+      button(el, 'Copy link')!.click();
+      await fixture.whenStable();
+      expect(writeText).toHaveBeenCalledTimes(1);
+      const href = writeText.mock.calls[0][0] as string;
+      expect(href.startsWith('http')).toBe(true);
+      expect(decodeURIComponent(href)).toContain('/library?q=miles');
+      expect(
+        TestBed.inject(RnfToasts)
+          .toasts()
+          .map((t) => t.options.message),
+      ).toContain('Link copied');
+    });
+
+    it('S4.2.4: require query', async () => {
+      const source = createFakeMediaList();
+      const { fixture } = await mount({ source, requireQuery: true });
+      const el: HTMLElement = fixture.nativeElement;
+      expect(source.calls.length).toBe(0);
+      expect(
+        el.querySelector('[data-testid=workspace-empty]')?.textContent?.trim(),
+      ).toBe('Nothing searched yet');
+
+      TestBed.resetTestingModule();
+      const second = createFakeMediaList();
+      const again = await mount(
+        { source: second, requireQuery: true },
+        '/library?q=miles',
+      );
+      expect(second.calls.length).toBe(1);
+      expect(second.calls[0].query).toBe('miles');
+      expect(
+        again.fixture.nativeElement.querySelector(
+          '[data-testid=workspace-empty]',
+        ),
+      ).toBeNull();
+    });
+  });
+});

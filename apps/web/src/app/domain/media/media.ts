@@ -1,0 +1,149 @@
+import { InjectionToken, Signal } from '@angular/core';
+import { Observable } from 'rxjs';
+
+/** One editable item: a library track or a staged inbox file. */
+export type MediaTarget =
+  { kind: 'track'; id: number } | { kind: 'inbox'; path: string };
+
+export type MediaOp =
+  'tags' | 'clean' | 'artwork' | 'trim' | 'replace' | 'check';
+
+export interface Capability {
+  available: boolean;
+  /** Why the operation is unavailable; shown as tooltip and description. */
+  reason?: string;
+}
+
+export type Capabilities = Record<MediaOp, Capability>;
+
+export type TagValue = string | number | boolean | string[] | null;
+
+export type TagValues = Record<string, TagValue>;
+
+/** How the tags form renders one field; `list` fields render as chips. */
+export interface FieldDescriptor {
+  key: string;
+  label: string;
+  kind: 'text' | 'number' | 'list' | 'boolean';
+  readOnly?: boolean;
+  /** The group the field belongs to, as the API names it. */
+  group?: string;
+  /** The facet the field filters by, if any. */
+  facet?: string | null;
+  /** Whether changing the field moves the file. */
+  affectsPath?: boolean;
+}
+
+export interface CheckIssue {
+  code: string;
+  message: string;
+}
+
+export interface MediaItem {
+  target: MediaTarget;
+  title: string;
+  artist: string;
+  tags: TagValues;
+  /** In display order. */
+  fields: FieldDescriptor[];
+  check: {
+    status: 'ok' | 'warning' | 'error' | 'unchecked';
+    issues: CheckIssue[];
+  };
+  artworkUrl: string | null;
+  audioUrl: string;
+  quality: {
+    format: string;
+    bitrateKbps: number | null;
+    sampleRateHz: number | null;
+  };
+}
+
+export interface PlanItem {
+  target: MediaTarget;
+  before: TagValues;
+  after: TagValues;
+}
+
+export interface Refusal {
+  target: MediaTarget;
+  code: string;
+  message: string;
+}
+
+/** A dry run's result (ADR-0009); `token` applies exactly this plan. */
+export interface Plan {
+  items: PlanItem[];
+  refusals: Refusal[];
+  token: string;
+}
+
+export interface JobRef {
+  jobId: string;
+}
+
+/** The check issue code for a file whose path disagrees with its tags. */
+export const PATH_MISMATCH = 'path-mismatch';
+
+/** What an apply returns: an audit batch, or a job that will produce one. */
+export type ApplyResult = { batchId: string } | JobRef;
+
+export interface TrimRange {
+  startMs: number;
+  endMs: number;
+}
+
+export type ReplaceSource = { path: string } | { url: string };
+
+/** Everything the editor does to one target goes through its adapter. */
+export interface MediaAdapter {
+  load(target: MediaTarget): Observable<MediaItem>;
+  capabilities(target: MediaTarget): Signal<Capabilities>;
+  saveTags(
+    target: MediaTarget,
+    changes: TagValues,
+    dryRun: true,
+  ): Observable<Plan>;
+  saveTags(
+    target: MediaTarget,
+    changes: TagValues,
+    dryRun: false,
+    token: string,
+  ): Observable<ApplyResult>;
+  cleanTags(target: MediaTarget, dryRun: true): Observable<Plan>;
+  cleanTags(
+    target: MediaTarget,
+    dryRun: false,
+    token: string,
+  ): Observable<ApplyResult>;
+  /** The tags the file's path implies, as a plan like `cleanTags`. */
+  tagsFromPath(target: MediaTarget, dryRun: true): Observable<Plan>;
+  tagsFromPath(
+    target: MediaTarget,
+    dryRun: false,
+    token: string,
+  ): Observable<ApplyResult>;
+  trim(target: MediaTarget, range: TrimRange, dryRun: true): Observable<Plan>;
+  trim(
+    target: MediaTarget,
+    range: TrimRange,
+    dryRun: false,
+    token: string,
+  ): Observable<ApplyResult>;
+  replace(
+    target: MediaTarget,
+    source: ReplaceSource,
+    dryRun: true,
+  ): Observable<Plan>;
+  replace(
+    target: MediaTarget,
+    source: ReplaceSource,
+    dryRun: false,
+    token: string,
+  ): Observable<ApplyResult>;
+}
+
+/** One adapter per target kind; a screen opens the editor with a target only. */
+export const MEDIA_ADAPTERS = new InjectionToken<
+  Record<MediaTarget['kind'], MediaAdapter>
+>('MEDIA_ADAPTERS');
