@@ -5,9 +5,15 @@ import { provideRouter, Router } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { provideCommandRegistry } from '@rn-forge/ng/core';
 import { provideRnfToasts } from '@rn-forge/ng-tailwind';
-import { MEDIA_ADAPTERS, MediaItem, MediaTarget } from '../media/media';
+import {
+  MEDIA_ADAPTERS,
+  MediaAdapter,
+  MediaItem,
+  MediaTarget,
+} from '../media/media';
 import {
   createFakeMediaAdapter,
+  fakeAdapters as makeFakeAdapters,
   fakeItems,
 } from '../testing/fake-media-adapter';
 import { MediaEditor, provideMediaEditor } from './media-editor';
@@ -28,6 +34,10 @@ const tabTexts = () =>
   Array.from(document.body.querySelectorAll('[role="tab"]')).map((t) =>
     t.textContent?.trim(),
   );
+const tabNamed = (label: string) =>
+  Array.from(document.body.querySelectorAll<HTMLElement>('[role="tab"]')).find(
+    (t) => t.textContent?.trim() === label,
+  ) as HTMLElement;
 
 async function click(label: string): Promise<void> {
   const button = Array.from(document.body.querySelectorAll('button')).find(
@@ -84,14 +94,16 @@ describe('MediaEditor', () => {
     TestBed.inject(Dialog).closeAll();
   });
 
-  function configure(): void {
+  function configure(
+    value: Record<MediaTarget['kind'], MediaAdapter> = adapters(),
+  ): void {
     TestBed.configureTestingModule({
       providers: [
         provideRouter([]),
         provideCommandRegistry({}),
         provideRnfToasts({ closeLabel: 'Dismiss' }),
         provideMediaEditor(),
-        { provide: MEDIA_ADAPTERS, useValue: adapters() },
+        { provide: MEDIA_ADAPTERS, useValue: value },
       ],
     });
   }
@@ -303,5 +315,51 @@ describe('MediaEditor', () => {
       (b) => b.textContent?.trim() === 'Save',
     );
     expect(save?.disabled).toBe(true);
+  });
+
+  it('S4.1.5: disabled with reason', async () => {
+    configure(makeFakeAdapters());
+    void TestBed.inject(MediaEditor).open(inboxItem.target);
+    await settle();
+    const replace = tabNamed('Replace');
+    expect(replace.getAttribute('aria-disabled')).toBe('true');
+    expect(replace.hasAttribute('disabled')).toBe(false);
+    replace.focus();
+    expect(document.activeElement).toBe(replace);
+    const ids = (replace.getAttribute('aria-describedby') ?? '').split(' ');
+    expect(
+      ids.some(
+        (id) =>
+          document.getElementById(id)?.textContent ===
+          'Replace works on library tracks only.',
+      ),
+    ).toBe(true);
+    replace.click();
+    await settle();
+    expect(replace.getAttribute('aria-selected')).not.toBe('true');
+    expect(tabNamed('Tags').getAttribute('aria-selected')).toBe('true');
+    for (const label of ['Tags', 'Artwork', 'Trim', 'Checks']) {
+      expect(tabNamed(label).getAttribute('aria-disabled')).not.toBe('true');
+    }
+    await click('Close');
+    void TestBed.inject(MediaEditor).open(track42.target);
+    await settle();
+    expect(tabNamed('Replace').getAttribute('aria-disabled')).not.toBe('true');
+    expect(tabNamed('Replace').hasAttribute('aria-describedby')).toBe(false);
+  });
+
+  it('S4.1.5: selected tab falls back', async () => {
+    configure(makeFakeAdapters());
+    void TestBed.inject(MediaEditor).open(track42.target, [
+      track42.target,
+      inboxItem.target,
+    ]);
+    await settle();
+    tabNamed('Replace').click();
+    await settle();
+    expect(tabNamed('Replace').getAttribute('aria-selected')).toBe('true');
+    await mod('ArrowDown');
+    expect(h2()).toBe('x');
+    expect(tabNamed('Tags').getAttribute('aria-selected')).toBe('true');
   });
 });

@@ -5,6 +5,7 @@ import {
   DestroyRef,
   WritableSignal,
   computed,
+  effect,
   inject,
   signal,
 } from '@angular/core';
@@ -23,13 +24,16 @@ import {
   RnfTabPanel,
   RnfTabs,
   RnfTone,
+  RnfTooltip,
 } from '@rn-forge/ng-tailwind';
 import { concat, firstValueFrom, of, switchMap } from 'rxjs';
 import { QualityPipe } from '../../core/format';
 import { DryRunFlow } from '../dry-run/dry-run-flow';
 import {
+  Capabilities,
   MediaAdapter,
   MediaItem,
+  MediaOp,
   MediaTarget,
   TagValues,
 } from '../media/media';
@@ -62,6 +66,14 @@ const CHECK_BADGES: Record<
   unchecked: { tone: 'neutral', label: 'Not checked' },
 };
 
+const TABS: readonly { value: string; label: string; op: MediaOp }[] = [
+  { value: 'tags', label: 'Tags', op: 'tags' },
+  { value: 'artwork', label: 'Artwork', op: 'artwork' },
+  { value: 'trim', label: 'Trim', op: 'trim' },
+  { value: 'replace', label: 'Replace', op: 'replace' },
+  { value: 'checks', label: 'Checks', op: 'check' },
+];
+
 /** The media editor's side panel: header and tabs for one target, with previous and next. */
 @Component({
   selector: 'app-media-editor-panel',
@@ -78,6 +90,7 @@ const CHECK_BADGES: Record<
     RnfTabList,
     RnfTabPanel,
     RnfTabs,
+    RnfTooltip,
   ],
   template: `
     <rnf-modal [dirty]="dirty()" [discard]="discard">
@@ -102,11 +115,18 @@ const CHECK_BADGES: Record<
       }
       <rnf-tabs [(selected)]="tab">
         <div rnfTabList ariaLabel="Editor sections">
-          <button rnfTab type="button" value="tags">Tags</button>
-          <button rnfTab type="button" value="artwork">Artwork</button>
-          <button rnfTab type="button" value="trim">Trim</button>
-          <button rnfTab type="button" value="replace">Replace</button>
-          <button rnfTab type="button" value="checks">Checks</button>
+          @for (t of tabs; track t.value) {
+            <button
+              rnfTab
+              type="button"
+              [value]="t.value"
+              [disabled]="!caps()[t.op].available"
+              [rnfTooltip]="
+                caps()[t.op].available ? null : caps()[t.op].reason
+              ">
+              {{ t.label }}
+            </button>
+          }
         </div>
         <div rnfTabPanel value="tags">
           @if (item(); as item) {
@@ -139,9 +159,14 @@ export class MediaEditorPanel {
   private readonly flow = inject(DryRunFlow);
 
   protected readonly discard = DISCARD_CHANGES;
+  protected readonly tabs = TABS;
   protected readonly tab = signal<string>('tags');
   private readonly index = signal(this.data.index);
   private readonly target = computed(() => this.data.list[this.index()]);
+  protected readonly caps = computed<Capabilities>(() => {
+    const t = this.target();
+    return this.data.adapters[t.kind].capabilities(t)();
+  });
   private confirming = false;
 
   /** Whether the panel holds edits that a move or close would lose; the tags form sets it. */
@@ -177,6 +202,12 @@ export class MediaEditorPanel {
       opts,
       destroyRef,
     );
+    effect(() => {
+      const op = TABS.find((t) => t.value === this.tab())?.op;
+      if (op !== undefined && op !== 'tags' && !this.caps()[op].available) {
+        this.tab.set('tags');
+      }
+    });
   }
 
   protected checkBadge(item: MediaItem): { tone: RnfTone; label: string } {
