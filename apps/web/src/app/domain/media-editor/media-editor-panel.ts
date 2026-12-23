@@ -30,11 +30,14 @@ import { concat, firstValueFrom, of, switchMap } from 'rxjs';
 import { QualityPipe } from '../../core/format';
 import { DryRunFlow } from '../dry-run/dry-run-flow';
 import {
+  ApplyResult,
   Capabilities,
   MediaAdapter,
   MediaItem,
   MediaOp,
   MediaTarget,
+  PATH_MISMATCH,
+  Plan,
   TagValues,
 } from '../media/media';
 import { MediaTagsForm } from './tags-form';
@@ -136,15 +139,46 @@ const TABS: readonly { value: string; label: string; op: MediaOp }[] = [
         <div rnfTabPanel value="artwork"></div>
         <div rnfTabPanel value="trim"></div>
         <div rnfTabPanel value="replace"></div>
-        <div rnfTabPanel value="checks"></div>
+        <div rnfTabPanel value="checks">
+          @if (item(); as item) {
+            @if (item.check.issues.length === 0) {
+              <p>No check issues</p>
+            } @else {
+              <ul>
+                @for (issue of item.check.issues; track $index) {
+                  <li>{{ issue.message }}</li>
+                }
+              </ul>
+            }
+            @if (pathMismatch()) {
+              <button
+                type="button"
+                rnfButton
+                [disabled]="!caps().tags.available || dirty() || saving()"
+                [disabledReason]="actionReason('tags')"
+                (click)="fromPath()">
+                Update tags from path
+              </button>
+            }
+          }
+        </div>
       </rnf-tabs>
       <div rnfModalActions>
         <button type="button" rnfButton (click)="close()">Close</button>
         <button
           type="button"
           rnfButton
+          [disabled]="!caps().clean.available || dirty() || saving()"
+          [disabledReason]="actionReason('clean')"
+          (click)="clean()">
+          Clean tags
+        </button>
+        <button
+          type="button"
+          rnfButton
           variant="primary"
-          [disabled]="!dirty() || saving()"
+          [disabled]="!caps().tags.available || !dirty() || saving()"
+          [disabledReason]="caps().tags.available ? null : caps().tags.reason"
           (click)="save()">
           Save
         </button>
@@ -210,6 +244,18 @@ export class MediaEditorPanel {
     });
   }
 
+  protected readonly pathMismatch = computed(
+    () =>
+      this.item()?.check.issues.some((i) => i.code === PATH_MISMATCH) ?? false,
+  );
+
+  /** The reason a clean or tags-from-path action is disabled, or null. */
+  protected actionReason(op: 'clean' | 'tags'): string | null {
+    const cap = this.caps()[op];
+    if (!cap.available) return cap.reason ?? null;
+    return this.dirty() ? 'Save or discard your edits first.' : null;
+  }
+
   protected checkBadge(item: MediaItem): { tone: RnfTone; label: string } {
     return CHECK_BADGES[item.check.status];
   }
@@ -219,18 +265,46 @@ export class MediaEditorPanel {
     this.dirty.set(Object.keys(changes).length > 0);
   }
 
-  protected async save(): Promise<void> {
+  protected save(): Promise<void> {
     const target = this.target();
     const adapter = this.data.adapters[target.kind];
     const changes = this.changes();
+    return this.apply(
+      'Save tags',
+      () => firstValueFrom(adapter.saveTags(target, changes, true)),
+      (token) =>
+        firstValueFrom(adapter.saveTags(target, changes, false, token)),
+    );
+  }
+
+  protected clean(): Promise<void> {
+    const target = this.target();
+    const adapter = this.data.adapters[target.kind];
+    return this.apply(
+      'Clean tags',
+      () => firstValueFrom(adapter.cleanTags(target, true)),
+      (token) => firstValueFrom(adapter.cleanTags(target, false, token)),
+    );
+  }
+
+  protected fromPath(): Promise<void> {
+    const target = this.target();
+    const adapter = this.data.adapters[target.kind];
+    return this.apply(
+      'Update tags from path',
+      () => firstValueFrom(adapter.tagsFromPath(target, true)),
+      (token) => firstValueFrom(adapter.tagsFromPath(target, false, token)),
+    );
+  }
+
+  private async apply(
+    title: string,
+    preview: () => Promise<Plan>,
+    apply: (token: string) => Promise<ApplyResult>,
+  ): Promise<void> {
     this.saving.set(true);
     try {
-      const result = await this.flow.run({
-        title: 'Save tags',
-        preview: () => firstValueFrom(adapter.saveTags(target, changes, true)),
-        apply: (token) =>
-          firstValueFrom(adapter.saveTags(target, changes, false, token)),
-      });
+      const result = await this.flow.run({ title, preview, apply });
       if (result !== null) {
         this.clear();
         this.reload.update((n) => n + 1);

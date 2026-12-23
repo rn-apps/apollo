@@ -18,6 +18,8 @@ import { encodeTarget } from '../media/target-codec';
 export interface FakeMediaOptions {
   items?: MediaItem[];
   capabilities?: Partial<Capabilities>;
+  /** The tags the path implies; default `{}`. */
+  pathTags?: TagValues;
 }
 
 export interface FakeMediaAdapter extends MediaAdapter {
@@ -150,7 +152,65 @@ export function createFakeMediaAdapter(
     token?: string,
   ): Observable<Plan | ApplyResult> {
     record('cleanTags', target, dryRun, ...(dryRun ? [] : [token]));
-    return of(dryRun ? emptyPlan() : { batchId: `batch-${++batchCount}` });
+    const found = items.get(encodeTarget(target));
+    const dirty = Object.entries(found?.tags ?? {}).filter(
+      ([, v]) => typeof v === 'string' && v.trim() !== v,
+    ) as [string, string][];
+    if (!dryRun) {
+      if (found) {
+        found.tags = {
+          ...found.tags,
+          ...Object.fromEntries(dirty.map(([k, v]) => [k, v.trim()])),
+        };
+      }
+      return of({ batchId: `batch-${++batchCount}` });
+    }
+    return of({
+      items:
+        dirty.length === 0
+          ? []
+          : [
+              {
+                target,
+                before: Object.fromEntries(dirty),
+                after: Object.fromEntries(dirty.map(([k, v]) => [k, v.trim()])),
+              },
+            ],
+      refusals: [],
+      token: `plan-${++planCount}`,
+    });
+  }
+
+  function tagsFromPath(target: MediaTarget, dryRun: true): Observable<Plan>;
+  function tagsFromPath(
+    target: MediaTarget,
+    dryRun: false,
+    token: string,
+  ): Observable<ApplyResult>;
+  function tagsFromPath(
+    target: MediaTarget,
+    dryRun: boolean,
+    token?: string,
+  ): Observable<Plan | ApplyResult> {
+    record('tagsFromPath', target, dryRun, ...(dryRun ? [] : [token]));
+    const found = items.get(encodeTarget(target));
+    const pathTags = options.pathTags ?? {};
+    if (!dryRun) {
+      if (found) found.tags = { ...found.tags, ...pathTags };
+      return of({ batchId: `batch-${++batchCount}` });
+    }
+    const before: TagValues = {};
+    for (const key of Object.keys(pathTags)) {
+      before[key] = found?.tags[key] ?? null;
+    }
+    return of({
+      items:
+        Object.keys(pathTags).length === 0
+          ? []
+          : [{ target, before, after: pathTags }],
+      refusals: [],
+      token: `plan-${++planCount}`,
+    });
   }
 
   function trim(
@@ -214,6 +274,7 @@ export function createFakeMediaAdapter(
     },
     saveTags,
     cleanTags,
+    tagsFromPath,
     trim,
     replace,
   };

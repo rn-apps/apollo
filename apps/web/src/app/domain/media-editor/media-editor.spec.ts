@@ -1,3 +1,5 @@
+import { readdirSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { Dialog } from '@angular/cdk/dialog';
 import { ApplicationRef, Component } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
@@ -10,6 +12,7 @@ import {
   MediaAdapter,
   MediaItem,
   MediaTarget,
+  PATH_MISMATCH,
 } from '../media/media';
 import {
   createFakeMediaAdapter,
@@ -84,6 +87,19 @@ const items: MediaItem[] = [
     title: title as string,
   })),
 ];
+const mismatched = {
+  ...track42,
+  check: {
+    status: 'warning' as const,
+    issues: [{ code: PATH_MISMATCH, message: 'Path disagrees with tags' }],
+  },
+};
+function files(dir: string): string[] {
+  return readdirSync(dir, { withFileTypes: true }).flatMap((e) => {
+    const p = join(dir, e.name);
+    return e.isDirectory() ? files(p) : [p];
+  });
+}
 const adapters = () => ({
   track: createFakeMediaAdapter({ items }),
   inbox: createFakeMediaAdapter({ items }),
@@ -361,5 +377,123 @@ describe('MediaEditor', () => {
     await mod('ArrowDown');
     expect(h2()).toBe('x');
     expect(tabNamed('Tags').getAttribute('aria-selected')).toBe('true');
+  });
+
+  const applyInDialog = async () => {
+    const apply = Array.from(
+      document.body.querySelectorAll('app-dry-run-dialog button'),
+    ).find((b) => b.textContent?.trim() === 'Apply') as HTMLElement;
+    expect(apply, 'Apply button').toBeTruthy();
+    apply.click();
+    await settle();
+    await settle();
+  };
+  const buttonNamed = (label: string) =>
+    Array.from(document.body.querySelectorAll('button')).find(
+      (b) => b.textContent?.trim() === label,
+    ) as HTMLButtonElement;
+  const expectReason = (label: string, reason: string) => {
+    const b = buttonNamed(label);
+    expect(b, `button ${label}`).toBeTruthy();
+    expect(b.getAttribute('aria-disabled')).toBe('true');
+    expect(b.hasAttribute('disabled')).toBe(false);
+    b.focus();
+    expect(document.activeElement).toBe(b);
+    const ids = (b.getAttribute('aria-describedby') ?? '').split(' ');
+    expect(
+      ids.some((id) => document.getElementById(id)?.textContent === reason),
+    ).toBe(true);
+  };
+
+  it('S4.1.4: clean once', async () => {
+    const messy = {
+      ...track42,
+      tags: { ...track42.tags, title: 'So What ' },
+    };
+    const fakes = {
+      track: createFakeMediaAdapter({ items: [messy] }),
+      inbox: createFakeMediaAdapter(),
+    };
+    configure(fakes);
+    void TestBed.inject(MediaEditor).open(track42.target);
+    await settle();
+    await click('Clean tags');
+    const cleans = () => fakes.track.calls.filter((c) => c.op === 'cleanTags');
+    expect(cleans().map((c) => c.args)).toEqual([[true]]);
+    await applyInDialog();
+    expect(cleans().map((c) => c.args)).toEqual([[true], [false, 'plan-1']]);
+    expect(fieldInput('Title').value).toBe('So What');
+    const root = join(process.cwd(), 'apps/web/src');
+    const callers = files(root)
+      .filter((f) => f.endsWith('.ts') && !f.endsWith('.spec.ts'))
+      .filter((f) => /\.cleanTags\(/.test(readFileSync(f, 'utf8')))
+      .map((f) =>
+        f
+          .slice(root.length + 1)
+          .split('\\')
+          .join('/'),
+      );
+    expect(callers).toEqual(['app/domain/media-editor/media-editor-panel.ts']);
+  });
+
+  it('S4.1.4: checks tab', async () => {
+    const fakes = {
+      track: createFakeMediaAdapter({
+        items: [mismatched],
+        pathTags: { title: 'So What (Path)' },
+      }),
+      inbox: createFakeMediaAdapter(),
+    };
+    configure(fakes);
+    void TestBed.inject(MediaEditor).open(track42.target);
+    await settle();
+    tabNamed('Checks').click();
+    await settle();
+    expect(text()).toContain('Path disagrees with tags');
+    await click('Update tags from path');
+    await applyInDialog();
+    const calls = fakes.track.calls.filter((c) => c.op === 'tagsFromPath');
+    expect(calls.map((c) => c.args)).toEqual([[true], [false, 'plan-1']]);
+    tabNamed('Tags').click();
+    await settle();
+    expect(fieldInput('Title').value).toBe('So What (Path)');
+    await click('Close');
+    void TestBed.inject(MediaEditor).open(inboxItem.target);
+    await settle();
+    tabNamed('Checks').click();
+    await settle();
+    expect(text()).toContain('No check issues');
+    expect(buttonNamed('Update tags from path')).toBeUndefined();
+  });
+
+  it('S4.1.4: reason on disabled', async () => {
+    const fakes = {
+      track: createFakeMediaAdapter({
+        items: [mismatched],
+        capabilities: {
+          clean: { available: false, reason: 'Clean needs a library track.' },
+          tags: { available: false, reason: 'Tags are read-only here.' },
+        },
+      }),
+      inbox: createFakeMediaAdapter(),
+    };
+    configure(fakes);
+    void TestBed.inject(MediaEditor).open(track42.target);
+    await settle();
+    expectReason('Clean tags', 'Clean needs a library track.');
+    await click('Clean tags');
+    expect(fakes.track.calls.some((c) => c.op === 'cleanTags')).toBe(false);
+    tabNamed('Checks').click();
+    await settle();
+    expectReason('Update tags from path', 'Tags are read-only here.');
+    await click('Update tags from path');
+    expect(fakes.track.calls.some((c) => c.op === 'tagsFromPath')).toBe(false);
+    await click('Close');
+    TestBed.resetTestingModule();
+    configure();
+    void TestBed.inject(MediaEditor).open(track42.target);
+    await settle();
+    await type(fieldInput('Title'), 'Edited');
+    expectReason('Clean tags', 'Save or discard your edits first.');
   });
 });

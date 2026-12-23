@@ -110,6 +110,16 @@ export class TrackMediaAdapter implements MediaAdapter {
     return unavailable();
   }
 
+  tagsFromPath(t: MediaTarget, dryRun: true): Observable<Plan>;
+  tagsFromPath(
+    t: MediaTarget,
+    dryRun: false,
+    token: string,
+  ): Observable<ApplyResult>;
+  tagsFromPath(): Observable<Plan | ApplyResult> {
+    return unavailable();
+  }
+
   trim(t: MediaTarget, r: TrimRange, dryRun: true): Observable<Plan>;
   trim(
     t: MediaTarget,

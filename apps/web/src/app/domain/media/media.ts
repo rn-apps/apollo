@@ -82,6 +82,9 @@ export interface JobRef {
   jobId: string;
 }
 
+/** The check issue code for a file whose path disagrees with its tags. */
+export const PATH_MISMATCH = 'path-mismatch';
+
 /** What an apply returns: an audit batch, or a job that will produce one. */
 export type ApplyResult = { batchId: string } | JobRef;
 
@@ -109,6 +112,13 @@ export interface MediaAdapter {
   ): Observable<ApplyResult>;
   cleanTags(target: MediaTarget, dryRun: true): Observable<Plan>;
   cleanTags(
+    target: MediaTarget,
+    dryRun: false,
+    token: string,
+  ): Observable<ApplyResult>;
+  /** The tags the file's path implies, as a plan like `cleanTags`. */
+  tagsFromPath(target: MediaTarget, dryRun: true): Observable<Plan>;
+  tagsFromPath(
     target: MediaTarget,
     dryRun: false,
     token: string,
