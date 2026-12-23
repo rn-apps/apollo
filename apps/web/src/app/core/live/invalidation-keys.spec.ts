@@ -13,6 +13,7 @@ const ALL = Object.keys({
   check: true,
   apple_stats: true,
   trim: true,
+  undo: true,
 } satisfies Record<JobType, true>) as JobType[];
 
 describe('job invalidation table', () => {

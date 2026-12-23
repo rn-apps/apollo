@@ -1,0 +1,133 @@
+"""The undo preview: which of a batch's entries can still be reversed, and why not."""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+from functools import partial
+from pathlib import Path
+from typing import Final
+
+from beets.library import Library
+from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
+
+from apollo_api.index.actor import LibraryActor
+from apollo_api.index.dto import track_out
+from apollo_api.platform.models import AuditEntry, AuditOp, AuditState
+from apollo_api.workflows.audit import EXPORT_UNDO_REFUSED
+from apollo_api.workflows.plans import PlanItemOut, RefusalOut, Relocation, TargetState
+
+CHANGED_SINCE: Final = "changed-since"
+NOT_UNDOABLE: Final = "not-undoable"
+
+#: Ops whose `path_after` is a file on disk that must still exist.
+_FILE_OPS: Final = frozenset(
+    {
+        AuditOp.TAG_WRITE,
+        AuditOp.FILE_MOVE,
+        AuditOp.FILE_REPLACE,
+        AuditOp.ITEM_ADD,
+        AuditOp.INBOX_PROMOTE,
+    }
+)
+
+
+@dataclass(frozen=True, slots=True)
+class UndoPlan:
+    """An undo preview: its items and refusals, the refused entry ids and the token states."""
+
+    items: list[PlanItemOut]
+    refusals: list[RefusalOut]
+    refused: list[str]
+    states: list[TargetState]
+
+
+def _refusal(lib: Library, entry: AuditEntry) -> tuple[str, str] | None:
+    """Return the refusal code and message for an entry, or None when it can be reversed."""
+    op = entry.op
+    if op == AuditOp.EXPORT:
+        return NOT_UNDOABLE, EXPORT_UNDO_REFUSED
+    if op in _FILE_OPS and (
+        entry.path_after is None or not Path(entry.path_after).exists()
+    ):
+        return CHANGED_SINCE, f"{entry.path_after} no longer exists"
+    changed = (CHANGED_SINCE, f"track {entry.item_id} changed since this batch")
+    if op == AuditOp.TAG_WRITE:
+        item = None if entry.item_id is None else lib.get_item(entry.item_id)
+        if item is None:
+            return changed
+        current = track_out(item).model_dump()
+        if any(current.get(k) != v for k, v in (entry.tags_after or {}).items()):
+            return changed
+    if op == AuditOp.FILE_MOVE:
+        item = None if entry.item_id is None else lib.get_item(entry.item_id)
+        if item is None or str(item.filepath) != entry.path_after:
+            return changed
+    return None
+
+
+def _check(lib: Library, *, entries: list[AuditEntry]) -> UndoPlan:
+    """Build the plan for the entries, in the order given."""
+    plan = UndoPlan([], [], [], [])
+    for entry in entries:
+        path = entry.path_after
+        mtime = -1
+        if entry.op in _FILE_OPS and path is not None and Path(path).exists():
+            mtime = Path(path).stat().st_mtime_ns
+        plan.states.append(TargetState(entry.item_id or 0, path or "", mtime, None))
+        refusal = _refusal(lib, entry)
+        if refusal is not None:
+            plan.refusals.append(
+                RefusalOut(id=entry.item_id or 0, code=refusal[0], message=refusal[1])
+            )
+            plan.refused.append(entry.id)
+            continue
+        is_tag = entry.op == AuditOp.TAG_WRITE
+        relocation = (
+            Relocation.model_validate(
+                {"from": entry.path_after, "to": entry.path_before}
+            )
+            if entry.op == AuditOp.FILE_MOVE
+            else None
+        )
+        plan.items.append(
+            PlanItemOut(
+                id=entry.item_id or 0,
+                path=entry.path_after or entry.path_before or "",
+                before=dict(entry.tags_after or {}) if is_tag else {},
+                after=dict(entry.tags_before or {}) if is_tag else {},
+                relocation=relocation,
+            )
+        )
+    return plan
+
+
+async def plan_undo(
+    batch_id: str,
+    *,
+    sessions: async_sessionmaker[AsyncSession],
+    library: LibraryActor,
+) -> UndoPlan:
+    """Check a batch's reversible entries against the present; raise `LookupError` for an unknown batch."""
+    async with sessions() as session:
+        known = (
+            await session.execute(
+                select(AuditEntry.id).where(AuditEntry.batch_id == batch_id).limit(1)
+            )
+        ).first()
+        if known is None:
+            raise LookupError(f"audit batch {batch_id} not found")
+        entries = list(
+            (
+                await session.execute(
+                    select(AuditEntry)
+                    .where(
+                        AuditEntry.batch_id == batch_id,
+                        AuditEntry.state == AuditState.DONE,
+                        AuditEntry.undone_at.is_(None),
+                    )
+                    .order_by(AuditEntry.created_at.desc())
+                )
+            ).scalars()
+        )
+    return await library.run(partial(_check, entries=entries))

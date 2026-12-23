@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from datetime import datetime
-from typing import Annotated, Any, Literal, Self
+from typing import Annotated, Any, Final, Literal, Self
 
 from fastapi import APIRouter, Depends, Request, Response
 from pydantic import Field
@@ -27,6 +27,9 @@ from apollo_api.platform.db import Session
 router = APIRouter(prefix="/v1/jobs", tags=["jobs"])
 
 PAGE = page_params(cap=100, default=50)
+
+#: Job types queued only through their own route, behind a plan token.
+ROUTE_ONLY: Final = frozenset({JobType.UNDO})
 
 
 class JobSubmit(WireModel):
@@ -113,6 +116,8 @@ async def submit_job(body: JobSubmit, worker: Worker) -> JobSubmitted:
     """Queue a job of a type that has a handler."""
     if body.type not in JOB_SPECS:
         raise ValidationFailed("no handler for job type {}", body.type)
+    if body.type in ROUTE_ONLY:
+        raise ValidationFailed("job type {} is queued through its own route", body.type)
     return JobSubmitted(job_id=await worker.enqueue(body.type, body.payload))
 
 

@@ -93,9 +93,10 @@ def test_s1_6_1_3_settings_wired(monkeypatch: pytest.MonkeyPatch) -> None:
     get_settings.cache_clear()
     monkeypatch.setattr(worker_module, "JobWorker", recorder)
     library = object()
-    build_worker(cast(Any, object()), cast(Any, library), get_settings())
+    sessions = object()
+    build_worker(cast(Any, sessions), cast(Any, library), get_settings())
     kwargs = seen["kwargs"]
     assert kwargs["leftover_pending"] == "hold"
     assert kwargs["max_workers"] == 4
     assert kwargs["history_limit"] == 7
-    assert kwargs["resources"] == {"library": library}
+    assert kwargs["resources"] == {"library": library, "sessions": sessions}

@@ -404,7 +404,7 @@ export type JobSubmitted = {
  *
  * Job types apollo runs; the keys of `JOB_SPECS`.
  */
-export type JobType = 'scan' | 'relocate' | 'bulk_edit' | 'download' | 'replace' | 'apple_sync' | 'intake' | 'artwork' | 'check' | 'apple_stats' | 'trim';
+export type JobType = 'scan' | 'relocate' | 'bulk_edit' | 'download' | 'replace' | 'apple_sync' | 'intake' | 'artwork' | 'check' | 'apple_stats' | 'trim' | 'undo';
 
 /**
  * Page[AlbumOut]
@@ -921,6 +921,22 @@ export type TrackPatch = {
     changes: {
         [key: string]: TagValue;
     };
+    /**
+     * Dryrun
+     */
+    dryRun?: boolean;
+    /**
+     * Plantoken
+     */
+    planToken?: string | null;
+};
+
+/**
+ * UndoIn
+ *
+ * An undo of one batch; a dry run unless `dry_run` is false.
+ */
+export type UndoIn = {
     /**
      * Dryrun
      */
@@ -1468,6 +1484,94 @@ export type AlbumTracksListResponses = {
 };
 
 export type AlbumTracksListResponse = AlbumTracksListResponses[keyof AlbumTracksListResponses];
+
+export type UndoCreateData = {
+    body: UndoIn;
+    path: {
+        /**
+         * Batch Id
+         */
+        batch_id: string;
+    };
+    query?: never;
+    url: '/v1/audit/batches/{batch_id}/undo';
+};
+
+export type UndoCreateErrors = {
+    /**
+     * Bad Request
+     */
+    400: ProblemDetail;
+    /**
+     * Unauthorized
+     */
+    401: ProblemDetail;
+    /**
+     * Forbidden
+     */
+    403: ProblemDetail;
+    /**
+     * Not Found
+     */
+    404: ProblemDetail;
+    /**
+     * Conflict
+     */
+    409: ProblemDetail;
+    /**
+     * Precondition Failed
+     */
+    412: ProblemDetail;
+    /**
+     * Content Too Large
+     */
+    413: ProblemDetail;
+    /**
+     * Unsupported Media Type
+     */
+    415: ProblemDetail;
+    /**
+     * Unprocessable Content
+     */
+    422: ProblemDetail;
+    /**
+     * Precondition Required
+     */
+    428: ProblemDetail;
+    /**
+     * Too Many Requests
+     */
+    429: ProblemDetail;
+    /**
+     * Internal Server Error
+     */
+    500: ProblemDetail;
+    /**
+     * Bad Gateway
+     */
+    502: ProblemDetail;
+    /**
+     * Service Unavailable
+     */
+    503: ProblemDetail;
+};
+
+export type UndoCreateError = UndoCreateErrors[keyof UndoCreateErrors];
+
+export type UndoCreateResponses = {
+    /**
+     * Response Undocreate
+     *
+     * Successful Response
+     */
+    200: PlanOut | JobSubmitted;
+    /**
+     * The undo job is queued.
+     */
+    202: JobSubmitted;
+};
+
+export type UndoCreateResponse = UndoCreateResponses[keyof UndoCreateResponses];
 
 export type EventsListData = {
     body?: never;

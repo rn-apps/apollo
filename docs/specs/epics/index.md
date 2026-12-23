@@ -24,6 +24,7 @@ Jump to:
 | [E5 — Library browse](E1-E10/E5-library-browse/index.md) | Active | 6 Active | release-1 |
 | [E6 — Tag editing](E1-E10/E6-tag-editing/index.md) | Active | 1 Active · 5 New | release-1 |
 | [E12 — Home, status and settings](E11-E20/E12-home-status-settings/index.md) | Active | 3 Active · 1 New | release-1 |
+| [E14 — Audit and maintenance](E11-E20/E14-audit-and-maintenance/index.md) | Active | 1 Active · 4 New | release-1 |
 
 ### New
 
@@ -35,7 +36,6 @@ Jump to:
 | [E10 — Trim and replace](E1-E10/E10-trim-and-replace/index.md) | New | 2 New | — |
 | [E11 — Checks and relocation](E11-E20/E11-checks-and-relocation/index.md) | New | 5 New | — |
 | [E13 — Playlists and Apple Music](E11-E20/E13-playlists-and-apple-music/index.md) | New | 7 New | — |
-| [E14 — Audit and maintenance](E11-E20/E14-audit-and-maintenance/index.md) | New | 5 New | release-1 |
 | [E15 — Acceptance and cutover](E11-E20/E15-acceptance-and-cutover/index.md) | New | 3 New | — |
 
 ## By number
@@ -62,7 +62,7 @@ Jump to:
 | [E11 — Checks and relocation](E11-E20/E11-checks-and-relocation/index.md) | New | 5 New | — |
 | [E12 — Home, status and settings](E11-E20/E12-home-status-settings/index.md) | Active | 3 Active · 1 New | release-1 |
 | [E13 — Playlists and Apple Music](E11-E20/E13-playlists-and-apple-music/index.md) | New | 7 New | — |
-| [E14 — Audit and maintenance](E11-E20/E14-audit-and-maintenance/index.md) | New | 5 New | release-1 |
+| [E14 — Audit and maintenance](E11-E20/E14-audit-and-maintenance/index.md) | Active | 1 Active · 4 New | release-1 |
 | [E15 — Acceptance and cutover](E11-E20/E15-acceptance-and-cutover/index.md) | New | 3 New | — |
 
 <!-- END derived epics -->
