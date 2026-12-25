@@ -19,6 +19,7 @@ import type { TrackOut } from '../../api/client';
 import { provideApiClient } from '../../core/api-client';
 import type { StatusFrame } from '../../core/live/frames';
 import { LiveState } from '../../core/live/live-state';
+import { Player } from '../../domain/player/player';
 import { NAV_ITEMS } from '../../shell/navigation';
 import { SongsPage } from './songs-page';
 import { trackEditorProviders } from '../../domain/media-editor/track-editor-providers';
@@ -444,5 +445,43 @@ describe('songs page', () => {
     await next();
     expect(document.body.querySelector('app-job-dialog')).toBeTruthy();
     expect(document.body.querySelector('app-job-progress')).toBeTruthy();
+  });
+
+  it('S5.6.3: play selection', async () => {
+    const play = vi
+      .spyOn(TestBed.inject(Player), 'play')
+      .mockImplementation(() => undefined);
+    const { harness } = await open('/library', {
+      items: [t1, t2, t3],
+      nextPageToken: null,
+      totalSize: 3,
+    });
+    const grid = await TestbedHarnessEnvironment.harnessForFixture(
+      harness.fixture,
+      GridHarness,
+    );
+    const rows = await grid.getRows();
+    await rows[2].click();
+    await rows[0].click({ control: true });
+    await rows[1].click({ control: true });
+    await settle(harness.fixture);
+    Array.from(
+      (
+        harness.fixture.nativeElement as HTMLElement
+      ).querySelectorAll<HTMLButtonElement>('rnf-toolbar button'),
+    )
+      .find((b) => b.textContent?.trim() === 'Play 3')
+      ?.click();
+    await settle(harness.fixture);
+    expect(play).toHaveBeenCalledTimes(1);
+    expect(play).toHaveBeenCalledWith(
+      [t1, t2, t3].map((t) => ({
+        key: `track:${t.id}`,
+        title: t.title,
+        artist: t.artist,
+        src: `/v1/tracks/${t.id}/audio`,
+        artworkSrc: null,
+      })),
+    );
   });
 });

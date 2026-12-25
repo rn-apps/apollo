@@ -1,0 +1,19 @@
+import { MediaTarget } from '../media/media';
+import { encodeTarget } from '../media/target-codec';
+import { MediaRow } from '../workspace/media-list';
+import type { PlayerItem } from './queue';
+
+/** A row of a track list as a queue entry; the file name stands in for a blank title. */
+export function trackPlayerItem(row: MediaRow): PlayerItem {
+  const { target, values } = row;
+  const { id } = target as Extract<MediaTarget, { kind: 'track' }>;
+  const title = String(values['title'] ?? '');
+  const path = String(values['path'] ?? '');
+  return {
+    key: encodeTarget(target),
+    title: title.trim() ? title : path.slice(path.lastIndexOf('/') + 1),
+    artist: String(values['artist'] ?? ''),
+    src: `/v1/tracks/${id}/audio`,
+    artworkSrc: null,
+  };
+}

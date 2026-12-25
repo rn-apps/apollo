@@ -11,7 +11,7 @@ describe('S4.1.1: fake adapters', () => {
     adapters.track.load(track).subscribe((i) => (title = i.title));
     expect(title).toBe('So What');
     let path = '';
-    adapters.inbox.load(inbox).subscribe((i) => (path = i.audioUrl));
+    adapters.inbox.load(inbox).subscribe((i) => (path = i.audioUrl ?? ''));
     expect(path).not.toBe('');
     let error: Error | undefined;
     adapters.track

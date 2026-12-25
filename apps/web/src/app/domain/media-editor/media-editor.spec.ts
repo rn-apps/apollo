@@ -33,6 +33,7 @@ import {
   MediaTarget,
   PATH_MISMATCH,
 } from '../media/media';
+import { Player } from '../player/player';
 import {
   createFakeMediaAdapter,
   fakeAdapters as makeFakeAdapters,
@@ -246,6 +247,61 @@ describe('MediaEditor', () => {
     const inbox = document.body.querySelector('app-media-editor-panel');
     expect(inbox?.querySelector('img')).toBeNull();
     expect(inbox?.textContent).toContain('Checks pass');
+  });
+
+  const previewButton = () =>
+    Array.from(
+      document.body.querySelectorAll<HTMLButtonElement>(
+        'app-media-editor-panel button',
+      ),
+    ).find((b) =>
+      ['Preview', 'Pause preview'].includes(b.textContent?.trim() ?? ''),
+    );
+
+  it('S5.6.3: preview in editor', async () => {
+    configure();
+    const player = TestBed.inject(Player);
+    const audio = document.createElement('audio');
+    audio.play = () => Promise.resolve();
+    audio.pause = () => undefined;
+    player.attach(audio);
+    const play = vi.spyOn(player, 'play');
+    const toggle = vi.spyOn(player, 'toggle');
+
+    void TestBed.inject(MediaEditor).open(track42.target);
+    await settle();
+    await click('Preview');
+    expect(play).toHaveBeenCalledTimes(1);
+    expect(play).toHaveBeenCalledWith([
+      {
+        key: 'track:42',
+        title: 'So What',
+        artist: 'Miles Davis',
+        src: '/audio/track:42',
+        artworkSrc: '/art/42.jpg',
+      },
+    ]);
+
+    audio.dispatchEvent(new Event('play'));
+    await settle();
+    await click('Pause preview');
+    expect(toggle).toHaveBeenCalledTimes(1);
+    expect(play).toHaveBeenCalledTimes(1);
+  });
+
+  it('S5.6.3: no audio', async () => {
+    const silent = { ...track42, target: track(1), audioUrl: null };
+    const audible = { ...track42, target: track(2) };
+    configure({
+      track: createFakeMediaAdapter({ items: [silent, audible] }),
+      inbox: createFakeMediaAdapter(),
+    });
+    void TestBed.inject(MediaEditor).open(track(1), [track(1), track(2)]);
+    await settle();
+    expect(h2()).toBe('So What');
+    expect(previewButton()).toBeUndefined();
+    await mod('ArrowDown');
+    expect(previewButton()?.textContent?.trim()).toBe('Preview');
   });
 
   function fieldInput(label: string): HTMLInputElement {

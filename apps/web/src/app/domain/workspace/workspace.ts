@@ -67,10 +67,12 @@ export interface WorkspaceEmptyLink {
 export interface WorkspaceAction {
   /** Stable key, used to track the button. */
   id: string;
-  label: string;
+  /** Fixed text, or text for the number of selected items. */
+  label: string | ((count: number) => string);
   /** Whether the action can run on these targets; unavailable renders it disabled. */
   capability(targets: readonly MediaTarget[]): Capability;
-  run(targets: readonly MediaTarget[]): void;
+  /** `rows` are the selected rows the grid holds, in grid order. */
+  run(targets: readonly MediaTarget[], rows: readonly MediaRow[]): void;
 }
 
 /** Rows asked of the source per page. */
@@ -161,9 +163,10 @@ export const WORKSPACE_PAGE_SIZE = 100;
             [disabled]="!action.capability(targets()).available"
             [disabledReason]="action.capability(targets()).reason"
             (click)="
-              action.capability(targets()).available && action.run(targets())
+              action.capability(targets()).available &&
+                action.run(targets(), selectedRows())
             ">
-            {{ action.label }}
+            {{ label(action) }}
           </button>
         }
       </rnf-toolbar>
@@ -308,6 +311,9 @@ export class Workspace implements OnInit {
       .map((id) => decodeTarget(id))
       .filter((t): t is MediaTarget => t !== null);
   });
+  protected readonly selectedRows = computed(() =>
+    this.list.rows().filter((row) => this.selection.isSelected(row)),
+  );
   protected readonly editCapability = computed((): Capability => {
     const adapter = this.adapters?.[this.source().kind];
     if (!adapter) return { available: false };
@@ -367,6 +373,12 @@ export class Workspace implements OnInit {
       .then(() =>
         this.toasts.show({ message: 'Link copied', tone: 'success' }),
       );
+  }
+
+  protected label(action: WorkspaceAction): string {
+    return typeof action.label === 'string'
+      ? action.label
+      : action.label(this.count());
   }
 
   protected edit(): void {

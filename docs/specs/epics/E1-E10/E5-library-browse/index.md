@@ -14,7 +14,7 @@
 | [F5.3 — Albums](F5.3-albums.md) | Active | release-1 | 3 Closed |
 | [F5.4 — Artists, genres and composers](F5.4-facet-drilldowns.md) | Active | release-1 | 2 Closed |
 | [F5.5 — Column manager](F5.5-column-manager.md) | Active | release-1 | 2 Closed |
-| [F5.6 — Audio preview](F5.6-audio-preview.md) | Active | release-1 | 1 New · 3 Closed |
+| [F5.6 — Audio preview](F5.6-audio-preview.md) | Active | release-1 | 4 Closed |
 
 <!-- END derived features -->
 

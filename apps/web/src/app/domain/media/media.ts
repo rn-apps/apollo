@@ -51,7 +51,7 @@ export interface MediaItem {
     issues: CheckIssue[];
   };
   artworkUrl: string | null;
-  audioUrl: string;
+  audioUrl: string | null;
   /** In seconds; null when unknown. */
   duration: number | null;
   quality: MediaQuality;

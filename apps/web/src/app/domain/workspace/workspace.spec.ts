@@ -635,6 +635,29 @@ describe('workspace', () => {
       expect(run).not.toHaveBeenCalled();
     });
 
+    it('S5.6.3: rows in grid order', async () => {
+      const run = vi.fn();
+      const rows = fakeMediaRows('track', 3);
+      const { fixture, grid } = await mount({
+        source: createFakeMediaList({ rows }),
+        bulkActions: [
+          {
+            id: 'play',
+            label: (n) => `Play ${n}`,
+            capability: () => ({ available: true }),
+            run,
+          },
+        ],
+      });
+      await (await rowAt(grid, 2)).click();
+      await (await rowAt(grid, 0)).click({ control: true });
+      await settle(fixture);
+      button(fixture, 'Play 2')?.click();
+      await settle(fixture);
+      expect(run).toHaveBeenCalledTimes(1);
+      expect(run.mock.calls[0][1]).toEqual([rows[0], rows[2]]);
+    });
+
     it('S4.2.2: row opens editor', async () => {
       const open = vi.fn().mockResolvedValue(undefined);
       const { fixture, grid } = await mount(

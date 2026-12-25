@@ -44,6 +44,8 @@ import {
   TagValues,
   TrimRange,
 } from '../media/media';
+import { encodeTarget } from '../media/target-codec';
+import { Player } from '../player/player';
 import { MediaReplaceForm } from './replace-form';
 import { MediaTagsForm } from './tags-form';
 import { MediaTrimForm } from './trim-form';
@@ -122,6 +124,14 @@ const TABS: readonly { value: string; label: string; op: MediaOp }[] = [
               <rnf-status-badge
                 [tone]="checkBadge(item).tone"
                 [label]="checkBadge(item).label" />
+              @if (item.audioUrl !== null) {
+                <button
+                  type="button"
+                  rnfButton
+                  (click)="preview(item, item.audioUrl)">
+                  {{ previewing() ? 'Pause preview' : 'Preview' }}
+                </button>
+              }
             </div>
           </div>
         </div>
@@ -228,6 +238,7 @@ export class MediaEditorPanel {
   private readonly ref = inject<DialogRef<void>>(DialogRef);
   private readonly confirm = inject(RnfConfirm);
   private readonly flow = inject(DryRunFlow);
+  private readonly player = inject(Player);
 
   protected readonly discard = DISCARD_CHANGES;
   protected readonly tabs = TABS;
@@ -261,6 +272,13 @@ export class MediaEditorPanel {
       ),
     ),
     { initialValue: null },
+  );
+
+  /** Whether the player is playing the open item. */
+  protected readonly previewing = computed(
+    () =>
+      this.player.playing() &&
+      this.player.current()?.key === encodeTarget(this.target()),
   );
 
   constructor() {
@@ -301,6 +319,17 @@ export class MediaEditorPanel {
 
   protected checkBadge(item: MediaItem): { tone: RnfTone; label: string } {
     return CHECK_BADGES[item.check.status];
+  }
+
+  /** Plays the item, or toggles it when the player already holds it. */
+  protected preview(item: MediaItem, src: string): void {
+    const key = encodeTarget(item.target);
+    if (this.player.current()?.key === key) {
+      this.player.toggle();
+      return;
+    }
+    const { title, artist, artworkUrl } = item;
+    this.player.play([{ key, title, artist, src, artworkSrc: artworkUrl }]);
   }
 
   protected edited(changes: TagValues): void {
