@@ -12,8 +12,14 @@ export class BulkEdit {
   private readonly modals = inject(RnfModals);
   private readonly adapters = inject(BULK_ADAPTERS, { optional: true });
 
-  /** Resolves with the apply's result, or null when the panel is dismissed. */
-  async open(targets: readonly MediaTarget[]): Promise<ApplyResult | null> {
+  /**
+   * Resolves with the apply's result, or null when the panel is dismissed.
+   * `options.fields` limits the panel to those keys, in that order.
+   */
+  async open(
+    targets: readonly MediaTarget[],
+    options?: { fields?: string[] },
+  ): Promise<ApplyResult | null> {
     const kind = targets[0].kind;
     const adapter = this.adapters?.[kind];
     if (!adapter) throw new Error(`No bulk adapter for ${kind}`);
@@ -23,7 +29,7 @@ export class BulkEdit {
       ApplyResult | null
     >(BulkEditPanel, {
       size: 'drawer',
-      data: { targets: [...targets], adapter },
+      data: { targets: [...targets], adapter, fields: options?.fields },
     });
     return (await firstValueFrom(ref.closed, { defaultValue: null })) ?? null;
   }

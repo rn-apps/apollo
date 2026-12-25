@@ -5,7 +5,7 @@ import {
   provideHttpClientTesting,
   TestRequest,
 } from '@angular/common/http/testing';
-import { ApplicationInitStatus, signal } from '@angular/core';
+import { ApplicationInitStatus, Component, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
@@ -13,12 +13,13 @@ import {
   provideCommandRegistry,
   provideRnForgeCoreConfig,
 } from '@rn-forge/ng/core';
-import { provideRnfToasts } from '@rn-forge/ng-tailwind';
+import { provideRnfToasts, RnfToasts } from '@rn-forge/ng-tailwind';
 import { GridHarness } from '@rn-forge/ng-tailwind/testing';
 import type { AlbumOut, TrackOut } from '../../api/client';
 import { provideApiClient } from '../../core/api-client';
-import type { StatusFrame } from '../../core/live/frames';
+import type { JobFrame, StatusFrame } from '../../core/live/frames';
 import { LiveState } from '../../core/live/live-state';
+import { BulkEdit } from '../../domain/bulk-edit/bulk-edit';
 import { trackEditorProviders } from '../../domain/media-editor/track-editor-providers';
 import { AlbumPage } from './album-page';
 
@@ -58,13 +59,32 @@ const track = (id: number, title: string): TrackOut => ({
 const t1 = track(1, 'So What');
 const t2 = track(2, 'Freddie Freeloader');
 
-const live = {
-  status: signal<StatusFrame | null>({
-    worker: { state: 'running', held: 0 },
-    capabilities: { library_mutation: { available: true, reason: null } },
-  }),
-  lastFrames: signal(new Map()),
+const ready: StatusFrame = {
+  worker: { state: 'running', held: 0 },
+  capabilities: { library_mutation: { available: true, reason: null } },
 };
+
+const live = {
+  status: signal<StatusFrame | null>(ready),
+  lastFrames: signal(new Map<string, JobFrame>()),
+};
+
+const bulk = { open: vi.fn() };
+
+const jobFrame = (id: string, state: JobFrame['state']): JobFrame => ({
+  id,
+  type: 'bulk_edit',
+  state,
+  progress: 1,
+  progressNote: null,
+  error: null,
+  createdAt: '2026-01-01T00:00:00Z',
+  startedAt: null,
+  finishedAt: null,
+});
+
+@Component({ template: '' })
+class Albums {}
 
 const param = (req: TestRequest, name: string) =>
   new URL(req.request.urlWithParams, 'http://apollo.local').searchParams.get(
@@ -81,14 +101,21 @@ describe('album page', () => {
 
   beforeEach(async () => {
     localStorage.clear();
+    live.status.set(ready);
+    live.lastFrames.set(new Map());
+    bulk.open.mockReset().mockResolvedValue({ jobId: 'j1' });
     TestBed.configureTestingModule({
       providers: [
         provideRouter([
           {
             path: 'albums/:id',
             component: AlbumPage,
-            providers: trackEditorProviders(),
+            providers: [
+              ...trackEditorProviders(),
+              { provide: BulkEdit, useValue: bulk },
+            ],
           },
+          { path: 'albums', component: Albums },
         ]),
         provideHttpClient(),
         provideHttpClientTesting(),
@@ -264,5 +291,151 @@ describe('album page', () => {
     await answerTracks([t2], 'def');
     expect(h1()).toBe('Blue Train');
     expect(titles()).toEqual(['Freddie Freeloader']);
+  });
+
+  const editButton = () => {
+    const found = [...el().querySelectorAll('button')].find(
+      (b) => b.textContent?.trim() === 'Edit album',
+    );
+    expect(found, 'button Edit album').toBeTruthy();
+    return found as HTMLButtonElement;
+  };
+  const description = (b: HTMLElement) =>
+    (b.getAttribute('aria-describedby') ?? '')
+      .split(' ')
+      .map((id) => document.getElementById(id)?.textContent);
+  const isIds = (r: { urlWithParams: string }) => {
+    const url = new URL(r.urlWithParams, 'http://apollo.local');
+    return (
+      url.pathname.endsWith('/v1/albums/abc/tracks') &&
+      url.searchParams.get('pageSize') === '500'
+    );
+  };
+  const answerIds = async (ids: number[], nextPageToken: string | null) => {
+    const req = http.expectOne(isIds);
+    req.flush({
+      items: ids.map((id) => track(id, `T${id}`)),
+      nextPageToken,
+      totalSize: 12,
+    });
+    await next();
+    return req;
+  };
+  const loadPage = async () => {
+    await mount();
+    await answerAlbum();
+    await answerTracks([t1]);
+  };
+  const edit = async () => {
+    await loadPage();
+    editButton().click();
+    await next();
+    await answerIds([1, 2], null);
+  };
+  const emit = async (...frames: JobFrame[]) => {
+    live.lastFrames.set(new Map(frames.map((f) => [f.id, f])));
+    await next();
+  };
+
+  it('S6.6.1: edit album', async () => {
+    await loadPage();
+    editButton().click();
+    await next();
+    expect(editButton().getAttribute('aria-disabled')).toBe('true');
+    expect(description(editButton())).toContain("Loading the album's tracks");
+    const ids = Array.from({ length: 12 }, (_, i) => i + 1);
+    const first = await answerIds(ids.slice(0, 8), 'p2');
+    expect(param(first, 'pageToken')).toBeNull();
+    const second = await answerIds(ids.slice(8), null);
+    expect(param(second, 'pageToken')).toBe('p2');
+    expect(bulk.open).toHaveBeenCalledExactlyOnceWith(
+      ids.map((id) => ({ kind: 'track', id })),
+      {
+        fields: [
+          'album',
+          'albumartist',
+          'year',
+          'disctotal',
+          'genres',
+          'comp',
+          'labels',
+        ],
+      },
+    );
+    expect(editButton().getAttribute('aria-disabled')).not.toBe('true');
+  });
+
+  it('S6.6.1: renamed', async () => {
+    await edit();
+    await emit(jobFrame('j1', 'succeeded'));
+    await fail(404, '/problems/not-found', 'No such album');
+    http
+      .expectOne((r) => r.url.endsWith('/v1/tracks/1'))
+      .flush({ ...t1, album: 'New' });
+    await next();
+    expect(TestBed.inject(Router).url).toBe('/albums?q=New');
+  });
+
+  it('S6.6.1: refreshed', async () => {
+    await edit();
+    await emit(jobFrame('j1', 'succeeded'));
+    await answerAlbum(album({ year: 1960 }));
+    await answerTracks([t1]);
+    expect(meta()).toContain('1960');
+    await emit(jobFrame('j1', 'succeeded'), jobFrame('j2', 'succeeded'));
+    http.expectNone(isAlbum('abc'));
+    http.expectNone(anyTracks);
+  });
+
+  it('S6.6.1: job failed', async () => {
+    await edit();
+    await emit(jobFrame('j1', 'failed'));
+    http.expectNone(isAlbum('abc'));
+    http.expectNone(anyTracks);
+  });
+
+  it('S6.6.1: capability', async () => {
+    live.status.set({
+      ...ready,
+      capabilities: {
+        library_mutation: { available: false, reason: 'Sync is active' },
+      },
+    });
+    await loadPage();
+    expect(editButton().getAttribute('aria-disabled')).toBe('true');
+    editButton().focus();
+    expect(description(editButton())).toContain('Sync is active');
+    editButton().click();
+    await next();
+    http.expectNone(anyTracks);
+    expect(bulk.open).not.toHaveBeenCalled();
+  });
+
+  it('S6.6.1: page failure', async () => {
+    await loadPage();
+    editButton().click();
+    await next();
+    await answerIds([1], 'p2');
+    http
+      .expectOne((r) => r.url.includes('/v1/albums/abc/tracks'))
+      .flush(
+        {
+          type: '/problems/internal',
+          title: 'Error',
+          status: 500,
+          detail: 'The index is broken',
+        },
+        {
+          status: 500,
+          statusText: 'Error',
+          headers: { 'Content-Type': 'application/problem+json' },
+        },
+      );
+    await next();
+    expect(bulk.open).not.toHaveBeenCalled();
+    const toasts = TestBed.inject(RnfToasts).toasts();
+    expect(toasts.map((t) => t.options)).toEqual([
+      { message: 'The index is broken', tone: 'danger' },
+    ]);
   });
 });

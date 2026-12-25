@@ -14,7 +14,7 @@
 | [F6.3 — Common tags](F6.3-common-tags.md) | Closed | release-1 | 1 Closed |
 | [F6.4 — Clean tags](F6.4-clean-tags.md) | Active | release-1 | 2 Closed |
 | [F6.5 — Identity editor](F6.5-identity-editor.md) | Active | release-1 | 2 Closed |
-| [F6.6 — Album edit](F6.6-album-edit.md) | New | release-1 | 1 New |
+| [F6.6 — Album edit](F6.6-album-edit.md) | Active | release-1 | 1 Closed |
 
 <!-- END derived features -->
 

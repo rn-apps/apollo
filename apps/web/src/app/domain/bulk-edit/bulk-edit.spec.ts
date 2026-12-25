@@ -219,4 +219,25 @@ describe('BulkEdit', () => {
     expect(fieldInput('Title')).toBeTruthy();
     expect(fieldInput('Genres')).toBeTruthy();
   });
+
+  it('S6.6.1: fields option', async () => {
+    const fake = setup();
+    void TestBed.inject(BulkEdit).open(targets, {
+      fields: ['year', 'title', 'nope'],
+    });
+    await settle();
+    const labels = Array.from(
+      document.body.querySelectorAll('rnf-field label'),
+    ).map((l) => l.textContent?.trim());
+    expect(labels).toEqual(['Year', 'Title']);
+
+    await type(fieldInput('Year'), '1960');
+    button('Save').click();
+    await settle();
+
+    const [preview] = fake.calls.filter((c) => c.op === 'apply');
+    expect(preview.args[1]).toEqual([
+      { op: 'set', field: 'year', value: 1960 },
+    ]);
+  });
 });

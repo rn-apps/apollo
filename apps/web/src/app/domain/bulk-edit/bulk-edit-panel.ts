@@ -30,6 +30,8 @@ export interface BulkEditData {
   targets: MediaTarget[];
   /** The targets' adapter, resolved by the opener: the root dialog cannot see a route's. */
   adapter: BulkAdapter;
+  /** The only fields to show, in order; unknown keys are skipped. All when absent. */
+  fields?: string[];
 }
 
 const asList = (v: TagValue): string[] => (Array.isArray(v) ? v : []);
@@ -154,9 +156,13 @@ export class BulkEditPanel {
   protected readonly untouched: RnfTriState<FieldDraft> = {
     state: 'untouched',
   };
-  protected readonly operations = computed(() =>
-    compileOperations(this.common()?.fields ?? [], this.states()),
-  );
+  protected readonly operations = computed(() => {
+    const common = this.common();
+    return compileOperations(
+      common ? this.editable(common) : [],
+      this.states(),
+    );
+  });
 
   protected readonly listBlank = (v: string[]): boolean => v.length === 0;
   protected readonly listEquals = (a: string[], b: string[]): boolean =>
@@ -171,7 +177,11 @@ export class BulkEditPanel {
   }
 
   protected editable(common: BulkCommon): FieldDescriptor[] {
-    return common.fields.filter((f) => !f.readOnly);
+    const keys = this.data.fields;
+    const fields = keys
+      ? keys.flatMap((key) => common.fields.filter((f) => f.key === key))
+      : common.fields;
+    return fields.filter((f) => !f.readOnly);
   }
 
   protected textInitial(
