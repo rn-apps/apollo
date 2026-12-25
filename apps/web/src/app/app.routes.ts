@@ -35,6 +35,11 @@ export const appRoutes: Route[] = [
     loadComponent: () =>
       import('./features/library/searches-page').then((m) => m.SearchesPage),
   },
+  {
+    path: 'settings',
+    loadComponent: () =>
+      import('./features/settings/settings-page').then((m) => m.SettingsPage),
+  },
   ...[
     'library/artists',
     'library/artists/:name',
@@ -50,7 +55,6 @@ export const appRoutes: Route[] = [
     'history',
     'apple',
     'maintenance',
-    'settings',
     'settings/annotations',
   ].map((path): Route => ({ path, loadComponent: placeholder })),
   { path: '**', redirectTo: '' },

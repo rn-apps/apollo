@@ -5,6 +5,7 @@ import { JobDetailPage } from './features/jobs/job-detail-page';
 import { JobsPage } from './features/jobs/jobs-page';
 import { SearchesPage } from './features/library/searches-page';
 import { SongsPage } from './features/library/songs-page';
+import { SettingsPage } from './features/settings/settings-page';
 import { NAV_ITEMS } from './shell/navigation';
 
 function paths(routes: Route[], base = ''): string[] {
@@ -85,4 +86,9 @@ it('S5.2.2: search (route)', async () => {
 it('S12.5.2: detail (route)', async () => {
   const detail = appRoutes.find((route) => route.path === 'jobs/:id');
   expect(await detail?.loadComponent?.()).toBe(JobDetailPage);
+});
+
+it('S12.2.3: shows status (route)', async () => {
+  const settings = appRoutes.find((route) => route.path === 'settings');
+  expect(await settings?.loadComponent?.()).toBe(SettingsPage);
 });

@@ -1,4 +1,9 @@
-import type { CapabilityOut, JobState, JobType } from '../../api/client';
+import type {
+  CapabilityOut,
+  JobState,
+  JobType,
+  StatusOut,
+} from '../../api/client';
 
 /** A `job` frame: one changed job. */
 export interface JobFrame {
@@ -17,6 +22,13 @@ export interface JobFrame {
 export interface StatusFrame {
   worker: { state: 'held' | 'paused' | 'running'; held: number };
   capabilities?: Record<string, CapabilityOut>;
+  version?: StatusOut['version'];
+  libraryRoot?: StatusOut['libraryRoot'];
+  tracks?: StatusOut['tracks'];
+  errors?: StatusOut['errors'];
+  tools?: StatusOut['tools'];
+  checks?: StatusOut['checks'];
+  health?: StatusOut['health'];
   [key: string]: unknown;
 }
 

@@ -1,0 +1,196 @@
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  inject,
+  linkedSignal,
+  signal,
+} from '@angular/core';
+import {
+  RnfButton,
+  RnfStateBlock,
+  RnfStateHeading,
+  RnfStatusBadge,
+} from '@rn-forge/ng-tailwind';
+import { problemMessage } from '@rn-forge/ng/core';
+import { refreshCreate } from '../../api/client';
+import { MISSING, RelativePipe } from '../../core/format';
+import type { StatusFrame } from '../../core/live/frames';
+import { LiveState } from '../../core/live/live-state';
+
+const HEALTH = {
+  ok: { label: 'OK', tone: 'success' },
+  degraded: { label: 'Degraded', tone: 'warning' },
+  error: { label: 'Error', tone: 'danger' },
+} as const;
+
+const CAPABILITY_LABELS: Record<string, string> = {
+  library_mutation: 'Edit the library',
+  trim: 'Trim',
+  replace: 'Replace',
+  download: 'Download',
+  music_app: 'Music.app',
+  artwork_url: 'Artwork from a URL',
+};
+
+const yesNo = (value: boolean) => (value ? 'Yes' : 'No');
+
+const onOff = (value: boolean | null) => {
+  if (value === null) return 'Unknown';
+  return value ? 'On' : 'Off';
+};
+
+/**
+ * Whether the library, tools and worker are usable: the live status, with a
+ * Refresh that probes again.
+ */
+@Component({
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [
+    RelativePipe,
+    RnfButton,
+    RnfStateBlock,
+    RnfStateHeading,
+    RnfStatusBadge,
+  ],
+  selector: 'app-system-status',
+  template: `
+    <section class="flex flex-col gap-4">
+      <div class="flex flex-wrap items-center gap-3">
+        <h2 class="text-xl font-semibold">System</h2>
+        @if (health(); as h) {
+          <rnf-status-badge
+            data-testid="health"
+            [label]="h.label"
+            [tone]="h.tone" />
+        }
+        <button
+          type="button"
+          rnfButton
+          data-testid="refresh"
+          [disabled]="refreshing()"
+          (click)="refresh()">
+          Refresh
+        </button>
+      </div>
+      @if (error() !== null) {
+        <rnf-state-block tone="danger" live="assertive">
+          <h2 rnfStateHeading>Could not refresh</h2>
+          <p data-testid="status-error">{{ message(error()) }}</p>
+        </rnf-state-block>
+      }
+      @if (status(); as s) {
+        <dl class="grid grid-cols-[max-content_1fr] gap-x-6 gap-y-1">
+          <dt class="text-muted">Version</dt>
+          <dd data-testid="version">{{ s.version }}</dd>
+          <dt class="text-muted">Library root</dt>
+          <dd data-testid="library-root" class="break-all">
+            {{ s.libraryRoot }}
+          </dd>
+          <dt class="text-muted">Tracks</dt>
+          <dd data-testid="tracks">{{ s.tracks }}</dd>
+          <dt class="text-muted">Errors</dt>
+          <dd data-testid="errors">{{ s.errors }}</dd>
+          @if (s.checks; as c) {
+            <dt class="text-muted">ID3v2.4 tags</dt>
+            <dd data-testid="check-id3v24">{{ yesNo(c.id3v24Enforced) }}</dd>
+            <dt class="text-muted">Library folder writable</dt>
+            <dd data-testid="check-writable">
+              {{ yesNo(c.libraryRootWritable) }}
+            </dd>
+            <dt class="text-muted">iCloud Sync Library</dt>
+            <dd data-testid="check-icloud">
+              {{ onOff(c.icloudSyncLibrary) }}
+            </dd>
+          }
+        </dl>
+        @if (s.checks; as c) {
+          <p class="text-xs text-muted">
+            Checked {{ c.detectedAt | relative }}
+          </p>
+        }
+        <table class="self-start text-left">
+          <thead>
+            <tr>
+              <th scope="col" class="pr-6">Tool</th>
+              <th scope="col" class="pr-6">Available</th>
+              <th scope="col">Version</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (tool of tools(); track tool.name) {
+              <tr [attr.data-testid]="'tool-' + tool.name">
+                <th scope="row" class="pr-6 font-normal">{{ tool.name }}</th>
+                <td class="pr-6">{{ yesNo(tool.available) }}</td>
+                <td>{{ tool.version ?? missing }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+        <ul class="m-0 list-none p-0">
+          @for (capability of capabilities(); track capability.name) {
+            <li [attr.data-testid]="'capability-' + capability.name">
+              {{ capability.label }}:
+              @if (capability.available) {
+                Available
+              } @else {
+                Unavailable — {{ capability.reason }}
+              }
+            </li>
+          }
+        </ul>
+      } @else {
+        <p data-testid="status-waiting" class="text-muted">
+          Waiting for the API
+        </p>
+      }
+    </section>
+  `,
+})
+export class SystemStatus {
+  private readonly live = inject(LiveState);
+
+  /** The live status, or a later refresh's answer until the next frame. */
+  protected readonly status = linkedSignal<StatusFrame | null>(() =>
+    this.live.status(),
+  );
+  protected readonly refreshing = signal(false);
+  protected readonly error = signal<unknown>(null);
+
+  protected readonly message = problemMessage;
+  protected readonly missing = MISSING;
+  protected readonly yesNo = yesNo;
+  protected readonly onOff = onOff;
+
+  protected readonly health = computed(() => {
+    const health = this.status()?.health;
+    return health ? HEALTH[health] : null;
+  });
+  protected readonly tools = computed(() =>
+    Object.entries(this.status()?.tools ?? {}).map(([name, tool]) => ({
+      name,
+      ...tool,
+    })),
+  );
+  protected readonly capabilities = computed(() =>
+    Object.entries(this.status()?.capabilities ?? {}).map(
+      ([name, capability]) => ({
+        name,
+        label: CAPABILITY_LABELS[name] ?? name,
+        ...capability,
+      }),
+    ),
+  );
+
+  protected async refresh(): Promise<void> {
+    this.error.set(null);
+    this.refreshing.set(true);
+    try {
+      this.status.set((await refreshCreate({ throwOnError: true })).data);
+    } catch (error) {
+      this.error.set(error);
+    } finally {
+      this.refreshing.set(false);
+    }
+  }
+}

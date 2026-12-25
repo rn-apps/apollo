@@ -1,0 +1,18 @@
+import { ChangeDetectionStrategy, Component } from '@angular/core';
+import { PageHero } from '../../shell/page-hero';
+import { SystemStatus } from './system-status';
+
+/** The settings page: the system status. */
+@Component({
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [PageHero, SystemStatus],
+  selector: 'app-settings-page',
+  host: { class: 'flex h-full min-h-0 flex-col' },
+  template: `
+    <app-page-hero title="Settings" />
+    <div class="min-h-0 flex-1 overflow-auto px-4 py-4 md:px-8 md:py-5">
+      <app-system-status />
+    </div>
+  `,
+})
+export class SettingsPage {}
