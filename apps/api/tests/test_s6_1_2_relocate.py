@@ -192,7 +192,7 @@ def test_s6_1_2_7_move_failure_restores_tags(
     def fail(*args: Any, **kwargs: Any) -> None:
         raise OSError("disk")
 
-    monkeypatch.setattr("apollo_api.routes.tracks.move_item", fail)
+    monkeypatch.setattr("apollo_api.workflows.edit_apply.move_item", fail)
     root = fixture_library(_ONE)
     app = create_app(runner=FakeRunner())
     with TestClient(app) as client:

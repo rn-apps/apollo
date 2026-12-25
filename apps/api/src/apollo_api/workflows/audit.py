@@ -30,10 +30,11 @@ from apollo_api.workflows.models import Playlist, PlaylistTrack
 
 @dataclass(slots=True)
 class AuditStep:
-    """One audited act: its entry id, and columns to set when it completes."""
+    """One audited act: its entry id, columns to set when it completes, its failure."""
 
     id: str
     updates: dict[str, Any] = field(default_factory=dict[str, Any])
+    error: str | None = None
 
 
 class AuditBatch:
@@ -124,7 +125,8 @@ class AuditBatch:
             yield step
         except Exception as exc:  # noqa: BLE001 - a failed act is recorded, not raised
             self.failed.append(entry_id)
-            await self._finish(entry_id, AuditState.FAILED, str(exc), {})
+            step.error = str(exc)
+            await self._finish(entry_id, AuditState.FAILED, step.error, {})
         else:
             await self._finish(entry_id, AuditState.DONE, None, step.updates)
 
@@ -327,22 +329,25 @@ async def undo(
     settings: Settings,
     skip: Collection[str] = (),
     job_id: str | None = None,
+    only: Collection[str] | None = None,
 ) -> UndoResult:
-    """Replay a batch's completed entries newest first, auditing each reversal."""
-    async with sessions() as session:
-        entries = list(
-            (
-                await session.execute(
-                    select(AuditEntry)
-                    .where(
-                        AuditEntry.batch_id == batch_id,
-                        AuditEntry.state == AuditState.DONE,
-                        AuditEntry.undone_at.is_(None),
-                    )
-                    .order_by(AuditEntry.created_at.desc())
-                )
-            ).scalars()
+    """Replay a batch's completed entries newest first, auditing each reversal.
+
+    `only`, when given, limits the replay to those entries of the batch.
+    """
+    query = (
+        select(AuditEntry)
+        .where(
+            AuditEntry.batch_id == batch_id,
+            AuditEntry.state == AuditState.DONE,
+            AuditEntry.undone_at.is_(None),
         )
+        .order_by(AuditEntry.created_at.desc())
+    )
+    if only is not None:
+        query = query.where(AuditEntry.id.in_(only))
+    async with sessions() as session:
+        entries = list((await session.execute(query)).scalars())
     undone: list[str] = []
     failed: list[str] = []
     skipped: list[str] = []

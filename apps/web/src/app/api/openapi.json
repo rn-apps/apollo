@@ -138,10 +138,9 @@
         "type": "object"
       },
       "BulkEditIn": {
-        "description": "A list of tag operations over a selection; only a dry run so far.",
+        "description": "A list of tag operations over a selection; a dry run unless `dry_run` is false.",
         "properties": {
           "dryRun": {
-            "const": true,
             "default": true,
             "title": "Dryrun",
             "type": "boolean"
@@ -170,6 +169,17 @@
             "minItems": 1,
             "title": "Operations",
             "type": "array"
+          },
+          "planToken": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Plantoken"
           },
           "query": {
             "anyOf": [
@@ -5958,7 +5968,7 @@
     },
     "/v1/tracks/bulk-edit": {
       "post": {
-        "description": "Preview one list of tag operations over a selection; writes nothing.",
+        "description": "Preview tag operations over a selection, or queue them as a `bulk_edit` job against the plan's token.",
         "operationId": "bulkEditCreate",
         "requestBody": {
           "content": {
@@ -5975,11 +5985,29 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/PlanOut"
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/PlanOut"
+                    },
+                    {
+                      "$ref": "#/components/schemas/JobSubmitted"
+                    }
+                  ],
+                  "title": "Response Bulkeditcreate"
                 }
               }
             },
             "description": "Successful Response"
+          },
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JobSubmitted"
+                }
+              }
+            },
+            "description": "The bulk edit job is queued."
           },
           "400": {
             "content": {

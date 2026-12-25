@@ -10,7 +10,7 @@
 | Feature | State | Iteration | Stories |
 | -- | -- | -- | -- |
 | [F6.1 — Single track edit](F6.1-single-track-edit.md) | Active | release-1 | 3 Closed |
-| [F6.2 — Bulk edit](F6.2-bulk-edit.md) | Active | release-1 | 2 New · 1 Closed |
+| [F6.2 — Bulk edit](F6.2-bulk-edit.md) | Active | release-1 | 1 New · 2 Closed |
 | [F6.3 — Common tags](F6.3-common-tags.md) | Closed | release-1 | 1 Closed |
 | [F6.4 — Clean tags](F6.4-clean-tags.md) | Active | release-1 | 1 New · 1 Closed |
 | [F6.5 — Identity editor](F6.5-identity-editor.md) | New | release-1 | 2 New |

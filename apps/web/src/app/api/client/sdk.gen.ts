@@ -185,7 +185,7 @@ export const tracksList = <ThrowOnError extends boolean = false>(options?: Optio
 /**
  * Create Bulk Edit
  *
- * Preview one list of tag operations over a selection; writes nothing.
+ * Preview tag operations over a selection, or queue them as a `bulk_edit` job against the plan's token.
  */
 export const bulkEditCreate = <ThrowOnError extends boolean = false>(options: Options<BulkEditCreateData, ThrowOnError>): RequestResult<BulkEditCreateResponses, BulkEditCreateErrors, ThrowOnError> => (options.client ?? client).post<BulkEditCreateResponses, BulkEditCreateErrors, ThrowOnError>({
     url: '/v1/tracks/bulk-edit',

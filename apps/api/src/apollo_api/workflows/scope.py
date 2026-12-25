@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Iterable
 from typing import Self
 
 from beets.library import Item, Library
@@ -28,5 +29,10 @@ def scope_items(lib: Library, scope: TrackScope) -> list[Item]:
     """Return the scope's items on the actor, each once; unknown ids are dropped."""
     if scope.ids is None:
         return query_items(lib, scope.query or "")
-    items = (lib.get_item(item_id) for item_id in dict.fromkeys(scope.ids))
+    return items_by_id(lib, scope.ids)
+
+
+def items_by_id(lib: Library, ids: Iterable[int]) -> list[Item]:
+    """Return the ids' items on the actor, each once; unknown ids are dropped."""
+    items = (lib.get_item(item_id) for item_id in dict.fromkeys(ids))
     return [item for item in items if item is not None]

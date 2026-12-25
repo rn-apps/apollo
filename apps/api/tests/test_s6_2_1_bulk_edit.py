@@ -160,7 +160,6 @@ _SET = _op("set", "mood", value="m")
         {"operations": [_op("replace", "title", find="a", replace="\\9", regex=True)]},
         {"operations": [_SET] * 51},
         {"operations": []},
-        {"operations": [_SET], "dryRun": False},
     ],
     ids=[
         "append-text",
@@ -173,7 +172,6 @@ _SET = _op("set", "mood", value="m")
         "bad-template",
         "too-many",
         "none",
-        "apply",
     ],
 )
 def test_s6_2_1_2_validation(extra: dict[str, Any]) -> None:

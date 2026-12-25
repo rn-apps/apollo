@@ -3,11 +3,11 @@
 from __future__ import annotations
 
 import re
-from collections.abc import Mapping, Sequence
+from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass
 from typing import Annotated, Any, Literal
 
-from beets.library import Library
+from beets.library import Item, Library
 from pydantic import Field
 from rn_forge.web import WireModel, field_error
 
@@ -20,7 +20,7 @@ from apollo_api.workflows.plans import (
     TagValue,
     TargetState,
 )
-from apollo_api.workflows.scope import TrackScope, scope_items
+from apollo_api.workflows.scope import TrackScope
 from apollo_api.workflows.tracks import EXPECTED, fits, plan_item_edit
 
 _BY_NAME = {d.name: d for d in FIELD_DESCRIPTORS}
@@ -73,10 +73,11 @@ type Operation = Annotated[
 
 
 class BulkEditIn(TrackScope):
-    """A list of tag operations over a selection; only a dry run so far."""
+    """A list of tag operations over a selection; a dry run unless `dry_run` is false."""
 
     operations: list[Operation] = Field(min_length=1, max_length=50)
-    dry_run: Literal[True] = True
+    dry_run: bool = True
+    plan_token: str | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -188,12 +189,12 @@ def apply_operations(
 
 
 def plan_bulk_edit(
-    lib: Library, scope: TrackScope, operations: Sequence[Operation]
+    lib: Library, items: Iterable[Item], operations: Sequence[Operation]
 ) -> BulkPlan:
-    """Plan the operations over every track in scope, on the actor."""
+    """Plan the operations over the items, on the actor."""
     plan = BulkPlan([], [], [])
     destinations: set[str] = set()
-    for item in scope_items(lib, scope):
+    for item in items:
         current = track_out(item).model_dump(by_alias=False)
         changes = apply_operations(current, operations)
         if not changes:

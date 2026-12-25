@@ -96,13 +96,13 @@ export type ApplyOut = {
 /**
  * BulkEditIn
  *
- * A list of tag operations over a selection; only a dry run so far.
+ * A list of tag operations over a selection; a dry run unless `dry_run` is false.
  */
 export type BulkEditIn = {
     /**
      * Dryrun
      */
-    dryRun?: true;
+    dryRun?: boolean;
     /**
      * Ids
      */
@@ -111,6 +111,10 @@ export type BulkEditIn = {
      * Operations
      */
     operations: Array<Operation>;
+    /**
+     * Plantoken
+     */
+    planToken?: string | null;
     /**
      * Query
      */
@@ -3086,9 +3090,15 @@ export type BulkEditCreateError = BulkEditCreateErrors[keyof BulkEditCreateError
 
 export type BulkEditCreateResponses = {
     /**
+     * Response Bulkeditcreate
+     *
      * Successful Response
      */
-    200: PlanOut;
+    200: PlanOut | JobSubmitted;
+    /**
+     * The bulk edit job is queued.
+     */
+    202: JobSubmitted;
 };
 
 export type BulkEditCreateResponse = BulkEditCreateResponses[keyof BulkEditCreateResponses];

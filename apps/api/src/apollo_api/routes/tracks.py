@@ -8,16 +8,16 @@ from pathlib import Path
 from typing import Annotated, Final
 
 from beets.library import Library
-from fastapi import APIRouter, Depends, Request
+from fastapi import APIRouter, Depends, Request, Response
 from fastapi.responses import FileResponse
 from rn_forge.commons import AppException
 from rn_forge.commons.fs.paths import PathUtils
+from rn_forge.sqlalchemy.jobs import JobWorker
 from rn_forge.web import DomainConflict, NotFound, Page, ValidationFailed
 
 from apollo_api.index.actor import LibraryActor
 from apollo_api.index.dto import TrackOut, track_out
 from apollo_api.index.fields import FIELD_DESCRIPTORS
-from apollo_api.index.mutations import move_item, write_tags
 from apollo_api.index.paging import (
     BeetsPageRequest,
     beets_page_params,
@@ -25,11 +25,13 @@ from apollo_api.index.paging import (
 )
 from apollo_api.index.reads import get_track, list_tracks
 from apollo_api.index.snapshot import invalidate_all
+from apollo_api.jobs.worker import JobType
 from apollo_api.platform.errors import FileMissingError, WriteFailedError
 from apollo_api.platform.models import AuditOp
 from apollo_api.platform.settings import get_settings
+from apollo_api.routes.jobs import JobSubmitted
 from apollo_api.routes.status import require_capability
-from apollo_api.workflows.audit import AuditBatch, undo
+from apollo_api.workflows.audit import AuditBatch
 from apollo_api.workflows.bulk_edit import (
     BulkEditIn,
     plan_bulk_edit,
@@ -37,6 +39,7 @@ from apollo_api.workflows.bulk_edit import (
 )
 from apollo_api.workflows.clean_tags import CleanTagsIn, apply_clean, plan_clean
 from apollo_api.workflows.common_tags import CommonTagsOut, common_tags
+from apollo_api.workflows.edit_apply import apply_item
 from apollo_api.workflows.plans import PlanOut, plan_token, require_plan_token
 from apollo_api.workflows.scope import TrackScope, scope_items
 from apollo_api.workflows.tracks import (
@@ -86,25 +89,42 @@ async def create_common_tags(request: Request, body: TrackScope) -> CommonTagsOu
     "/bulk-edit",
     operation_id="bulkEditCreate",
     dependencies=[Depends(require_capability("library_mutation"))],
+    responses={
+        202: {"model": JobSubmitted, "description": "The bulk edit job is queued."}
+    },
 )
-async def create_bulk_edit(request: Request, body: BulkEditIn) -> PlanOut:
-    """Preview one list of tag operations over a selection; writes nothing."""
+async def create_bulk_edit(
+    request: Request, response: Response, body: BulkEditIn
+) -> PlanOut | JobSubmitted:
+    """Preview tag operations over a selection, or queue them as a `bulk_edit` job against the plan's token."""
     errors = validate_operations(body.operations)
     if errors:
         raise ValidationFailed("{} invalid field(s)", len(errors), errors=errors)
     library: LibraryActor = request.app.state.library
     plan = await library.run(
-        partial(plan_bulk_edit, scope=body, operations=body.operations)
+        lambda lib: plan_bulk_edit(lib, scope_items(lib, body), body.operations)
     )
-    return PlanOut(
-        items=plan.items[:PREVIEW_LIMIT],
-        refusals=plan.refusals,
-        affected=len(plan.items),
-        truncated=len(plan.items) > PREVIEW_LIMIT,
-        plan_token=plan_token(
-            "tracks.bulk-edit", body.model_dump(by_alias=True), plan.states
-        ),
+    token = plan_token("tracks.bulk-edit", body.model_dump(by_alias=True), plan.states)
+    if body.dry_run:
+        return PlanOut(
+            items=plan.items[:PREVIEW_LIMIT],
+            refusals=plan.refusals,
+            affected=len(plan.items),
+            truncated=len(plan.items) > PREVIEW_LIMIT,
+            plan_token=token,
+        )
+    require_plan_token(token, body.plan_token)
+    worker: JobWorker = request.app.state.jobs
+    # The previewed tracks, not the query: a later run could select others.
+    job_id = await worker.enqueue(
+        JobType.BULK_EDIT,
+        {
+            "ids": [item.id for item in plan.items],
+            "operations": [o.model_dump(mode="json") for o in body.operations],
+        },
     )
+    response.status_code = 202
+    return JobSubmitted(job_id=job_id)
 
 
 @router.get("/{track_id}")
@@ -173,45 +193,18 @@ async def patch_track(
     require_plan_token(token, body.plan_token)
     if plan.refusal:
         raise DomainConflict("{}", plan.refusal.message)
+    error: str | None = None
     async with AuditBatch(request.app.state.sessions) as batch:
         if plan.item:
-            async with batch.step(
-                AuditOp.TAG_WRITE,
-                item_id=track_id,
-                path_before=plan.item.path,
-                path_after=plan.item.path,
-                tags_before=plan.item.before,
-                tags_after=plan.item.after,
-            ):
-                await library.run(
-                    partial(write_tags, item_id=track_id, changes=plan.item.after)
-                )
-            relocation = plan.item.relocation
-            if relocation and not batch.failed:
-                async with batch.step(
-                    AuditOp.FILE_MOVE,
-                    item_id=track_id,
-                    path_before=relocation.source,
-                    path_after=relocation.destination,
-                ):
-                    await library.run(
-                        partial(
-                            move_item,
-                            item_id=track_id,
-                            destination=Path(relocation.destination),
-                            root=get_settings().library_root,
-                        )
-                    )
-    if batch.failed:
-        # ADR-0014: the tag write and the move succeed or fail together.
-        await undo(
-            batch.id,
-            sessions=request.app.state.sessions,
-            library=library,
-            settings=get_settings(),
-        )
+            error = await apply_item(
+                batch,
+                plan.item,
+                sessions=request.app.state.sessions,
+                library=library,
+                settings=get_settings(),
+            )
     invalidate_all()
-    if batch.failed:
+    if error is not None:
         raise WriteFailedError("track {} could not be written", track_id)
     track = await library.run(lambda lib: get_track(lib, track_id))
     assert track is not None
