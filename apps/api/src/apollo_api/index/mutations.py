@@ -11,6 +11,7 @@ from beets.util import bytestring_path
 from mediafile import MediaFile
 from rn_forge.commons.fs.paths import PathUtils
 
+from apollo_api.index.scan import multidisc
 from apollo_api.media.files import move_within
 
 
@@ -33,6 +34,8 @@ def write_tags(lib: Library, item_id: int, changes: Mapping[str, Any]) -> None:
             media.save()  # pyright: ignore[reportUnknownMemberType]
     for key, value in changes.items():
         item[key] = value
+    if "disc" in changes:
+        item["apollo_multidisc"] = multidisc(item)
     item.mtime = item.current_mtime()
     item.store()
 

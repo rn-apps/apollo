@@ -11,11 +11,11 @@ from fastapi import APIRouter, Depends, Request
 from fastapi.responses import FileResponse
 from rn_forge.commons import AppException
 from rn_forge.commons.fs.paths import PathUtils
-from rn_forge.web import NotFound, Page, ValidationFailed
+from rn_forge.web import DomainConflict, NotFound, Page, ValidationFailed
 
 from apollo_api.index.actor import LibraryActor
 from apollo_api.index.dto import TrackOut
-from apollo_api.index.mutations import write_tags
+from apollo_api.index.mutations import move_item, write_tags
 from apollo_api.index.paging import (
     BeetsPageRequest,
     beets_page_params,
@@ -27,7 +27,7 @@ from apollo_api.platform.errors import FileMissingError, WriteFailedError
 from apollo_api.platform.models import AuditOp
 from apollo_api.platform.settings import get_settings
 from apollo_api.routes.status import require_capability
-from apollo_api.workflows.audit import AuditBatch
+from apollo_api.workflows.audit import AuditBatch, undo
 from apollo_api.workflows.plans import PlanOut, plan_token, require_plan_token
 from apollo_api.workflows.tracks import (
     ApplyOut,
@@ -113,12 +113,14 @@ async def patch_track(
     if body.dry_run:
         return PlanOut(
             items=[plan.item] if plan.item else [],
-            refusals=[],
+            refusals=[plan.refusal] if plan.refusal else [],
             affected=1 if plan.item else 0,
             truncated=False,
             plan_token=token,
         )
     require_plan_token(token, body.plan_token)
+    if plan.refusal:
+        raise DomainConflict("{}", plan.refusal.message)
     async with AuditBatch(request.app.state.sessions) as batch:
         if plan.item:
             async with batch.step(
@@ -132,9 +134,33 @@ async def patch_track(
                 await library.run(
                     partial(write_tags, item_id=track_id, changes=plan.item.after)
                 )
+            relocation = plan.item.relocation
+            if relocation and not batch.failed:
+                async with batch.step(
+                    AuditOp.FILE_MOVE,
+                    item_id=track_id,
+                    path_before=relocation.source,
+                    path_after=relocation.destination,
+                ):
+                    await library.run(
+                        partial(
+                            move_item,
+                            item_id=track_id,
+                            destination=Path(relocation.destination),
+                            root=get_settings().library_root,
+                        )
+                    )
+    if batch.failed:
+        # ADR-0014: the tag write and the move succeed or fail together.
+        await undo(
+            batch.id,
+            sessions=request.app.state.sessions,
+            library=library,
+            settings=get_settings(),
+        )
+    invalidate_all()
     if batch.failed:
         raise WriteFailedError("track {} could not be written", track_id)
-    invalidate_all()
     track = await library.run(lambda lib: get_track(lib, track_id))
     assert track is not None
     return ApplyOut(batch_id=batch.id, track=track)

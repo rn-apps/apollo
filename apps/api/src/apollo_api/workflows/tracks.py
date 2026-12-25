@@ -5,6 +5,7 @@ from __future__ import annotations
 import os
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
+from pathlib import Path
 from typing import Any
 
 from beets.library import Library
@@ -12,8 +13,17 @@ from rn_forge.web import WireModel, field_error
 
 from apollo_api.index.dto import TrackOut, track_out
 from apollo_api.index.fields import FIELD_DESCRIPTORS, FieldDescriptor
+from apollo_api.index.scan import multidisc
 from apollo_api.platform.errors import FileMissingError
-from apollo_api.workflows.plans import PlanItemOut, TagValue, TargetState
+from apollo_api.workflows.plans import (
+    PlanItemOut,
+    RefusalOut,
+    Relocation,
+    TagValue,
+    TargetState,
+)
+
+_PATH_FIELDS = frozenset(d.name for d in FIELD_DESCRIPTORS if d.affects_path)
 
 
 class TrackPatch(WireModel):
@@ -33,11 +43,12 @@ class ApplyOut(WireModel):
 
 @dataclass(frozen=True, slots=True)
 class TrackPlan:
-    """A track edit's plan: its item (None when empty), file state and track."""
+    """A track edit's plan: its item (None when empty), file state, track and refusal."""
 
     item: PlanItemOut | None
     state: TargetState
     track: TrackOut
+    refusal: RefusalOut | None
 
 
 def _fits(kind: str, value: Any) -> bool:
@@ -86,6 +97,16 @@ def validate_changes(
     return errors
 
 
+def _destination(item: Any, changes: Mapping[str, Any]) -> Path:
+    """Return where beets would file the item with the changes applied."""
+    copy = item.copy()
+    for key, value in changes.items():
+        copy[key] = value
+    if "disc" in changes:
+        copy["apollo_multidisc"] = multidisc(copy)
+    return Path(os.fsdecode(copy.destination()))
+
+
 def plan_track_edit(
     lib: Library, item_id: int, changes: Mapping[str, Any]
 ) -> TrackPlan:
@@ -99,16 +120,35 @@ def plan_track_edit(
     except FileNotFoundError as exc:
         raise FileMissingError("track {} has no file on disk", item_id) from exc
     track = track_out(item)
-    current = track.model_dump()
+    current = track.model_dump(by_alias=False)
     kept = {k: v for k, v in changes.items() if v != current.get(k)}
+    destination: str | None = None
+    relocation: Relocation | None = None
+    refusal: RefusalOut | None = None
+    if _PATH_FIELDS & kept.keys():
+        target = _destination(item, kept)
+        if str(target) != path:
+            destination = str(target)
+            if not target.exists():
+                relocation = Relocation.model_validate(
+                    {"from": path, "to": destination}
+                )
+            elif not target.samefile(path):
+                refusal = RefusalOut(
+                    id=item_id,
+                    code="destination-exists",
+                    message=f"{destination} already exists",
+                )
     plan_item = (
         PlanItemOut(
             id=item_id,
             path=path,
             before={k: current.get(k) for k in kept},
             after=kept,
+            relocation=relocation,
         )
-        if kept
+        if kept and refusal is None
         else None
     )
-    return TrackPlan(plan_item, TargetState(item_id, path, mtime_ns, None), track)
+    state = TargetState(item_id, path, mtime_ns, destination)
+    return TrackPlan(plan_item, state, track, refusal)

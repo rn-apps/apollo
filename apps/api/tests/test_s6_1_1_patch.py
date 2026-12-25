@@ -66,23 +66,21 @@ def test_s6_1_1_2_dry_run_writes_nothing(
         track_id, path = _setup(client, app, root)
         before = path.read_bytes()
         response = client.patch(
-            f"/v1/tracks/{track_id}", json={"changes": {"title": "New"}}
+            f"/v1/tracks/{track_id}", json={"changes": {"artist": "New"}}
         )
         assert response.status_code == 200
         body = response.json()
         assert len(body["items"]) == 1
         item = body["items"][0]
-        assert item["before"] == {"title": "One"}
-        assert item["after"] == {"title": "New"}
+        assert item["before"] == {"artist": "A"}
+        assert item["after"] == {"artist": "New"}
         assert item["relocation"] is None
         assert body["refusals"] == []
         assert body["affected"] == 1
         assert len(body["planToken"]) == 64
         assert path.read_bytes() == before
-        assert client.get(f"/v1/tracks/{track_id}").json()["title"] == "One"
-        same = client.patch(
-            f"/v1/tracks/{track_id}", json={"changes": {"title": "One"}}
-        )
+        assert client.get(f"/v1/tracks/{track_id}").json()["artist"] == "A"
+        same = client.patch(f"/v1/tracks/{track_id}", json={"changes": {"artist": "A"}})
         assert same.json()["items"] == []
 
 
@@ -94,7 +92,7 @@ def test_s6_1_1_3_apply_writes_and_audits(
     with TestClient(app) as client:
         track_id, path = _setup(client, app, root)
         url = f"/v1/tracks/{track_id}"
-        changes = {"title": "New"}
+        changes = {"artist": "New"}
         plan = client.patch(url, json={"changes": changes}).json()
         done = client.patch(
             url,
@@ -102,14 +100,14 @@ def test_s6_1_1_3_apply_writes_and_audits(
         )
         assert done.status_code == 200
         body = done.json()
-        assert body["track"]["title"] == "New"
-        assert MediaFile(str(path)).title == "New"
+        assert body["track"]["artist"] == "New"
+        assert MediaFile(str(path)).artist == "New"
         entries = _entries(client, app, body["batchId"])
         assert len(entries) == 1
         assert entries[0].op == "tag_write"
         assert entries[0].state == "done"
-        assert entries[0].tags_before == {"title": "One"}
-        assert entries[0].tags_after == {"title": "New"}
+        assert entries[0].tags_before == {"artist": "A"}
+        assert entries[0].tags_after == {"artist": "New"}
 
 
 def test_s6_1_1_4_stale_token(
@@ -120,7 +118,7 @@ def test_s6_1_1_4_stale_token(
     with TestClient(app) as client:
         track_id, path = _setup(client, app, root)
         url = f"/v1/tracks/{track_id}"
-        changes = {"title": "New"}
+        changes = {"artist": "New"}
         plan = client.patch(url, json={"changes": changes}).json()
         st = path.stat()
         os.utime(path, ns=(st.st_atime_ns, st.st_mtime_ns + 1_000_000_000))
@@ -133,8 +131,8 @@ def test_s6_1_1_4_stale_token(
         missing = client.patch(url, json={"changes": changes, "dryRun": False})
         assert missing.status_code == 409
         assert missing.json()["type"] == "/problems/plan-stale"
-        assert MediaFile(str(path)).title == "One"
-        assert client.get(url).json()["title"] == "One"
+        assert MediaFile(str(path)).artist == "A"
+        assert client.get(url).json()["artist"] == "A"
         assert _entries(client, app) == []
 
 
@@ -205,7 +203,7 @@ def test_s6_1_1_7_undo_roundtrip(
     with TestClient(app) as client:
         track_id, path = _setup(client, app, root)
         url = f"/v1/tracks/{track_id}"
-        changes = {"title": "New"}
+        changes = {"artist": "New"}
         plan = client.patch(url, json={"changes": changes}).json()
         batch_id = client.patch(
             url,
@@ -221,5 +219,5 @@ def test_s6_1_1_7_undo_roundtrip(
             )
         )
         assert len(result.undone) == 1
-        assert MediaFile(str(path)).title == "One"
-        assert client.get(url).json()["title"] == "One"
+        assert MediaFile(str(path)).artist == "A"
+        assert client.get(url).json()["artist"] == "A"

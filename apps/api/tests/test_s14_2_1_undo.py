@@ -34,13 +34,13 @@ def _entries(client: TestClient, app: Any, batch_id: str) -> list[Any]:
     return client.portal.call(read)  # type: ignore[union-attr]
 
 
-def _edit(client: TestClient, track_id: int, title: str) -> str:
+def _edit(client: TestClient, track_id: int, artist: str) -> str:
     url = f"/v1/tracks/{track_id}"
-    plan = client.patch(url, json={"changes": {"title": title}}).json()
+    plan = client.patch(url, json={"changes": {"artist": artist}}).json()
     done = client.patch(
         url,
         json={
-            "changes": {"title": title},
+            "changes": {"artist": artist},
             "dryRun": False,
             "planToken": plan["planToken"],
         },
@@ -90,14 +90,14 @@ def test_s14_2_1_1_preview(
         item = body["items"][0]
         assert item["id"] == track_id
         assert Path(item["path"]) == path
-        assert item["before"] == {"title": "New"}
-        assert item["after"] == {"title": "One"}
+        assert item["before"] == {"artist": "New"}
+        assert item["after"] == {"artist": "A"}
         assert item["relocation"] is None
         assert body["refusals"] == []
         assert body["affected"] == 1
         assert len(body["planToken"]) == 64
-        assert MediaFile(str(path)).title == "New"
-        assert client.get(f"/v1/tracks/{track_id}").json()["title"] == "New"
+        assert MediaFile(str(path)).artist == "New"
+        assert client.get(f"/v1/tracks/{track_id}").json()["artist"] == "New"
 
 
 def test_s14_2_1_2_apply(
@@ -122,8 +122,8 @@ def test_s14_2_1_2_apply(
         assert result["batchId"] != batch
         assert result["undone"] == [original[0].id]
         assert result["failed"] == []
-        assert MediaFile(str(path)).title == "One"
-        assert client.get(f"/v1/tracks/{track_id}").json()["title"] == "One"
+        assert MediaFile(str(path)).artist == "A"
+        assert client.get(f"/v1/tracks/{track_id}").json()["artist"] == "A"
         reverted = _entries(client, app, result["batchId"])
         assert len(reverted) == 1
         assert reverted[0].reverts_id == original[0].id
@@ -152,8 +152,8 @@ def test_s14_2_1_3_changed_since(
         assert job["state"] == "succeeded"
         assert job["result"]["undone"] == []
         assert job["result"]["failed"] == []
-        assert MediaFile(str(path)).title == "Newer"
-        assert client.get(f"/v1/tracks/{track_id}").json()["title"] == "Newer"
+        assert MediaFile(str(path)).artist == "Newer"
+        assert client.get(f"/v1/tracks/{track_id}").json()["artist"] == "Newer"
         entry = _entries(client, app, first)[0]
         assert entry.undo_error == "skipped"
         assert entry.undone_at is None
@@ -198,7 +198,7 @@ def test_s14_2_1_5_stale(
         assert missing.status_code == 409
         assert missing.json()["type"] == "/problems/plan-stale"
         assert _undo_jobs(client) == []
-        assert client.get(f"/v1/tracks/{track_id}").json()["title"] == "New"
+        assert client.get(f"/v1/tracks/{track_id}").json()["artist"] == "New"
         generic = client.post(
             "/v1/jobs", json={"type": "undo", "payload": {"batchId": batch}}
         )

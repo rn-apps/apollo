@@ -12,7 +12,7 @@ AUDIO_EXT = {".mp3", ".m4a", ".flac", ".aac", ".alac", ".wav", ".aiff", ".ogg", 
 EXCLUDE_DIRS = {"mp3.out"}
 
 
-def _multidisc(item: object) -> int:
+def multidisc(item: object) -> int:
     """Return whether a track needs an explicit disc directory."""
     return 1 if (getattr(item, "disc", 0) or 0) > 0 else 0
 
@@ -43,7 +43,7 @@ def add_item(lib: Library, path: Path) -> int:
         item = Item(path=byte_path)
         item["apollo_scan_error"] = str(exc)
     item.added = path.stat().st_mtime
-    item["apollo_multidisc"] = _multidisc(item)
+    item["apollo_multidisc"] = multidisc(item)
     new_id = lib.add(item)
     assert new_id is not None
     return new_id

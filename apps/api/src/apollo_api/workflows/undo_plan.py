@@ -42,21 +42,21 @@ class UndoPlan:
     states: list[TargetState]
 
 
-def _refusal(lib: Library, entry: AuditEntry) -> tuple[str, str] | None:
+def _refusal(
+    lib: Library, entry: AuditEntry, path: str | None
+) -> tuple[str, str] | None:
     """Return the refusal code and message for an entry, or None when it can be reversed."""
     op = entry.op
     if op == AuditOp.EXPORT:
         return NOT_UNDOABLE, EXPORT_UNDO_REFUSED
-    if op in _FILE_OPS and (
-        entry.path_after is None or not Path(entry.path_after).exists()
-    ):
-        return CHANGED_SINCE, f"{entry.path_after} no longer exists"
+    if op in _FILE_OPS and (path is None or not Path(path).exists()):
+        return CHANGED_SINCE, f"{path} no longer exists"
     changed = (CHANGED_SINCE, f"track {entry.item_id} changed since this batch")
     if op == AuditOp.TAG_WRITE:
         item = None if entry.item_id is None else lib.get_item(entry.item_id)
         if item is None:
             return changed
-        current = track_out(item).model_dump()
+        current = track_out(item).model_dump(by_alias=False)
         if any(current.get(k) != v for k, v in (entry.tags_after or {}).items()):
             return changed
     if op == AuditOp.FILE_MOVE:
@@ -69,13 +69,20 @@ def _refusal(lib: Library, entry: AuditEntry) -> tuple[str, str] | None:
 def _check(lib: Library, *, entries: list[AuditEntry]) -> UndoPlan:
     """Build the plan for the entries, in the order given."""
     plan = UndoPlan([], [], [], [])
+    # Entries are newest first, so the first move seen per item is its latest.
+    moved: dict[int | None, str | None] = {}
+    for entry in entries:
+        if entry.op == AuditOp.FILE_MOVE:
+            moved.setdefault(entry.item_id, entry.path_after)
     for entry in entries:
         path = entry.path_after
+        if entry.op == AuditOp.TAG_WRITE:
+            path = moved.get(entry.item_id, path)
         mtime = -1
         if entry.op in _FILE_OPS and path is not None and Path(path).exists():
             mtime = Path(path).stat().st_mtime_ns
         plan.states.append(TargetState(entry.item_id or 0, path or "", mtime, None))
-        refusal = _refusal(lib, entry)
+        refusal = _refusal(lib, entry, path)
         if refusal is not None:
             plan.refusals.append(
                 RefusalOut(id=entry.item_id or 0, code=refusal[0], message=refusal[1])
@@ -93,7 +100,7 @@ def _check(lib: Library, *, entries: list[AuditEntry]) -> UndoPlan:
         plan.items.append(
             PlanItemOut(
                 id=entry.item_id or 0,
-                path=entry.path_after or entry.path_before or "",
+                path=path or entry.path_before or "",
                 before=dict(entry.tags_after or {}) if is_tag else {},
                 after=dict(entry.tags_before or {}) if is_tag else {},
                 relocation=relocation,
