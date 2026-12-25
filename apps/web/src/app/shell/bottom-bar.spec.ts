@@ -131,4 +131,14 @@ describe('bottom bar', () => {
       ),
     ).not.toBeNull();
   });
+
+  it('S5.6.2: one element', () => {
+    const fixture = TestBed.createComponent(Shell);
+    fixture.detectChanges();
+    const audio = (fixture.nativeElement as HTMLElement).querySelectorAll(
+      'audio',
+    );
+    expect(audio.length).toBe(1);
+    expect(audio[0].closest('app-player-bar')).not.toBeNull();
+  });
 });
