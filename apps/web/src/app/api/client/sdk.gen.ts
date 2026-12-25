@@ -2,7 +2,7 @@
 
 import type { Client, ClientMeta, Options as Options2, RequestResult, TDataShape } from './client';
 import { client } from './client.gen';
-import type { AlbumsGetData, AlbumsGetErrors, AlbumsGetResponses, AlbumsListData, AlbumsListErrors, AlbumsListResponses, AlbumTracksListData, AlbumTracksListErrors, AlbumTracksListResponses, AudioListData, AudioListErrors, AudioListResponses, CancelCreateData, CancelCreateErrors, CancelCreateResponses, CommonTagsCreateData, CommonTagsCreateErrors, CommonTagsCreateResponses, EventsListData, EventsListErrors, EventsListResponses, FacetsGetData, FacetsGetErrors, FacetsGetResponses, FacetTracksListData, FacetTracksListErrors, FacetTracksListResponses, FieldsListData, FieldsListErrors, FieldsListResponses, HealthzListData, HealthzListErrors, HealthzListResponses, JobsCreateData, JobsCreateErrors, JobsCreateResponses, JobsGetData, JobsGetErrors, JobsGetResponses, JobsListData, JobsListErrors, JobsListResponses, LivezListData, LivezListErrors, LivezListResponses, PauseCreateData, PauseCreateErrors, PauseCreateResponses, ReadyzListData, ReadyzListErrors, ReadyzListResponses, RefreshCreateData, RefreshCreateErrors, RefreshCreateResponses, ResumeCreateData, ResumeCreateErrors, ResumeCreateResponses, SettingsGetData, SettingsGetErrors, SettingsGetResponses, StatusListData, StatusListErrors, StatusListResponses, TracksGetData, TracksGetErrors, TracksGetResponses, TracksListData, TracksListErrors, TracksListResponses, TracksPatchData, TracksPatchErrors, TracksPatchResponses, UndoCreateData, UndoCreateErrors, UndoCreateResponses, WorkerListData, WorkerListErrors, WorkerListResponses } from './types.gen';
+import type { AlbumsGetData, AlbumsGetErrors, AlbumsGetResponses, AlbumsListData, AlbumsListErrors, AlbumsListResponses, AlbumTracksListData, AlbumTracksListErrors, AlbumTracksListResponses, AudioListData, AudioListErrors, AudioListResponses, BulkEditCreateData, BulkEditCreateErrors, BulkEditCreateResponses, CancelCreateData, CancelCreateErrors, CancelCreateResponses, CommonTagsCreateData, CommonTagsCreateErrors, CommonTagsCreateResponses, EventsListData, EventsListErrors, EventsListResponses, FacetsGetData, FacetsGetErrors, FacetsGetResponses, FacetTracksListData, FacetTracksListErrors, FacetTracksListResponses, FieldsListData, FieldsListErrors, FieldsListResponses, HealthzListData, HealthzListErrors, HealthzListResponses, JobsCreateData, JobsCreateErrors, JobsCreateResponses, JobsGetData, JobsGetErrors, JobsGetResponses, JobsListData, JobsListErrors, JobsListResponses, LivezListData, LivezListErrors, LivezListResponses, PauseCreateData, PauseCreateErrors, PauseCreateResponses, ReadyzListData, ReadyzListErrors, ReadyzListResponses, RefreshCreateData, RefreshCreateErrors, RefreshCreateResponses, ResumeCreateData, ResumeCreateErrors, ResumeCreateResponses, SettingsGetData, SettingsGetErrors, SettingsGetResponses, StatusListData, StatusListErrors, StatusListResponses, TracksGetData, TracksGetErrors, TracksGetResponses, TracksListData, TracksListErrors, TracksListResponses, TracksPatchData, TracksPatchErrors, TracksPatchResponses, UndoCreateData, UndoCreateErrors, UndoCreateResponses, WorkerListData, WorkerListErrors, WorkerListResponses } from './types.gen';
 
 export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends boolean = boolean, TResponse = unknown> = Options2<TData, ThrowOnError, TResponse> & {
     /**
@@ -181,6 +181,20 @@ export const refreshCreate = <ThrowOnError extends boolean = false>(options?: Op
  * List tracks matching a beets query, in beets sort order.
  */
 export const tracksList = <ThrowOnError extends boolean = false>(options?: Options<TracksListData, ThrowOnError>): RequestResult<TracksListResponses, TracksListErrors, ThrowOnError> => (options?.client ?? client).get<TracksListResponses, TracksListErrors, ThrowOnError>({ url: '/v1/tracks', ...options });
+
+/**
+ * Create Bulk Edit
+ *
+ * Preview one list of tag operations over a selection; writes nothing.
+ */
+export const bulkEditCreate = <ThrowOnError extends boolean = false>(options: Options<BulkEditCreateData, ThrowOnError>): RequestResult<BulkEditCreateResponses, BulkEditCreateErrors, ThrowOnError> => (options.client ?? client).post<BulkEditCreateResponses, BulkEditCreateErrors, ThrowOnError>({
+    url: '/v1/tracks/bulk-edit',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
 
 /**
  * Create Common Tags

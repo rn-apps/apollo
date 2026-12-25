@@ -60,7 +60,7 @@ contract and the test harness).
 | [F5.5 — Column manager](../../specs/epics/E1-E10/E5-library-browse/F5.5-column-manager.md) | E5 | Active |
 | [F5.6 — Audio preview](../../specs/epics/E1-E10/E5-library-browse/F5.6-audio-preview.md) | E5 | Active |
 | [F6.1 — Single track edit](../../specs/epics/E1-E10/E6-tag-editing/F6.1-single-track-edit.md) | E6 | Active |
-| [F6.2 — Bulk edit](../../specs/epics/E1-E10/E6-tag-editing/F6.2-bulk-edit.md) | E6 | New |
+| [F6.2 — Bulk edit](../../specs/epics/E1-E10/E6-tag-editing/F6.2-bulk-edit.md) | E6 | Active |
 | [F6.3 — Common tags](../../specs/epics/E1-E10/E6-tag-editing/F6.3-common-tags.md) | E6 | Closed |
 | [F6.4 — Clean tags](../../specs/epics/E1-E10/E6-tag-editing/F6.4-clean-tags.md) | E6 | New |
 | [F6.5 — Identity editor](../../specs/epics/E1-E10/E6-tag-editing/F6.5-identity-editor.md) | E6 | New |

@@ -61,6 +61,26 @@ export type AlbumOut = {
 };
 
 /**
+ * AppendOp
+ *
+ * Add `value` to a list field, if absent.
+ */
+export type AppendOp = {
+    /**
+     * Field
+     */
+    field: string;
+    /**
+     * Op
+     */
+    op: 'append';
+    /**
+     * Value
+     */
+    value: string;
+};
+
+/**
  * ApplyOut
  *
  * What an apply did: its audit batch and the track as now indexed.
@@ -71,6 +91,30 @@ export type ApplyOut = {
      */
     batchId: string;
     track: TrackOut;
+};
+
+/**
+ * BulkEditIn
+ *
+ * A list of tag operations over a selection; only a dry run so far.
+ */
+export type BulkEditIn = {
+    /**
+     * Dryrun
+     */
+    dryRun?: true;
+    /**
+     * Ids
+     */
+    ids?: Array<number> | null;
+    /**
+     * Operations
+     */
+    operations: Array<Operation>;
+    /**
+     * Query
+     */
+    query?: string | null;
 };
 
 /**
@@ -175,6 +219,22 @@ export type CommonTagsOut = {
      * Scopecount
      */
     scopeCount: number;
+};
+
+/**
+ * DeleteOp
+ *
+ * Clear the field.
+ */
+export type DeleteOp = {
+    /**
+     * Field
+     */
+    field: string;
+    /**
+     * Op
+     */
+    op: 'delete';
 };
 
 /**
@@ -445,6 +505,18 @@ export type JobSubmitted = {
  */
 export type JobType = 'scan' | 'relocate' | 'bulk_edit' | 'download' | 'replace' | 'apple_sync' | 'intake' | 'artwork' | 'check' | 'apple_stats' | 'trim' | 'undo';
 
+export type Operation = ({
+    op: 'set';
+} & SetOp) | ({
+    op: 'delete';
+} & DeleteOp) | ({
+    op: 'append';
+} & AppendOp) | ({
+    op: 'remove';
+} & RemoveOp) | ({
+    op: 'replace';
+} & ReplaceOp);
+
 /**
  * Page[AlbumOut]
  */
@@ -624,6 +696,71 @@ export type Relocation = {
      * To
      */
     to: string;
+};
+
+/**
+ * RemoveOp
+ *
+ * Remove every entry equal to `value` from a list field.
+ */
+export type RemoveOp = {
+    /**
+     * Field
+     */
+    field: string;
+    /**
+     * Op
+     */
+    op: 'remove';
+    /**
+     * Value
+     */
+    value: string;
+};
+
+/**
+ * ReplaceOp
+ *
+ * Replace `find` in a text field, or in each entry of a list field.
+ */
+export type ReplaceOp = {
+    /**
+     * Field
+     */
+    field: string;
+    /**
+     * Find
+     */
+    find: string;
+    /**
+     * Op
+     */
+    op: 'replace';
+    /**
+     * Regex
+     */
+    regex?: boolean;
+    /**
+     * Replace
+     */
+    replace: string;
+};
+
+/**
+ * SetOp
+ *
+ * Make the field `value`.
+ */
+export type SetOp = {
+    /**
+     * Field
+     */
+    field: string;
+    /**
+     * Op
+     */
+    op: 'set';
+    value: TagValue;
 };
 
 /**
@@ -2862,6 +2999,83 @@ export type TracksListResponses = {
 };
 
 export type TracksListResponse = TracksListResponses[keyof TracksListResponses];
+
+export type BulkEditCreateData = {
+    body: BulkEditIn;
+    path?: never;
+    query?: never;
+    url: '/v1/tracks/bulk-edit';
+};
+
+export type BulkEditCreateErrors = {
+    /**
+     * Bad Request
+     */
+    400: ProblemDetail;
+    /**
+     * Unauthorized
+     */
+    401: ProblemDetail;
+    /**
+     * Forbidden
+     */
+    403: ProblemDetail;
+    /**
+     * Not Found
+     */
+    404: ProblemDetail;
+    /**
+     * Conflict
+     */
+    409: ProblemDetail;
+    /**
+     * Precondition Failed
+     */
+    412: ProblemDetail;
+    /**
+     * Content Too Large
+     */
+    413: ProblemDetail;
+    /**
+     * Unsupported Media Type
+     */
+    415: ProblemDetail;
+    /**
+     * Unprocessable Content
+     */
+    422: ProblemDetail;
+    /**
+     * Precondition Required
+     */
+    428: ProblemDetail;
+    /**
+     * Too Many Requests
+     */
+    429: ProblemDetail;
+    /**
+     * Internal Server Error
+     */
+    500: ProblemDetail;
+    /**
+     * Bad Gateway
+     */
+    502: ProblemDetail;
+    /**
+     * Service Unavailable
+     */
+    503: ProblemDetail;
+};
+
+export type BulkEditCreateError = BulkEditCreateErrors[keyof BulkEditCreateErrors];
+
+export type BulkEditCreateResponses = {
+    /**
+     * Successful Response
+     */
+    200: PlanOut;
+};
+
+export type BulkEditCreateResponse = BulkEditCreateResponses[keyof BulkEditCreateResponses];
 
 export type CommonTagsCreateData = {
     body: TrackScope;

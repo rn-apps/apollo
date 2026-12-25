@@ -30,6 +30,11 @@ from apollo_api.platform.models import AuditOp
 from apollo_api.platform.settings import get_settings
 from apollo_api.routes.status import require_capability
 from apollo_api.workflows.audit import AuditBatch, undo
+from apollo_api.workflows.bulk_edit import (
+    BulkEditIn,
+    plan_bulk_edit,
+    validate_operations,
+)
 from apollo_api.workflows.common_tags import CommonTagsOut, common_tags
 from apollo_api.workflows.plans import PlanOut, plan_token, require_plan_token
 from apollo_api.workflows.scope import TrackScope, scope_items
@@ -43,6 +48,8 @@ from apollo_api.workflows.tracks import (
 router = APIRouter(prefix="/v1/tracks", tags=["tracks"])
 
 PAGE = beets_page_params()
+
+PREVIEW_LIMIT: Final = 200
 
 AUDIO_TYPES: Final = {".mp3": "audio/mpeg", ".m4a": "audio/mp4", ".flac": "audio/flac"}
 
@@ -72,6 +79,31 @@ async def create_common_tags(request: Request, body: TrackScope) -> CommonTagsOu
 
     library: LibraryActor = request.app.state.library
     return await library.run(read)
+
+
+@router.post(
+    "/bulk-edit",
+    operation_id="bulkEditCreate",
+    dependencies=[Depends(require_capability("library_mutation"))],
+)
+async def create_bulk_edit(request: Request, body: BulkEditIn) -> PlanOut:
+    """Preview one list of tag operations over a selection; writes nothing."""
+    errors = validate_operations(body.operations)
+    if errors:
+        raise ValidationFailed("{} invalid field(s)", len(errors), errors=errors)
+    library: LibraryActor = request.app.state.library
+    plan = await library.run(
+        partial(plan_bulk_edit, scope=body, operations=body.operations)
+    )
+    return PlanOut(
+        items=plan.items[:PREVIEW_LIMIT],
+        refusals=plan.refusals,
+        affected=len(plan.items),
+        truncated=len(plan.items) > PREVIEW_LIMIT,
+        plan_token=plan_token(
+            "tracks.bulk-edit", body.model_dump(by_alias=True), plan.states
+        ),
+    )
 
 
 @router.get("/{track_id}")

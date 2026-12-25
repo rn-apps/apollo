@@ -94,6 +94,31 @@
         "title": "AlbumOut",
         "type": "object"
       },
+      "AppendOp": {
+        "description": "Add `value` to a list field, if absent.",
+        "properties": {
+          "field": {
+            "title": "Field",
+            "type": "string"
+          },
+          "op": {
+            "const": "append",
+            "title": "Op",
+            "type": "string"
+          },
+          "value": {
+            "title": "Value",
+            "type": "string"
+          }
+        },
+        "required": [
+          "op",
+          "field",
+          "value"
+        ],
+        "title": "AppendOp",
+        "type": "object"
+      },
       "ApplyOut": {
         "description": "What an apply did: its audit batch and the track as now indexed.",
         "properties": {
@@ -110,6 +135,58 @@
           "track"
         ],
         "title": "ApplyOut",
+        "type": "object"
+      },
+      "BulkEditIn": {
+        "description": "A list of tag operations over a selection; only a dry run so far.",
+        "properties": {
+          "dryRun": {
+            "const": true,
+            "default": true,
+            "title": "Dryrun",
+            "type": "boolean"
+          },
+          "ids": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "integer"
+                },
+                "maxItems": 5000,
+                "minItems": 1,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ids"
+          },
+          "operations": {
+            "items": {
+              "$ref": "#/components/schemas/Operation"
+            },
+            "maxItems": 50,
+            "minItems": 1,
+            "title": "Operations",
+            "type": "array"
+          },
+          "query": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Query"
+          }
+        },
+        "required": [
+          "operations"
+        ],
+        "title": "BulkEditIn",
         "type": "object"
       },
       "CapabilityOut": {
@@ -272,6 +349,26 @@
           "fields"
         ],
         "title": "CommonTagsOut",
+        "type": "object"
+      },
+      "DeleteOp": {
+        "description": "Clear the field.",
+        "properties": {
+          "field": {
+            "title": "Field",
+            "type": "string"
+          },
+          "op": {
+            "const": "delete",
+            "title": "Op",
+            "type": "string"
+          }
+        },
+        "required": [
+          "op",
+          "field"
+        ],
+        "title": "DeleteOp",
         "type": "object"
       },
       "FacetOut": {
@@ -727,6 +824,35 @@
         "title": "JobType",
         "type": "string"
       },
+      "Operation": {
+        "discriminator": {
+          "mapping": {
+            "append": "#/components/schemas/AppendOp",
+            "delete": "#/components/schemas/DeleteOp",
+            "remove": "#/components/schemas/RemoveOp",
+            "replace": "#/components/schemas/ReplaceOp",
+            "set": "#/components/schemas/SetOp"
+          },
+          "propertyName": "op"
+        },
+        "oneOf": [
+          {
+            "$ref": "#/components/schemas/SetOp"
+          },
+          {
+            "$ref": "#/components/schemas/DeleteOp"
+          },
+          {
+            "$ref": "#/components/schemas/AppendOp"
+          },
+          {
+            "$ref": "#/components/schemas/RemoveOp"
+          },
+          {
+            "$ref": "#/components/schemas/ReplaceOp"
+          }
+        ]
+      },
       "Page_AlbumOut_": {
         "properties": {
           "items": {
@@ -1005,6 +1131,90 @@
           "to"
         ],
         "title": "Relocation",
+        "type": "object"
+      },
+      "RemoveOp": {
+        "description": "Remove every entry equal to `value` from a list field.",
+        "properties": {
+          "field": {
+            "title": "Field",
+            "type": "string"
+          },
+          "op": {
+            "const": "remove",
+            "title": "Op",
+            "type": "string"
+          },
+          "value": {
+            "title": "Value",
+            "type": "string"
+          }
+        },
+        "required": [
+          "op",
+          "field",
+          "value"
+        ],
+        "title": "RemoveOp",
+        "type": "object"
+      },
+      "ReplaceOp": {
+        "description": "Replace `find` in a text field, or in each entry of a list field.",
+        "properties": {
+          "field": {
+            "title": "Field",
+            "type": "string"
+          },
+          "find": {
+            "title": "Find",
+            "type": "string"
+          },
+          "op": {
+            "const": "replace",
+            "title": "Op",
+            "type": "string"
+          },
+          "regex": {
+            "default": false,
+            "title": "Regex",
+            "type": "boolean"
+          },
+          "replace": {
+            "title": "Replace",
+            "type": "string"
+          }
+        },
+        "required": [
+          "op",
+          "field",
+          "find",
+          "replace"
+        ],
+        "title": "ReplaceOp",
+        "type": "object"
+      },
+      "SetOp": {
+        "description": "Make the field `value`.",
+        "properties": {
+          "field": {
+            "title": "Field",
+            "type": "string"
+          },
+          "op": {
+            "const": "set",
+            "title": "Op",
+            "type": "string"
+          },
+          "value": {
+            "$ref": "#/components/schemas/TagValue"
+          }
+        },
+        "required": [
+          "op",
+          "field",
+          "value"
+        ],
+        "title": "SetOp",
         "type": "object"
       },
       "SettingsOut": {
@@ -5718,6 +5928,178 @@
           }
         },
         "summary": "List Tracks Page",
+        "tags": [
+          "tracks"
+        ]
+      }
+    },
+    "/v1/tracks/bulk-edit": {
+      "post": {
+        "description": "Preview one list of tag operations over a selection; writes nothing.",
+        "operationId": "bulkEditCreate",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BulkEditIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlanOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "412": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Precondition Failed"
+          },
+          "413": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Content Too Large"
+          },
+          "415": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Unsupported Media Type"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          },
+          "428": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Precondition Required"
+          },
+          "429": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "502": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Bad Gateway"
+          },
+          "503": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "summary": "Create Bulk Edit",
         "tags": [
           "tracks"
         ]

@@ -8,7 +8,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-from beets.library import Library
+from beets.library import Item, Library
 from rn_forge.web import WireModel, field_error
 
 from apollo_api.index.dto import TrackOut, track_out
@@ -51,7 +51,8 @@ class TrackPlan:
     refusal: RefusalOut | None
 
 
-def _fits(kind: str, value: Any) -> bool:
+def fits(kind: str, value: Any) -> bool:
+    """Return whether a wire value fits a field kind."""
     match kind:
         case "text":
             return value is None or isinstance(value, str)
@@ -68,7 +69,7 @@ def _fits(kind: str, value: Any) -> bool:
             )
 
 
-_EXPECTED = {
+EXPECTED = {
     "text": "text",
     "integer": "an integer",
     "boolean": "true or false",
@@ -89,8 +90,8 @@ def validate_changes(
             message = "is not an editable field"
         elif descriptor.read_only:
             message = "is read-only"
-        elif not _fits(descriptor.kind, value):
-            message = f"must be {_EXPECTED[descriptor.kind]}"
+        elif not fits(descriptor.kind, value):
+            message = f"must be {EXPECTED[descriptor.kind]}"
         else:
             continue
         errors.append(field_error(("changes", key), message))
@@ -114,6 +115,13 @@ def plan_track_edit(
     item = lib.get_item(item_id)
     if item is None:
         raise LookupError(f"track {item_id} not found")
+    return plan_item_edit(item, changes)
+
+
+def plan_item_edit(item: Item, changes: Mapping[str, Any]) -> TrackPlan:
+    """Plan a tag edit of a loaded item, on the actor."""
+    item_id = item.id
+    assert item_id is not None
     path = str(item.filepath)
     try:
         mtime_ns = os.stat(path).st_mtime_ns
