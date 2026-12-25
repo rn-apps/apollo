@@ -1,7 +1,7 @@
 import { CdkVirtualScrollViewport } from '@angular/cdk/scrolling';
 import { TestbedHarnessEnvironment } from '@angular/cdk/testing/testbed';
 import { HttpErrorResponse, HttpHeaders } from '@angular/common/http';
-import { Component, Provider } from '@angular/core';
+import { Component, Provider, signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
@@ -569,6 +569,39 @@ describe('workspace', () => {
       expect((fixture.nativeElement as HTMLElement).textContent).not.toContain(
         'Not here',
       );
+    });
+
+    it('S6.2.3: capability', async () => {
+      const open = vi.fn();
+      const adapter = {
+        capability: signal({ available: false, reason: 'Sync is active' }),
+      };
+      const { fixture, grid } = await mount(
+        {
+          source: createFakeMediaList({ rows: fakeMediaRows('track', 3) }),
+        },
+        '/library',
+        [
+          {
+            provide: BULK_ADAPTERS,
+            useValue: { track: adapter, inbox: adapter },
+          },
+          { provide: BulkEdit, useValue: { open } },
+        ],
+      );
+      await (await rowAt(grid, 0)).click();
+      await settle(fixture);
+      const edit = button(fixture, 'Edit 1') as HTMLButtonElement;
+      expect(edit.getAttribute('aria-disabled')).toBe('true');
+      edit.focus();
+      const ids = (edit.getAttribute('aria-describedby') ?? '').split(' ');
+      expect(
+        ids.some(
+          (id) => document.getElementById(id)?.textContent === 'Sync is active',
+        ),
+      ).toBe(true);
+      edit.click();
+      expect(open).not.toHaveBeenCalled();
     });
 
     it('S4.2.3: reason', async () => {

@@ -1,7 +1,13 @@
-import { InjectionToken } from '@angular/core';
+import { InjectionToken, Signal } from '@angular/core';
 import { RnfTriState, RnfTriStateInitial } from '@rn-forge/ng-tailwind';
 import { ApplyResult } from '../dry-run/dry-run-flow';
-import { FieldDescriptor, MediaTarget, Plan, TagValue } from '../media/media';
+import {
+  Capability,
+  FieldDescriptor,
+  MediaTarget,
+  Plan,
+  TagValue,
+} from '../media/media';
 
 /** One edit to apply to every target (ADR-0012); there is no "clear on blank". */
 export type BulkOperation =
@@ -16,6 +22,8 @@ export interface BulkCommon {
 
 /** Everything the bulk edit panel does goes through its adapter. */
 export interface BulkAdapter {
+  /** Whether editing is possible now; absent means available. */
+  capability?: Signal<Capability>;
   common(targets: readonly MediaTarget[]): Promise<BulkCommon>;
   apply(
     targets: readonly MediaTarget[],
@@ -38,6 +46,14 @@ export const BULK_ADAPTERS = new InjectionToken<
 /** What a bulk edit control holds while editing: text for text and number fields, chips for lists. */
 export type FieldDraft = string | string[];
 
+/** A draft as the field's value; null when it is a number field's non-number. */
+function toValue(field: FieldDescriptor, draft: FieldDraft): TagValue {
+  if (field.kind === 'boolean') return draft === 'true';
+  if (field.kind !== 'number') return draft;
+  const n = Number(draft);
+  return Number.isFinite(n) ? n : null;
+}
+
 /** Turns the touched fields' tri-states into operations, in field order. */
 export function compileOperations(
   fields: readonly FieldDescriptor[],
@@ -50,8 +66,10 @@ export function compileOperations(
     if (state.state === 'delete') {
       operations.push({ op: 'delete', field: field.key });
     } else {
-      const value = field.kind === 'number' ? Number(state.value) : state.value;
-      operations.push({ op: 'set', field: field.key, value });
+      const value = toValue(field, state.value);
+      if (value !== null) {
+        operations.push({ op: 'set', field: field.key, value });
+      }
     }
   }
   return operations;

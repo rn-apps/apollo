@@ -386,6 +386,25 @@ describe('DryRunDialog rows', () => {
     expect(labels()).not.toContain('Apply');
     await click('Close');
   });
+  it('S6.2.3: affected', async () => {
+    const item = (id: number) => ({
+      target: { kind: 'track', id } as const,
+      before: { album: 'A' },
+      after: { album: 'B' },
+    });
+    void openWith({
+      token: 't',
+      refusals: [],
+      items: [item(1), item(2)],
+      affected: 250,
+      truncated: true,
+    });
+    await stable();
+    await stable();
+    expect(text()).toContain('250 tracks will change');
+    expect(text()).toContain('Showing the first 2');
+    await click('Cancel');
+  });
 });
 
 describe('diff', () => {

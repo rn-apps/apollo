@@ -6,6 +6,7 @@ import {
   inject,
   signal,
 } from '@angular/core';
+import { problemMessage } from '@rn-forge/ng/core';
 import {
   RnfButton,
   RnfChipsInput,
@@ -14,22 +15,21 @@ import {
   RnfModal,
   RnfModalActions,
   RnfModalTitle,
+  RnfStateBlock,
+  RnfStateHeading,
   RnfTriState,
   RnfTriStateField,
   RnfTriStateInitial,
 } from '@rn-forge/ng-tailwind';
 import { ApplyResult, DryRunFlow } from '../dry-run/dry-run-flow';
 import { FieldDescriptor, MediaTarget, TagValue } from '../media/media';
-import {
-  BULK_ADAPTERS,
-  BulkCommon,
-  compileOperations,
-  FieldDraft,
-} from './bulk';
+import { BulkAdapter, BulkCommon, compileOperations, FieldDraft } from './bulk';
 
 /** What the bulk edit panel is opened with. */
 export interface BulkEditData {
   targets: MediaTarget[];
+  /** The targets' adapter, resolved by the opener: the root dialog cannot see a route's. */
+  adapter: BulkAdapter;
 }
 
 const asList = (v: TagValue): string[] => (Array.isArray(v) ? v : []);
@@ -47,11 +47,19 @@ const asText = (v: TagValue): string => (v === null ? '' : String(v));
     RnfModal,
     RnfModalActions,
     RnfModalTitle,
+    RnfStateBlock,
+    RnfStateHeading,
     RnfTriStateField,
   ],
   template: `
     <rnf-modal>
       <h2 rnfModalTitle>Edit {{ data.targets.length }} items</h2>
+      @if (loadFailure(); as failure) {
+        <rnf-state-block tone="danger" live="assertive">
+          <h3 rnfStateHeading>Could not load the tags</h3>
+          <p>{{ message(failure.error) }}</p>
+        </rnf-state-block>
+      }
       @if (common(); as c) {
         @for (field of editable(c); track field.key) {
           <rnf-field [label]="field.label">
@@ -71,6 +79,23 @@ const asText = (v: TagValue): string => (v === null ? '' : String(v));
                   (valuesChange)="f.edit([...$event])"
                   removeLabel="Remove" />
               </rnf-tri-state>
+            } @else if (field.kind === 'boolean') {
+              <rnf-tri-state
+                #f
+                [initial]="textInitial(c, field)"
+                [state]="textState(field.key)"
+                (stateChange)="setState(field.key, $event)"
+                mixedLabel="Mixed"
+                [clearLabel]="'Clear ' + field.label">
+                <select
+                  rnfControl
+                  [value]="f.draft() ?? ''"
+                  (change)="f.edit($any($event.target).value)">
+                  <option value="">{{ f.placeholder() ?? '' }}</option>
+                  <option value="true">Yes</option>
+                  <option value="false">No</option>
+                </select>
+              </rnf-tri-state>
             } @else {
               <rnf-tri-state
                 #f
@@ -88,6 +113,12 @@ const asText = (v: TagValue): string => (v === null ? '' : String(v));
             }
           </rnf-field>
         }
+      }
+      @if (saveFailure(); as failure) {
+        <rnf-state-block tone="danger" live="assertive">
+          <h3 rnfStateHeading>Could not save</h3>
+          <p>{{ message(failure.error) }}</p>
+        </rnf-state-block>
       }
       <div rnfModalActions>
         <button type="button" rnfButton (click)="ref.close(null)">
@@ -109,13 +140,17 @@ export class BulkEditPanel {
   protected readonly data = inject<BulkEditData>(DIALOG_DATA);
   protected readonly ref = inject<DialogRef<ApplyResult | null>>(DialogRef);
   private readonly flow = inject(DryRunFlow);
-  private readonly adapter = inject(BULK_ADAPTERS)[this.data.targets[0].kind];
+  private readonly adapter = this.data.adapter;
 
   protected readonly common = signal<BulkCommon | null>(null);
   protected readonly states = signal<
     Readonly<Record<string, RnfTriState<FieldDraft>>>
   >({});
   protected readonly saving = signal(false);
+  protected readonly loadFailure = signal<{ error: unknown } | null>(null);
+  /** The last preview or apply error, until the next attempt. */
+  protected readonly saveFailure = signal<{ error: unknown } | null>(null);
+  protected readonly message = problemMessage;
   protected readonly untouched: RnfTriState<FieldDraft> = {
     state: 'untouched',
   };
@@ -129,9 +164,10 @@ export class BulkEditPanel {
   protected readonly listFormat = (v: string[]): string => v.join(', ');
 
   constructor() {
-    void this.adapter.common(this.data.targets).then((c) => {
-      this.common.set(c);
-    });
+    void this.adapter.common(this.data.targets).then(
+      (c) => this.common.set(c),
+      (error: unknown) => this.loadFailure.set({ error }),
+    );
   }
 
   protected editable(common: BulkCommon): FieldDescriptor[] {
@@ -174,6 +210,7 @@ export class BulkEditPanel {
     const targets = this.data.targets;
     const ops = this.operations();
     this.saving.set(true);
+    this.saveFailure.set(null);
     try {
       const result = await this.flow.run({
         title: 'Edit ' + targets.length + ' items',
@@ -181,6 +218,8 @@ export class BulkEditPanel {
         apply: (token) => this.adapter.apply(targets, ops, false, token),
       });
       if (result !== null) this.ref.close(result);
+    } catch (error) {
+      this.saveFailure.set({ error });
     } finally {
       this.saving.set(false);
     }

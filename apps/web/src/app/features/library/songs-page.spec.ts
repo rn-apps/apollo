@@ -354,4 +354,95 @@ describe('songs page', () => {
     expect(panelH2()).toBe('Uno');
     expect(title().value).toBe('Uno');
   });
+  it('S6.2.3: edit from Songs', async () => {
+    const { harness } = await open('/library', {
+      items: [t1, t2, t3],
+      nextPageToken: null,
+      totalSize: 3,
+    });
+    const next = async () => {
+      await settle(harness.fixture);
+      await new Promise((r) => setTimeout(r));
+      await settle(harness.fixture);
+    };
+    const grid = await TestbedHarnessEnvironment.harnessForFixture(
+      harness.fixture,
+      GridHarness,
+    );
+    const rows = await grid.getRows();
+    await rows[0].click();
+    await rows[2].click({ shift: true });
+    await next();
+    const button = (label: string) =>
+      Array.from(document.body.querySelectorAll('button')).find(
+        (b) => b.textContent?.trim() === label,
+      ) as HTMLButtonElement;
+    const edit = () =>
+      Array.from(
+        (
+          harness.fixture.nativeElement as HTMLElement
+        ).querySelectorAll<HTMLButtonElement>('rnf-toolbar button'),
+      ).find((b) => b.textContent?.trim() === 'Edit 3') as HTMLButtonElement;
+    expect(edit().getAttribute('aria-disabled')).not.toBe('true');
+    edit().click();
+    await next();
+
+    const common = http.expectOne((r) =>
+      r.url.endsWith('/v1/tracks/common-tags'),
+    );
+    expect(common.request.body).toEqual({ ids: [1, 2, 3] });
+    http
+      .expectOne((r) => r.url.includes('/v1/fields'))
+      .flush({ items: [desc('genres', 'list', 'Genres', 1)] });
+    common.flush({ scopeCount: 3, fields: {} });
+    await next();
+    expect(panelH2()).toBe('Edit 3 items');
+
+    const chips = document.body.querySelector<HTMLInputElement>(
+      'app-bulk-edit-panel rnf-chips-input input',
+    ) as HTMLInputElement;
+    chips.value = 'Rock';
+    chips.dispatchEvent(new Event('input'));
+    chips.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' }));
+    await next();
+    button('Save').click();
+    await next();
+    const bulk = () =>
+      http.expectOne((r) => r.url.endsWith('/v1/tracks/bulk-edit'));
+    const operations = [{ op: 'set', field: 'genres', value: ['Rock'] }];
+    const dry = bulk();
+    expect(dry.request.body).toEqual({
+      ids: [1, 2, 3],
+      operations,
+      dryRun: true,
+    });
+    dry.flush({
+      affected: 3,
+      truncated: false,
+      planToken: 'tok',
+      refusals: [],
+      items: [1, 2, 3].map((id) => ({
+        id,
+        path: `/m/${id}.flac`,
+        before: { genres: [] },
+        after: { genres: ['Rock'] },
+        relocation: null,
+      })),
+    });
+    await next();
+    expect(document.body.textContent).toContain('3 tracks will change');
+    button('Apply').click();
+    await next();
+    const apply = bulk();
+    expect(apply.request.body).toEqual({
+      ids: [1, 2, 3],
+      operations,
+      dryRun: false,
+      planToken: 'tok',
+    });
+    apply.flush({ jobId: 'j1' }, { status: 202, statusText: 'Accepted' });
+    await next();
+    expect(document.body.querySelector('app-job-dialog')).toBeTruthy();
+    expect(document.body.querySelector('app-job-progress')).toBeTruthy();
+  });
 });

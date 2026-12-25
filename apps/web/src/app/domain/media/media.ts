@@ -81,6 +81,10 @@ export interface Plan {
   items: PlanItem[];
   refusals: Refusal[];
   token: string;
+  /** How many targets would change, when the server counts them. */
+  affected?: number;
+  /** Whether `items` lists only the first of them. */
+  truncated?: boolean;
 }
 
 export interface JobRef {

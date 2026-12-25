@@ -1,4 +1,9 @@
-import { ApplicationRef } from '@angular/core';
+import { HttpErrorResponse, HttpHeaders } from '@angular/common/http';
+import {
+  ApplicationRef,
+  createEnvironmentInjector,
+  EnvironmentInjector,
+} from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRnfToasts, RnfTriState } from '@rn-forge/ng-tailwind';
 import { MediaTarget } from '../media/media';
@@ -150,5 +155,68 @@ describe('BulkEdit', () => {
       false,
       'bulk-1',
     ]);
+  });
+  const problem = (detail: string) =>
+    new HttpErrorResponse({
+      status: 503,
+      headers: new HttpHeaders({ 'Content-Type': 'application/problem+json' }),
+      error: { title: 'Unavailable', status: 503, detail },
+    });
+
+  it('S6.2.3: load failure', async () => {
+    const fake = setup();
+    fake.common = () => Promise.reject(problem('Index is rebuilding'));
+    void TestBed.inject(BulkEdit).open(targets);
+    await settle();
+    expect(document.body.textContent).toContain('Could not load the tags');
+    expect(document.body.textContent).toContain('Index is rebuilding');
+  });
+
+  it('S6.2.3: save failure', async () => {
+    const fake = setup();
+    fake.apply = () => Promise.reject<never>(problem('Library is busy'));
+    void TestBed.inject(BulkEdit).open(targets);
+    await settle();
+    await type(fieldInput('Comments'), 'z');
+    button('Save').click();
+    await settle();
+    expect(document.body.querySelector('app-bulk-edit-panel')).toBeTruthy();
+    expect(document.body.textContent).toContain('Could not save');
+    expect(document.body.textContent).toContain('Library is busy');
+    expect(button('Save').disabled).toBe(false);
+  });
+
+  it('S6.2.3: boolean and number', () => {
+    const fields = [
+      { key: 'comp', label: 'Compilation', kind: 'boolean' as const },
+      { key: 'year', label: 'Year', kind: 'number' as const },
+    ];
+    expect(
+      compileOperations(fields, {
+        comp: { state: 'set', value: 'true' },
+        year: { state: 'set', value: 'abc' },
+      }),
+    ).toEqual([{ op: 'set', field: 'comp', value: true }]);
+    expect(
+      compileOperations(fields, { comp: { state: 'set', value: 'false' } }),
+    ).toEqual([{ op: 'set', field: 'comp', value: false }]);
+  });
+
+  it('S6.2.3: route adapter', async () => {
+    const fake = createFakeBulkAdapter({ items: [] });
+    TestBed.configureTestingModule({
+      providers: [provideRnfToasts({ closeLabel: 'Dismiss' })],
+    });
+    const child = createEnvironmentInjector(
+      [
+        BulkEdit,
+        { provide: BULK_ADAPTERS, useValue: { track: fake, inbox: fake } },
+      ],
+      TestBed.inject(EnvironmentInjector),
+    );
+    void child.get(BulkEdit).open(targets);
+    await settle();
+    expect(fieldInput('Title')).toBeTruthy();
+    expect(fieldInput('Genres')).toBeTruthy();
   });
 });

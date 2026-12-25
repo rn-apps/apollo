@@ -148,8 +148,9 @@ export const WORKSPACE_PAGE_SIZE = 100;
           type="button"
           rnfButton
           rnfToolbarItem
-          [disabled]="!canEdit()"
-          (click)="canEdit() && edit()">
+          [disabled]="!editCapability().available"
+          [disabledReason]="editCapability().reason"
+          (click)="editCapability().available && edit()">
           Edit {{ count() }}
         </button>
         @for (action of bulkActions(); track action.id) {
@@ -307,9 +308,11 @@ export class Workspace implements OnInit {
       .map((id) => decodeTarget(id))
       .filter((t): t is MediaTarget => t !== null);
   });
-  protected readonly canEdit = computed(
-    () => this.adapters?.[this.source().kind] !== undefined,
-  );
+  protected readonly editCapability = computed((): Capability => {
+    const adapter = this.adapters?.[this.source().kind];
+    if (!adapter) return { available: false };
+    return adapter.capability?.() ?? { available: true };
+  });
 
   constructor() {
     effect(() => {

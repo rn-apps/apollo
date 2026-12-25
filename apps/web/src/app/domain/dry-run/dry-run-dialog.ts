@@ -37,6 +37,9 @@ function itemChanges(item: PlanItem): FieldChange[] {
         <p role="status">{{ data.notice }}</p>
       }
       <p>{{ summary }}</p>
+      @if (data.plan.truncated) {
+        <p>Showing the first {{ data.plan.items.length }}</p>
+      }
       @if (rows.length === 0) {
         <p>Nothing to change</p>
       } @else {
@@ -112,7 +115,9 @@ export class DryRunDialog {
   );
 
   protected readonly summary =
-    `${this.changes.length} changes` +
+    (this.data.plan.affected === undefined
+      ? `${this.changes.length} changes`
+      : `${this.data.plan.affected} ${this.data.plan.affected === 1 ? 'track' : 'tracks'} will change`) +
     (this.data.plan.refusals.length > 0
       ? ` · ${this.data.plan.refusals.length} refused`
       : '');

@@ -3,7 +3,12 @@ import {
   HttpTestingController,
   provideHttpClientTesting,
 } from '@angular/common/http/testing';
-import { ApplicationInitStatus, signal } from '@angular/core';
+import {
+  ApplicationInitStatus,
+  createEnvironmentInjector,
+  EnvironmentInjector,
+  signal,
+} from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter, Route } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
@@ -15,6 +20,8 @@ import { provideRnfToasts } from '@rn-forge/ng-tailwind';
 import { appRoutes } from './app.routes';
 import { provideApiClient } from './core/api-client';
 import { LiveState } from './core/live/live-state';
+import { BULK_ADAPTERS } from './domain/bulk-edit/bulk';
+import { TrackBulkAdapter } from './domain/bulk-edit/track-bulk-adapter';
 import { AlbumPage } from './features/albums/album-page';
 import { AlbumsPage } from './features/albums/albums-page';
 import { FacetPage } from './features/facets/facet-page';
@@ -157,4 +164,32 @@ it('S5.4.2: facets (route)', async () => {
     .flush({ items: [], nextPageToken: null, totalSize: 0 });
   await next();
   http.verify();
+});
+
+it('S6.2.3: surfaces', async () => {
+  TestBed.configureTestingModule({
+    providers: [
+      provideRouter([]),
+      provideHttpClient(),
+      provideHttpClientTesting(),
+      ...provideApiClient(),
+      provideCommandRegistry({}),
+      provideRnfToasts({ closeLabel: 'Dismiss' }),
+      {
+        provide: LiveState,
+        useValue: { status: signal(null), lastFrames: signal(new Map()) },
+      },
+    ],
+  });
+  await TestBed.inject(ApplicationInitStatus).donePromise;
+  for (const path of ['library', 'albums/:id', 'library/genres/:value']) {
+    const route = appRoutes.find((r) => r.path === path);
+    const injector = createEnvironmentInjector(
+      route?.providers ?? [],
+      TestBed.inject(EnvironmentInjector),
+    );
+    const adapters = injector.get(BULK_ADAPTERS, null);
+    expect(adapters?.track, path).toBeInstanceOf(TrackBulkAdapter);
+    injector.destroy();
+  }
 });
