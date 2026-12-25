@@ -173,6 +173,32 @@ describe('system status', () => {
 
   it('S12.2.3: page', async () => {
     const fixture = TestBed.createComponent(SettingsPage);
+    fixture.detectChanges();
+    await tick();
+    const path = '/music/state';
+    http
+      .expectOne((r) => r.url.endsWith('/v1/settings'))
+      .flush({
+        libraryRoot: '/music/library',
+        stateDir: path,
+        musicXmlPath: null,
+        bindHost: '127.0.0.1',
+        appleRelocationVerified: false,
+        jobHistoryLimit: 500,
+        paths: {
+          config: path,
+          beetsDb: path,
+          apolloDb: path,
+          backups: path,
+          logs: path,
+          inbox: path,
+          trash: path,
+          cache: path,
+          work: path,
+          reports: path,
+        },
+        pathTemplate: '$title',
+      });
     await settle(fixture);
     const el = fixture.nativeElement as HTMLElement;
     expect(el.querySelector('h1')?.textContent?.trim()).toBe('Settings');
