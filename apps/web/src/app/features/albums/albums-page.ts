@@ -133,10 +133,10 @@ export const ALBUMS_PAGE_SIZE = 100;
         </rnf-grid-column>
         <ng-template rnfGridEmpty>
           <rnf-empty-state>
-            @if (url.q()) {
-              <h2 rnfStateHeading>No albums match</h2>
-            } @else {
-              <h2 rnfStateHeading>No albums</h2>
+            <h2 rnfStateHeading>
+              {{ url.q() ? 'No albums match' : 'No albums' }}
+            </h2>
+            @if (!url.q()) {
               <div rnfStateActions>
                 <a rnfButton routerLink="/jobs">Scan the library on Jobs</a>
               </div>

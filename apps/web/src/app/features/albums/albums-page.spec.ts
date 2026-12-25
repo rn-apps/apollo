@@ -81,9 +81,9 @@ describe('albums page', () => {
     }
   };
   const tick = () => new Promise((r) => setTimeout(r));
-  const mount = async () => {
+  const mount = async (url = '/albums') => {
     const harness = await RouterTestingHarness.create();
-    await harness.navigateByUrl('/albums');
+    await harness.navigateByUrl(url);
     fixture = harness.fixture;
     await settle();
   };
@@ -197,5 +197,26 @@ describe('albums page', () => {
       (a) => a.textContent?.trim() === 'Scan the library on Jobs',
     );
     expect(link?.getAttribute('href')).toBe('/jobs');
+  });
+
+  const heading = () =>
+    el().querySelector<HTMLElement>('rnf-empty-state [rnfStateHeading]');
+  const jobsLink = () => el().querySelector('rnf-empty-state a[href="/jobs"]');
+
+  it('S5.3.4: empty slots', async () => {
+    await mount();
+    await answer([]);
+    expect(heading()?.textContent?.trim()).toBe('No albums');
+    expect(heading()?.closest('.rnf-state-body')).toBeNull();
+    expect(jobsLink()?.textContent?.trim()).toBe('Scan the library on Jobs');
+    expect(jobsLink()?.closest('.rnf-state-actions')).not.toBeNull();
+  });
+
+  it('S5.3.4: no match', async () => {
+    await mount('/albums?q=zzz');
+    await answer([]);
+    expect(heading()?.textContent?.trim()).toBe('No albums match');
+    expect(heading()?.closest('.rnf-state-body')).toBeNull();
+    expect(jobsLink()).toBeNull();
   });
 });
