@@ -1,0 +1,234 @@
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  effect,
+  inject,
+  linkedSignal,
+  untracked,
+} from '@angular/core';
+import { Router, RouterLink } from '@angular/router';
+import { hasProblemType, problemMessage } from '@rn-forge/ng/core';
+import { createWindowedList, SortState, WindowedList } from '@rn-forge/ng/data';
+import {
+  RnfButton,
+  RnfControl,
+  RnfEmptyState,
+  RnfField,
+  RnfGrid,
+  RnfGridCell,
+  RnfGridColumn,
+  RnfGridEmpty,
+  RnfGridError,
+  RnfStateActions,
+  RnfStateBlock,
+  RnfStateHeading,
+} from '@rn-forge/ng-tailwind';
+import { albumsList, type AlbumOut } from '../../api/client';
+import { fromCursorPages } from '../../core/cursor-source';
+import { MISSING } from '../../core/format';
+import { urlState } from '../../core/url-state';
+import { toBeetsSort } from '../../domain/workspace/sort';
+import { PageHero } from '../../shell/page-hero';
+import { albumSort, nextAlbumSort, toGridSort } from './album-sort';
+
+/** Albums requested per page. */
+export const ALBUMS_PAGE_SIZE = 100;
+
+/** The library's albums; the URL owns `q` and `sort`. */
+@Component({
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [
+    PageHero,
+    RnfButton,
+    RnfControl,
+    RnfEmptyState,
+    RnfField,
+    RnfGrid,
+    RnfGridCell,
+    RnfGridColumn,
+    RnfGridEmpty,
+    RnfGridError,
+    RnfStateActions,
+    RnfStateBlock,
+    RnfStateHeading,
+    RouterLink,
+  ],
+  selector: 'app-albums-page',
+  host: { class: 'flex h-full min-h-0 flex-col' },
+  template: `
+    <app-page-hero title="Albums" />
+    <div class="flex min-h-0 flex-1 flex-col px-4 py-4 md:px-8 md:py-5">
+      <form
+        role="search"
+        class="flex flex-wrap items-end gap-2 pb-3"
+        (submit)="search($event)">
+        <rnf-field
+          class="min-w-64 flex-1"
+          label="Filter albums"
+          [error]="queryError()">
+          <input
+            rnfControl
+            type="search"
+            [value]="draft()"
+            (input)="draft.set($any($event.target).value)" />
+        </rnf-field>
+        <button type="submit" rnfButton variant="primary">Search</button>
+        @if (url.q()) {
+          <button type="button" rnfButton variant="ghost" (click)="clear()">
+            Clear
+          </button>
+        }
+      </form>
+      <rnf-grid
+        class="min-h-0 flex-1"
+        [list]="list"
+        [sort]="gridSort()"
+        (rowActivate)="open($event.row)">
+        <rnf-grid-column id="albumartist" header="Album artist" width="1fr">
+          <ng-template [rnfGridCell]="list" let-row>
+            {{ row.albumartist ?? missing }}
+          </ng-template>
+        </rnf-grid-column>
+        <rnf-grid-column
+          id="album"
+          header="Album"
+          width="1fr"
+          [sortable]="true">
+          <ng-template [rnfGridCell]="list" let-row>
+            <a data-testid="album-link" [routerLink]="['/albums', row.id]">{{
+              row.album
+            }}</a>
+          </ng-template>
+        </rnf-grid-column>
+        <rnf-grid-column
+          id="year"
+          header="Year"
+          width="96px"
+          align="end"
+          [sortable]="true">
+          <ng-template [rnfGridCell]="list" let-row>
+            {{ row.year ?? missing }}
+          </ng-template>
+        </rnf-grid-column>
+        <rnf-grid-column id="genre" header="Genre" width="160px">
+          <ng-template [rnfGridCell]="list" let-row>
+            {{ row.genre ?? missing }}
+          </ng-template>
+        </rnf-grid-column>
+        <rnf-grid-column
+          id="track_count"
+          header="Tracks"
+          width="96px"
+          align="end"
+          [sortable]="true">
+          <ng-template [rnfGridCell]="list" let-row>
+            {{ row.trackCount }}
+          </ng-template>
+        </rnf-grid-column>
+        <rnf-grid-column id="discCount" header="Discs" width="96px" align="end">
+          <ng-template [rnfGridCell]="list" let-row>
+            {{ row.discCount }}
+          </ng-template>
+        </rnf-grid-column>
+        <ng-template rnfGridEmpty>
+          <rnf-empty-state>
+            @if (url.q()) {
+              <h2 rnfStateHeading>No albums match</h2>
+            } @else {
+              <h2 rnfStateHeading>No albums</h2>
+              <div rnfStateActions>
+                <a rnfButton routerLink="/jobs">Scan the library on Jobs</a>
+              </div>
+            }
+          </rnf-empty-state>
+        </ng-template>
+        <ng-template rnfGridError let-error>
+          @if (!queryError()) {
+            <rnf-state-block tone="danger" live="assertive">
+              <h2 rnfStateHeading>Could not load</h2>
+              <p data-testid="albums-error">{{ message(error) }}</p>
+            </rnf-state-block>
+          }
+        </ng-template>
+      </rnf-grid>
+    </div>
+  `,
+})
+export class AlbumsPage {
+  private readonly router = inject(Router);
+
+  protected readonly missing = MISSING;
+  protected readonly message = problemMessage;
+  protected readonly url = urlState();
+  protected readonly draft = linkedSignal(() => this.url.q() ?? '');
+  private readonly term = computed(() => albumSort(this.url.sort()));
+  protected readonly gridSort = computed(() => toGridSort(this.term()));
+
+  private readonly pages = createWindowedList(
+    fromCursorPages<AlbumOut>((r) =>
+      albumsList({
+        query: {
+          pageSize: r.pageSize,
+          pageToken: r.pageToken,
+          q: (r.filter['q'] as string | null) || undefined,
+          sort: toBeetsSort(r.sort) || null,
+        },
+        throwOnError: true,
+      }).then(({ data }) => data),
+    ),
+    {
+      rowId: (album: AlbumOut) => album.id,
+      pageSize: ALBUMS_PAGE_SIZE,
+      sort: this.gridSort(),
+      filter: { q: this.url.q() },
+    },
+  );
+
+  /** The list the grid sees: its asc/desc toggle is mapped to the API's cycle. */
+  protected readonly list: WindowedList<AlbumOut, string> = {
+    ...this.pages,
+    setSort: (next) => this.setSort(next),
+  };
+
+  protected readonly queryError = computed(() =>
+    hasProblemType(this.pages.error(), '/problems/invalid-query')
+      ? problemMessage(this.pages.error())
+      : null,
+  );
+
+  constructor() {
+    effect(() => {
+      const q = this.url.q();
+      untracked(() => {
+        if (q !== this.pages.filter()['q']) this.pages.setFilter({ q });
+      });
+    });
+  }
+
+  protected search(event: Event): void {
+    event.preventDefault();
+    this.url.q.set(this.draft().trim() || null);
+  }
+
+  protected clear(): void {
+    this.url.q.set(null);
+  }
+
+  protected open(album: AlbumOut): void {
+    void this.router.navigate(['/albums', album.id]);
+  }
+
+  private setSort(next: readonly SortState[]): void {
+    // The grid syncing to the URL passes its `sort` input back unchanged.
+    if (toBeetsSort(next) === toBeetsSort(this.gridSort())) {
+      this.pages.setSort(next);
+      return;
+    }
+    // A click: a Shift-click appends a key, and clearing leaves none.
+    const key = next[next.length - 1]?.key ?? this.gridSort()[0].key;
+    const term = nextAlbumSort(this.term(), key);
+    this.url.sort.set(term);
+    this.pages.setSort(toGridSort(term));
+  }
+}

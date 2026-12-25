@@ -26,6 +26,11 @@ export const appRoutes: Route[] = [
       import('./features/library/songs-page').then((m) => m.SongsPage),
   },
   {
+    path: 'albums',
+    loadComponent: () =>
+      import('./features/albums/albums-page').then((m) => m.AlbumsPage),
+  },
+  {
     path: 'searches',
     loadComponent: () =>
       import('./features/library/searches-page').then((m) => m.SearchesPage),
@@ -37,7 +42,6 @@ export const appRoutes: Route[] = [
     'library/genres/:name',
     'library/composers',
     'library/composers/:name',
-    'albums',
     'albums/:id',
     'playlists',
     'playlists/:id',
