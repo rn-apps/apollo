@@ -6,7 +6,9 @@ import {
   output,
 } from '@angular/core';
 import { RnfChipsInput, RnfControl, RnfField } from '@rn-forge/ng-tailwind';
+import { splitArtists } from '../media/artists';
 import { FieldDescriptor, MediaItem, TagValues } from '../media/media';
+import { ArtistField } from './artist-field';
 
 type Draft = string | string[] | boolean;
 
@@ -21,33 +23,44 @@ function sameList(a: string[], b: string[]): boolean {
   return a.length === b.length && a.every((v, i) => v === b[i]);
 }
 
+function sameArtists(a: string, b: string): boolean {
+  const [x, y] = [splitArtists(a), splitArtists(b)];
+  return sameList(x.main, y.main) && sameList(x.featured, y.featured);
+}
+
 /** The tags form: one control per field descriptor; emits the edited fields only. */
 @Component({
   selector: 'app-media-tags-form',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RnfChipsInput, RnfControl, RnfField],
+  imports: [ArtistField, RnfChipsInput, RnfControl, RnfField],
   template: `
     @for (field of item().fields; track field.key) {
-      <rnf-field [label]="field.label">
-        @if (field.readOnly) {
-          <input rnfControl readonly [value]="shown(field)" />
-        } @else if (field.kind === 'list') {
-          <rnf-chips-input
-            [values]="list(field)"
-            (valuesChange)="edit(field, [...$event])"
-            removeLabel="Remove" />
-        } @else if (field.kind === 'boolean') {
-          <input
-            type="checkbox"
-            [checked]="checked(field)"
-            (change)="edit(field, $any($event.target).checked)" />
-        } @else {
-          <input
-            rnfControl
-            [value]="text(field)"
-            (input)="edit(field, $any($event.target).value)" />
-        }
-      </rnf-field>
+      @if (field.key === 'artist' && !field.readOnly) {
+        <app-artist-field
+          [value]="text(field)"
+          (valueChange)="editArtist(field, $event)" />
+      } @else {
+        <rnf-field [label]="field.label">
+          @if (field.readOnly) {
+            <input rnfControl readonly [value]="shown(field)" />
+          } @else if (field.kind === 'list') {
+            <rnf-chips-input
+              [values]="list(field)"
+              (valuesChange)="edit(field, [...$event])"
+              removeLabel="Remove" />
+          } @else if (field.kind === 'boolean') {
+            <input
+              type="checkbox"
+              [checked]="checked(field)"
+              (change)="edit(field, $any($event.target).checked)" />
+          } @else {
+            <input
+              rnfControl
+              [value]="text(field)"
+              (input)="edit(field, $any($event.target).value)" />
+          }
+        </rnf-field>
+      }
     }
   `,
 })
@@ -83,6 +96,12 @@ export class MediaTagsForm {
   protected edit(field: FieldDescriptor, value: Draft): void {
     this.drafts.update((d) => ({ ...d, [field.key]: value }));
     this.changes.emit(this.diff());
+  }
+
+  /** The tag keeps its own spelling until the names change. */
+  protected editArtist(field: FieldDescriptor, value: string): void {
+    const original = toDraft(field, this.item()) as string;
+    this.edit(field, sameArtists(value, original) ? original : value);
   }
 
   private diff(): TagValues {

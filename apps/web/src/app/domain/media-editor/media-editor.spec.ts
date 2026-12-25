@@ -243,6 +243,16 @@ describe('MediaEditor', () => {
     return input as HTMLInputElement;
   }
 
+  /** The pill texts of the chips field with this label. */
+  const chips = (label: string) =>
+    Array.from(
+      Array.from(
+        document.body.querySelectorAll('app-media-tags-form rnf-field'),
+      )
+        .find((f) => f.querySelector('label')?.textContent?.trim() === label)
+        ?.querySelectorAll('.rnf-chip-text') ?? [],
+    ).map((c) => c.textContent?.trim());
+
   async function type(input: HTMLInputElement, value: string): Promise<void> {
     input.value = value;
     input.dispatchEvent(new Event('input'));
@@ -265,14 +275,19 @@ describe('MediaEditor', () => {
     const fields = Array.from(form?.querySelectorAll('rnf-field') ?? []);
     expect(
       fields.map((f) => f.querySelector('label')?.textContent?.trim()),
-    ).toEqual(['Title', 'Artist', 'Album', 'Year', 'Genres']);
+    ).toEqual([
+      'Title',
+      'Main artists',
+      'Featured artists',
+      'Album',
+      'Year',
+      'Genres',
+    ]);
     expect(fieldInput('Title').value).toBe('So What');
-    expect(fieldInput('Artist').value).toBe('Miles Davis');
+    expect(chips('Main artists')).toEqual(['Miles Davis']);
     expect(fieldInput('Album').value).toBe('Kind of Blue');
     expect(fieldInput('Year').value).toBe('1958');
-    expect(fields[4].querySelector('rnf-chips-input')?.textContent).toContain(
-      'Jazz',
-    );
+    expect(chips('Genres')).toContain('Jazz');
   });
 
   it('S4.1.3: dirty guard', async () => {
@@ -737,5 +752,64 @@ describe('MediaEditor', () => {
           ?.textContent,
       ).toContain('Save or discard your edits first.');
     }
+  });
+
+  const featuring = {
+    ...track42,
+    tags: { ...track42.tags, artist: 'A feat. B' },
+  };
+
+  async function openFeaturing() {
+    const fakes = {
+      track: createFakeMediaAdapter({ items: [featuring] }),
+      inbox: createFakeMediaAdapter(),
+    };
+    configure(fakes);
+    void TestBed.inject(MediaEditor).open(track42.target);
+    await settle();
+    return fakes;
+  }
+
+  async function addFeatured(name: string): Promise<void> {
+    const input = fieldInput('Featured artists');
+    await type(input, name);
+    input.dispatchEvent(
+      new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }),
+    );
+    await settle();
+  }
+
+  it('S6.5.1: control', async () => {
+    const fakes = await openFeaturing();
+    expect(chips('Main artists')).toEqual(['A']);
+    expect(chips('Featured artists')).toEqual(['B']);
+    await addFeatured('C');
+    expect(chips('Featured artists')).toEqual(['B', 'C']);
+    await click('Save');
+    const saves = fakes.track.calls.filter((c) => c.op === 'saveTags');
+    expect(saves[0].args).toEqual([{ artist: 'A Feat. B, C' }, true]);
+  });
+
+  it('S6.5.1: unchanged', async () => {
+    await openFeaturing();
+    const save = () =>
+      Array.from(document.body.querySelectorAll('button')).find(
+        (b) => b.textContent?.trim() === 'Save',
+      ) as HTMLButtonElement;
+    await addFeatured('C');
+    expect(save().disabled).toBe(false);
+    const remove = Array.from(
+      document.body.querySelectorAll<HTMLButtonElement>('.rnf-chip-remove'),
+    ).find(
+      (b) =>
+        document
+          .getElementById(b.getAttribute('aria-describedby') ?? '')
+          ?.textContent?.trim() === 'C',
+    );
+    expect(remove, 'remove C').toBeTruthy();
+    remove?.click();
+    await settle();
+    expect(chips('Featured artists')).toEqual(['B']);
+    expect(save().disabled).toBe(true);
   });
 });

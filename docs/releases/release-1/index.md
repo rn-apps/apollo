@@ -63,7 +63,7 @@ contract and the test harness).
 | [F6.2 — Bulk edit](../../specs/epics/E1-E10/E6-tag-editing/F6.2-bulk-edit.md) | E6 | Active |
 | [F6.3 — Common tags](../../specs/epics/E1-E10/E6-tag-editing/F6.3-common-tags.md) | E6 | Closed |
 | [F6.4 — Clean tags](../../specs/epics/E1-E10/E6-tag-editing/F6.4-clean-tags.md) | E6 | Active |
-| [F6.5 — Identity editor](../../specs/epics/E1-E10/E6-tag-editing/F6.5-identity-editor.md) | E6 | New |
+| [F6.5 — Identity editor](../../specs/epics/E1-E10/E6-tag-editing/F6.5-identity-editor.md) | E6 | Active |
 | [F6.6 — Album edit](../../specs/epics/E1-E10/E6-tag-editing/F6.6-album-edit.md) | E6 | New |
 | [F12.2 — Health and capabilities](../../specs/epics/E11-E20/E12-home-status-settings/F12.2-health-and-capabilities.md) | E12 | Active |
 | [F12.3 — Settings page](../../specs/epics/E11-E20/E12-home-status-settings/F12.3-settings-page.md) | E12 | Active |
