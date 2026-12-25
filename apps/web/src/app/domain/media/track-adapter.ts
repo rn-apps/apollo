@@ -1,6 +1,12 @@
 import { computed, inject, Injectable, Signal } from '@angular/core';
 import { defer, forkJoin, from, map, Observable, throwError } from 'rxjs';
-import { ApplyOut, PlanOut, tracksGet, tracksPatch } from '../../api/client';
+import {
+  ApplyOut,
+  cleanTagsCreate,
+  PlanOut,
+  tracksGet,
+  tracksPatch,
+} from '../../api/client';
 import { LiveState } from '../../core/live/live-state';
 import { mediaCapabilities } from './capabilities';
 import { TrackFields } from './fields';
@@ -23,7 +29,7 @@ import { toPlan } from './plan';
 export const NOT_AVAILABLE_YET = 'Not available yet';
 
 /** The operations with no track route yet. */
-const PENDING: MediaOp[] = ['clean', 'artwork', 'trim', 'replace', 'check'];
+const PENDING: MediaOp[] = ['artwork', 'trim', 'replace', 'check'];
 
 const camel = (name: string): string =>
   name.replace(/_([a-z])/g, (_, c: string) => c.toUpperCase());
@@ -48,20 +54,28 @@ const unavailable = <T>(): Observable<T> =>
 const notATrack = <T>(): Observable<T> =>
   throwError(() => new Error('Songs opens library tracks only'));
 
-/** Loads library tracks into the media editor and saves their tags. */
+/** A mutation route's answer: the plan on a dry run, else the batch. */
+const toOutcome = (data: unknown, dryRun: boolean): Plan | ApplyResult =>
+  dryRun ? toPlan(data as PlanOut) : { batchId: (data as ApplyOut).batchId };
+
+/** Loads library tracks into the media editor and saves or cleans their tags. */
 @Injectable()
 export class TrackMediaAdapter implements MediaAdapter {
   private readonly fields = inject(TrackFields);
   private readonly live = inject(LiveState);
-  private readonly caps = computed<Capabilities>(() => ({
-    ...(Object.fromEntries(
-      PENDING.map((op) => [
-        op,
-        { available: false, reason: NOT_AVAILABLE_YET },
-      ]),
-    ) as Capabilities),
-    tags: mediaCapabilities(this.live.status()).tags,
-  }));
+  private readonly caps = computed<Capabilities>(() => {
+    const { tags, clean } = mediaCapabilities(this.live.status());
+    return {
+      ...(Object.fromEntries(
+        PENDING.map((op) => [
+          op,
+          { available: false, reason: NOT_AVAILABLE_YET },
+        ]),
+      ) as Capabilities),
+      tags,
+      clean,
+    };
+  });
 
   load(target: MediaTarget): Observable<MediaItem> {
     if (target.kind !== 'track') return notATrack();
@@ -129,13 +143,7 @@ export class TrackMediaAdapter implements MediaAdapter {
             : { changes, dryRun, planToken: token },
           throwOnError: true,
         }),
-      ).pipe(
-        map((res): Plan | ApplyResult =>
-          dryRun
-            ? toPlan(res.data as PlanOut)
-            : { batchId: (res.data as ApplyOut).batchId },
-        ),
-      );
+      ).pipe(map((res) => toOutcome(res.data, dryRun)));
     });
   }
 
@@ -145,8 +153,21 @@ export class TrackMediaAdapter implements MediaAdapter {
     dryRun: false,
     token: string,
   ): Observable<ApplyResult>;
-  cleanTags(): Observable<Plan | ApplyResult> {
-    return unavailable();
+  cleanTags(
+    target: MediaTarget,
+    dryRun: boolean,
+    token?: string,
+  ): Observable<Plan | ApplyResult> {
+    return defer(() => {
+      if (target.kind !== 'track') return notATrack<Plan | ApplyResult>();
+      return from(
+        cleanTagsCreate({
+          path: { track_id: target.id },
+          body: dryRun ? { dryRun } : { dryRun, planToken: token },
+          throwOnError: true,
+        }),
+      ).pipe(map((res) => toOutcome(res.data, dryRun)));
+    });
   }
 
   tagsFromPath(t: MediaTarget, dryRun: true): Observable<Plan>;
