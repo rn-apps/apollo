@@ -11,6 +11,8 @@ import {
 import { provideRnfToasts } from '@rn-forge/ng-tailwind';
 import { appRoutes } from './app.routes';
 import { provideApiClient } from './core/api-client';
+import { ApiUndoAdapter } from './domain/dry-run/api-undo-adapter';
+import { UNDO_ADAPTER } from './domain/dry-run/dry-run-flow';
 
 export const appConfig: ApplicationConfig = {
   providers: [
@@ -21,5 +23,6 @@ export const appConfig: ApplicationConfig = {
     provideRnForgeCoreConfig({ appName: 'apollo' }),
     provideCommandRegistry({ groupOrder: ['Navigate', 'Library', 'Admin'] }),
     provideRnfToasts({ closeLabel: 'Dismiss' }),
+    { provide: UNDO_ADAPTER, useClass: ApiUndoAdapter },
   ],
 };

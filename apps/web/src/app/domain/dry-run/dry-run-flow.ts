@@ -1,5 +1,5 @@
 import { inject, Injectable, InjectionToken } from '@angular/core';
-import { hasProblemType } from '@rn-forge/ng/core';
+import { hasProblemType, problemMessage } from '@rn-forge/ng/core';
 import { RnfModals, RnfToasts } from '@rn-forge/ng-tailwind';
 import { firstValueFrom } from 'rxjs';
 import { ApplyResult, Plan } from '../media/media';
@@ -14,7 +14,7 @@ export interface DryRunRequest {
   apply: (token: string) => Promise<ApplyResult>;
 }
 
-/** Undoes one audit batch through the dry-run flow (F14.2 writes the real one). */
+/** Undoes one audit batch through the dry-run flow. */
 export interface UndoAdapter {
   /** The plan that would reverse the batch. */
   preview(batchId: string): Promise<Plan>;
@@ -80,7 +80,14 @@ export class DryRunFlow {
         action: adapter
           ? {
               label: 'Undo',
-              run: () => void this.undo(adapter, result.batchId),
+              run: () =>
+                void this.undo(adapter, result.batchId).catch(
+                  (error: unknown) =>
+                    this.toasts.show({
+                      message: problemMessage(error),
+                      tone: 'danger',
+                    }),
+                ),
             }
           : undefined,
       });

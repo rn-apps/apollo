@@ -8,7 +8,7 @@ import { LiveState } from '../../core/live/live-state';
 import { Plan } from '../media/media';
 import { FakeUndoAdapter } from '../testing/fake-undo-adapter';
 import { changedFields, formatValue } from './diff';
-import { DryRunFlow, UNDO_ADAPTER } from './dry-run-flow';
+import { DryRunFlow, UNDO_ADAPTER, UndoAdapter } from './dry-run-flow';
 
 const stable = () => TestBed.inject(ApplicationRef).whenStable();
 const text = () => document.body.textContent ?? '';
@@ -117,6 +117,42 @@ describe('DryRunFlow', () => {
     const last = all[all.length - 1].options;
     expect(last.message).toBe('Changes undone');
     expect(last.action).toBeUndefined();
+  });
+
+  it('S14.2.2: failed undo', async () => {
+    const busy = new HttpErrorResponse({
+      status: 409,
+      headers: new HttpHeaders({ 'Content-Type': 'application/problem+json' }),
+      error: {
+        type: '/problems/library-busy',
+        title: 'Conflict',
+        status: 409,
+        detail: 'Library is busy',
+      },
+    });
+    const undo: UndoAdapter = {
+      preview: () => Promise.reject(busy),
+      apply: () => Promise.reject(busy),
+    };
+    TestBed.configureTestingModule({
+      providers: [{ provide: UNDO_ADAPTER, useValue: undo }],
+    });
+    const result = TestBed.inject(DryRunFlow).run({
+      title: 'Save tags',
+      preview: () => Promise.resolve(plan()),
+      apply: () => Promise.resolve({ batchId: 'b1' }),
+    });
+    await stable();
+    await stable();
+    await click('Apply');
+    await result;
+    toasts()[0].options.action?.run();
+    await stable();
+    await stable();
+
+    expect(toasts()).toHaveLength(2);
+    expect(toasts()[1].options.message).toContain('Library is busy');
+    expect(toasts()[1].options.tone).toBe('danger');
   });
 
   it('S4.3.2: no undo without an adapter', async () => {
