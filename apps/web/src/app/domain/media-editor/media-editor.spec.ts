@@ -2,17 +2,20 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { Dialog } from '@angular/cdk/dialog';
 import { HttpErrorResponse, HttpHeaders } from '@angular/common/http';
-import { ApplicationRef, Component } from '@angular/core';
+import { ApplicationRef, Component, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { provideCommandRegistry } from '@rn-forge/ng/core';
 import { provideRnfToasts } from '@rn-forge/ng-tailwind';
-import { throwError } from 'rxjs';
+import { Subject, throwError } from 'rxjs';
+import type { JobFrame } from '../../core/live/frames';
+import { LiveState } from '../../core/live/live-state';
 import {
   MEDIA_ADAPTERS,
   MediaAdapter,
   MediaItem,
+  MediaQuality,
   MediaTarget,
   PATH_MISMATCH,
 } from '../media/media';
@@ -544,5 +547,195 @@ describe('MediaEditor', () => {
     await click('Save');
     await applyInDialog();
     expect(message()).toBeNull();
+  });
+  const element = <T extends Element>(selector: string): T => {
+    const found = document.body.querySelector<T>(selector);
+    expect(found, selector).toBeTruthy();
+    return found as T;
+  };
+  /** A button inside one of the tab forms; their names repeat the tabs'. */
+  const formButton = (form: 'trim' | 'replace', label: string) =>
+    Array.from(
+      document.body.querySelectorAll<HTMLButtonElement>(
+        `app-media-${form}-form button`,
+      ),
+    ).find((b) => b.textContent?.trim() === label);
+  const press = async (form: 'trim' | 'replace', label: string) => {
+    const button = formButton(form, label);
+    expect(button, `button ${label}`).toBeTruthy();
+    button?.click();
+    await settle();
+  };
+  const openTab = async (label: string, adapterSet = adapters()) => {
+    configure(adapterSet);
+    void TestBed.inject(MediaEditor).open(track42.target);
+    await settle();
+    tabNamed(label).click();
+    await settle();
+  };
+  const setTime = async (label: 'Start' | 'End', value: string) => {
+    const input = element<HTMLInputElement>(
+      `app-media-trim-form input[aria-label="${label}"]`,
+    );
+    input.value = value;
+    input.dispatchEvent(new Event('blur'));
+    await settle();
+  };
+  const sourceInput = () =>
+    element<HTMLInputElement>('app-media-replace-form input');
+  const replaceText = () => element('app-media-replace-form').textContent ?? '';
+  const calls = (
+    fakes: ReturnType<typeof adapters>,
+    op: 'trim' | 'replace' | 'probe',
+  ) => fakes.track.calls.filter((c) => c.op === op).map((c) => c.args);
+
+  it('S4.1.6: trim range', async () => {
+    const fakes = adapters();
+    await openTab('Trim', fakes);
+    expect(formButton('trim', 'Trim')?.disabled).toBe(true);
+    await setTime('Start', '10');
+    await setTime('End', '3:00');
+    await press('trim', 'Trim');
+    expect(calls(fakes, 'trim')).toEqual([
+      [{ startMs: 10000, endMs: 180000 }, true],
+    ]);
+  });
+
+  it('S4.1.6: trim and replace submit jobs', async () => {
+    const fakes = adapters();
+    const lastFrames = signal<ReadonlyMap<string, JobFrame>>(new Map());
+    TestBed.configureTestingModule({
+      providers: [{ provide: LiveState, useValue: { lastFrames } }],
+    });
+    await openTab('Trim', fakes);
+    const job = () => document.body.querySelector('app-job-progress');
+    const closeJob = async () => {
+      const close = Array.from(
+        element('app-job-dialog').querySelectorAll('button'),
+      ).find((b) => b.textContent?.trim() === 'Close');
+      close?.click();
+      await settle();
+    };
+    const range = { startMs: 10000, endMs: 225000 };
+    await setTime('Start', '10');
+    await press('trim', 'Trim');
+    await applyInDialog();
+    expect(calls(fakes, 'trim')).toEqual([
+      [range, true],
+      [range, false, 'plan-1'],
+    ]);
+    expect(job()).toBeTruthy();
+    await closeJob();
+    expect(job()).toBeNull();
+
+    tabNamed('Replace').click();
+    await settle();
+    await type(sourceInput(), '/in/x.flac');
+    await press('replace', 'Check quality');
+    await press('replace', 'Replace');
+    await applyInDialog();
+    const source = { path: '/in/x.flac' };
+    expect(calls(fakes, 'replace')).toEqual([
+      [source, true],
+      [source, false, 'plan-2'],
+    ]);
+    expect(job()).toBeTruthy();
+  });
+
+  it('S4.1.6: replace quality', async () => {
+    const fakes = adapters();
+    await openTab('Replace', fakes);
+    await type(sourceInput(), '  /in/x.flac ');
+    expect(formButton('replace', 'Replace')).toBeUndefined();
+    await press('replace', 'Check quality');
+    expect(calls(fakes, 'probe')).toEqual([[{ path: '/in/x.flac' }]]);
+    const rows = Array.from(
+      document.body.querySelectorAll('app-media-replace-form tr'),
+    ).map((r) =>
+      Array.from(r.querySelectorAll('th, td')).map((c) =>
+        c.textContent?.trim(),
+      ),
+    );
+    expect(rows).toEqual([
+      ['', 'Current', 'Candidate'],
+      ['Format', 'FLAC', 'FLAC'],
+      ['Bit rate', '—', '900 kbps'],
+      ['Sample rate', '44.1 kHz', '96 kHz'],
+    ]);
+    expect(formButton('replace', 'Replace')).toBeTruthy();
+    await type(sourceInput(), 'HTTPS://host/x');
+    expect(element('app-media-replace-form').querySelector('table')).toBeNull();
+    expect(formButton('replace', 'Replace')).toBeUndefined();
+    sourceInput().dispatchEvent(
+      new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }),
+    );
+    await settle();
+    expect(calls(fakes, 'probe')[1]).toEqual([{ url: 'HTTPS://host/x' }]);
+  });
+
+  it('S4.1.6: probe failure', async () => {
+    const probe = throwError(() => new Error('No such file'));
+    await openTab('Replace', {
+      track: createFakeMediaAdapter({ items, probe }),
+      inbox: createFakeMediaAdapter({ items }),
+    });
+    await type(sourceInput(), '/in/x.flac');
+    await press('replace', 'Check quality');
+    expect(replaceText()).toContain('Could not check the source');
+    expect(formButton('replace', 'Replace')).toBeUndefined();
+  });
+
+  it('S4.1.6: stale probe', async () => {
+    const probe = new Subject<MediaQuality>();
+    await openTab('Replace', {
+      track: createFakeMediaAdapter({ items, probe }),
+      inbox: createFakeMediaAdapter({ items }),
+    });
+    await type(sourceInput(), '/in/x.flac');
+    await press('replace', 'Check quality');
+    expect(
+      element('app-media-replace-form [role="status"]').textContent?.trim(),
+    ).toBe('Checking…');
+    await type(sourceInput(), '/in/y.flac');
+    probe.next({ format: 'FLAC', bitrateKbps: 900, sampleRateHz: 96000 });
+    await settle();
+    expect(element('app-media-replace-form').querySelector('table')).toBeNull();
+    expect(replaceText()).not.toContain('Checking');
+    expect(formButton('replace', 'Replace')).toBeUndefined();
+  });
+
+  it('S4.1.6: unknown length', async () => {
+    await openTab('Trim', {
+      track: createFakeMediaAdapter({
+        items: [{ ...track42, duration: null }],
+      }),
+      inbox: createFakeMediaAdapter(),
+    });
+    const form = element('app-media-trim-form');
+    expect(form.textContent).toContain('The length of this file is unknown');
+    expect(form.querySelector('[role="slider"]')).toBeNull();
+    expect(form.querySelector('input, button')).toBeNull();
+  });
+
+  it('S4.1.6: dirty', async () => {
+    await openTab('Trim');
+    await setTime('Start', '10');
+    tabNamed('Replace').click();
+    await settle();
+    await type(sourceInput(), '/in/x.flac');
+    await press('replace', 'Check quality');
+    expect(formButton('trim', 'Trim')?.disabled).toBe(false);
+    expect(formButton('replace', 'Replace')?.disabled).toBe(false);
+    tabNamed('Tags').click();
+    await settle();
+    await type(fieldInput('Title'), 'Edited');
+    expect(formButton('trim', 'Trim')?.disabled).toBe(true);
+    expect(formButton('replace', 'Replace')?.disabled).toBe(true);
+    for (const form of ['trim', 'replace']) {
+      expect(
+        element(`app-media-${form}-form`).closest('.rnf-tab-panel')
+          ?.textContent,
+      ).toContain('Save or discard your edits first.');
+    }
   });
 });

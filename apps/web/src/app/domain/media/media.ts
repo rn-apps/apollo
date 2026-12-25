@@ -52,11 +52,15 @@ export interface MediaItem {
   };
   artworkUrl: string | null;
   audioUrl: string;
-  quality: {
-    format: string;
-    bitrateKbps: number | null;
-    sampleRateHz: number | null;
-  };
+  /** In seconds; null when unknown. */
+  duration: number | null;
+  quality: MediaQuality;
+}
+
+export interface MediaQuality {
+  format: string;
+  bitrateKbps: number | null;
+  sampleRateHz: number | null;
 }
 
 export interface PlanItem {
@@ -100,6 +104,8 @@ export type ReplaceSource = { path: string } | { url: string };
 export interface MediaAdapter {
   load(target: MediaTarget): Observable<MediaItem>;
   capabilities(target: MediaTarget): Signal<Capabilities>;
+  /** The quality of a replacement candidate. */
+  probe(target: MediaTarget, source: ReplaceSource): Observable<MediaQuality>;
   saveTags(
     target: MediaTarget,
     changes: TagValues,

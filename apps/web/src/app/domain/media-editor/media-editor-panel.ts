@@ -40,9 +40,13 @@ import {
   MediaTarget,
   PATH_MISMATCH,
   Plan,
+  ReplaceSource,
   TagValues,
+  TrimRange,
 } from '../media/media';
+import { MediaReplaceForm } from './replace-form';
 import { MediaTagsForm } from './tags-form';
+import { MediaTrimForm } from './trim-form';
 
 /** What the media editor panel is opened with. */
 export interface MediaEditorData {
@@ -84,7 +88,9 @@ const TABS: readonly { value: string; label: string; op: MediaOp }[] = [
   selector: 'app-media-editor-panel',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
+    MediaReplaceForm,
     MediaTagsForm,
+    MediaTrimForm,
     QualityPipe,
     RnfButton,
     RnfModal,
@@ -141,8 +147,29 @@ const TABS: readonly { value: string; label: string; op: MediaOp }[] = [
           }
         </div>
         <div rnfTabPanel value="artwork"></div>
-        <div rnfTabPanel value="trim"></div>
-        <div rnfTabPanel value="replace"></div>
+        <div rnfTabPanel value="trim">
+          @if (item(); as item) {
+            @if (dirty()) {
+              <p>Save or discard your edits first.</p>
+            }
+            <app-media-trim-form
+              [item]="item"
+              [disabled]="dirty() || saving()"
+              (trimmed)="trim($event)" />
+          }
+        </div>
+        <div rnfTabPanel value="replace">
+          @if (item(); as item) {
+            @if (dirty()) {
+              <p>Save or discard your edits first.</p>
+            }
+            <app-media-replace-form
+              [item]="item"
+              [adapter]="adapter()"
+              [disabled]="dirty() || saving()"
+              (replaced)="replace($event)" />
+          }
+        </div>
         <div rnfTabPanel value="checks">
           @if (item(); as item) {
             @if (item.check.issues.length === 0) {
@@ -211,6 +238,9 @@ export class MediaEditorPanel {
     const t = this.target();
     return this.data.adapters[t.kind].capabilities(t)();
   });
+  protected readonly adapter = computed(
+    () => this.data.adapters[this.target().kind],
+  );
   private confirming = false;
 
   /** Whether the panel holds edits that a move or close would lose; the tags form sets it. */
@@ -307,6 +337,26 @@ export class MediaEditorPanel {
       'Update tags from path',
       () => firstValueFrom(adapter.tagsFromPath(target, true)),
       (token) => firstValueFrom(adapter.tagsFromPath(target, false, token)),
+    );
+  }
+
+  protected trim(range: TrimRange): Promise<void> {
+    const target = this.target();
+    const adapter = this.data.adapters[target.kind];
+    return this.apply(
+      'Trim',
+      () => firstValueFrom(adapter.trim(target, range, true)),
+      (token) => firstValueFrom(adapter.trim(target, range, false, token)),
+    );
+  }
+
+  protected replace(source: ReplaceSource): Promise<void> {
+    const target = this.target();
+    const adapter = this.data.adapters[target.kind];
+    return this.apply(
+      'Replace',
+      () => firstValueFrom(adapter.replace(target, source, true)),
+      (token) => firstValueFrom(adapter.replace(target, source, false, token)),
     );
   }
 

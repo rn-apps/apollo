@@ -10,6 +10,7 @@ import {
   MediaAdapter,
   MediaItem,
   MediaOp,
+  MediaQuality,
   MediaTarget,
   Plan,
   ReplaceSource,
@@ -83,6 +84,7 @@ export class TrackMediaAdapter implements MediaAdapter {
           check: { status: 'unchecked', issues: [] },
           artworkUrl: null,
           audioUrl: `/v1/tracks/${id}/audio`,
+          duration: track.length ?? null,
           quality: {
             format: track.format ?? '',
             bitrateKbps:
@@ -97,6 +99,11 @@ export class TrackMediaAdapter implements MediaAdapter {
   capabilities(target: MediaTarget): Signal<Capabilities> {
     void target;
     return this.caps;
+  }
+
+  probe(t: MediaTarget, s: ReplaceSource): Observable<MediaQuality>;
+  probe(): Observable<MediaQuality> {
+    return unavailable();
   }
 
   saveTags(t: MediaTarget, c: TagValues, dryRun: true): Observable<Plan>;

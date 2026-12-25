@@ -191,4 +191,22 @@ describe('track adapter', () => {
       reason: NOT_AVAILABLE_YET,
     });
   });
+  it('S4.1.6: duration and probe', async () => {
+    const { http, adapter } = await create();
+    let loaded: MediaItem | undefined;
+    adapter.load(target).subscribe((i) => (loaded = i));
+    await tick();
+    http
+      .expectOne((r) => r.url.endsWith('/v1/tracks/7'))
+      .flush({ id: 7, path: '/m/7.mp3', length: 225.4 });
+    http.expectOne((r) => r.url.includes('/v1/fields')).flush({ items: [] });
+    await tick();
+    expect(loaded?.duration).toBe(225.4);
+    let error: Error | undefined;
+    adapter
+      .probe(target, { path: '/in/x.flac' })
+      .subscribe({ error: (e) => (error = e) });
+    expect(error?.message).toBe(NOT_AVAILABLE_YET);
+    http.verify();
+  });
 });

@@ -41,6 +41,7 @@ class Host {
     check: { status: 'unchecked', issues: [] },
     artworkUrl: null,
     audioUrl: '/a',
+    duration: null,
     quality: { format: '', bitrateKbps: null, sampleRateHz: null },
   });
 }

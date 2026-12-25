@@ -7,6 +7,7 @@ import {
   MediaAdapter,
   MediaItem,
   MediaOp,
+  MediaQuality,
   MediaTarget,
   Plan,
   ReplaceSource,
@@ -20,6 +21,8 @@ export interface FakeMediaOptions {
   capabilities?: Partial<Capabilities>;
   /** The tags the path implies; default `{}`. */
   pathTags?: TagValues;
+  /** What `probe` answers; default a 900 kbps, 96 kHz FLAC. */
+  probe?: Observable<MediaQuality>;
 }
 
 export interface FakeMediaAdapter extends MediaAdapter {
@@ -63,6 +66,7 @@ function item(target: MediaTarget, title: string, artist: string): MediaItem {
     check: { status: 'ok', issues: [] },
     artworkUrl: null,
     audioUrl: `/audio/${encodeTarget(target)}`,
+    duration: 225,
     quality: { format: 'FLAC', bitrateKbps: null, sampleRateHz: 44100 },
   };
 }
@@ -100,8 +104,12 @@ export function createFakeMediaAdapter(
   ): void => {
     calls.push({ op, target, args });
   };
-  const emptyPlan = (): Plan => ({
-    items: [],
+  const onePlan = (
+    target: MediaTarget,
+    before: TagValues,
+    after: TagValues,
+  ): Plan => ({
+    items: [{ target, before, after }],
     refusals: [],
     token: `plan-${++planCount}`,
   });
@@ -231,7 +239,15 @@ export function createFakeMediaAdapter(
     token?: string,
   ): Observable<Plan | ApplyResult> {
     record('trim', target, range, dryRun, ...(dryRun ? [] : [token]));
-    return of(dryRun ? emptyPlan() : { jobId: `job-${++jobCount}` });
+    return of(
+      dryRun
+        ? onePlan(
+            target,
+            { length: 225 },
+            { length: (range.endMs - range.startMs) / 1000 },
+          )
+        : { jobId: `job-${++jobCount}` },
+    );
   }
 
   function replace(
@@ -252,7 +268,15 @@ export function createFakeMediaAdapter(
     token?: string,
   ): Observable<Plan | ApplyResult> {
     record('replace', target, source, dryRun, ...(dryRun ? [] : [token]));
-    return of(dryRun ? emptyPlan() : { jobId: `job-${++jobCount}` });
+    return of(
+      dryRun
+        ? onePlan(
+            target,
+            { source: null },
+            { source: 'path' in source ? source.path : source.url },
+          )
+        : { jobId: `job-${++jobCount}` },
+    );
   }
 
   return {
@@ -271,6 +295,13 @@ export function createFakeMediaAdapter(
     capabilities(target) {
       record('capabilities', target);
       return shared;
+    },
+    probe(target, source) {
+      record('probe', target, source);
+      return (
+        options.probe ??
+        of({ format: 'FLAC', bitrateKbps: 900, sampleRateHz: 96000 })
+      );
     },
     saveTags,
     cleanTags,
