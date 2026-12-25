@@ -12,3 +12,23 @@
     animation: none !important;
   }
 }
+
+/* ngkit's [rnfControl] only wires ids and ARIA; text inputs get ngkit's input look here. */
+@layer components {
+  input[rnfcontrol]:not([type='checkbox'], [type='radio']) {
+    box-sizing: border-box;
+    inline-size: 100%;
+    block-size: var(--rnf-control-md);
+    padding-inline: 0.5rem;
+    border: 1px solid var(--rnf-border-strong);
+    border-radius: var(--rnf-radius-control);
+    background-color: var(--rnf-surface-0);
+    color: var(--rnf-text);
+    font: inherit;
+    font-size: var(--rnf-text-sm);
+  }
+
+  input[rnfcontrol]:focus-visible {
+    outline: 2px solid var(--rnf-focus);
+  }
+}

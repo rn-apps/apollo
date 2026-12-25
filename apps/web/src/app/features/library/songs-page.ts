@@ -15,7 +15,7 @@ import { tracksSource } from './tracks-source';
   template: `
     <app-page-hero title="Songs" />
     <app-workspace
-      class="min-h-0 flex-1"
+      class="min-h-0 flex-1 px-4 py-4 md:px-8 md:py-5"
       [source]="source"
       columns="library"
       emptyText="No tracks yet"

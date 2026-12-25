@@ -1,4 +1,4 @@
-@layer theme, base, rnf, components, utilities;
+@import './styles/layers.css';
 
 @import '@rn-forge/ng-tailwind/tokens.css';
 @import '@rn-forge/ng-tailwind/base.css';

@@ -32,29 +32,31 @@ import { PageHero } from '../../shell/page-hero';
   host: { class: 'flex h-full min-h-0 flex-col' },
   template: `
     <app-page-hero [title]="label()" [context]="{ jobLabel: label() }" />
-    @if (detail(); as d) {
-      <app-job-progress variant="full" [job]="d" />
-      @if (d.result !== null && d.result !== undefined) {
-        <pre data-testid="job-result">{{ d.result | json }}</pre>
+    <div class="flex flex-col gap-4 px-4 py-4 md:px-8 md:py-5">
+      @if (detail(); as d) {
+        <app-job-progress variant="full" [job]="d" />
+        @if (d.result !== null && d.result !== undefined) {
+          <pre data-testid="job-result">{{ d.result | json }}</pre>
+        }
+        @if (d.log.length > 0) {
+          <ol data-testid="job-log">
+            @for (line of d.log; track $index) {
+              <li data-testid="job-log-line">
+                {{ line.ts | relative }} {{ line.level }} {{ line.message }}
+              </li>
+            }
+          </ol>
+        } @else {
+          <p data-testid="job-log-empty">No log lines</p>
+        }
       }
-      @if (d.log.length > 0) {
-        <ol data-testid="job-log">
-          @for (line of d.log; track $index) {
-            <li data-testid="job-log-line">
-              {{ line.ts | relative }} {{ line.level }} {{ line.message }}
-            </li>
-          }
-        </ol>
-      } @else {
-        <p data-testid="job-log-empty">No log lines</p>
+      @if (error() !== null) {
+        <rnf-state-block tone="danger" live="assertive">
+          <h2 rnfStateHeading>Could not load job</h2>
+          <p data-testid="job-error">{{ message(error()) }}</p>
+        </rnf-state-block>
       }
-    }
-    @if (error() !== null) {
-      <rnf-state-block tone="danger" live="assertive">
-        <h2 rnfStateHeading>Could not load job</h2>
-        <p data-testid="job-error">{{ message(error()) }}</p>
-      </rnf-state-block>
-    }
+    </div>
   `,
 })
 export class JobDetailPage {

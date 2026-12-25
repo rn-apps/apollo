@@ -107,7 +107,7 @@ const WORKER_TONES = {
     </app-page-hero>
     <rnf-grid
       [list]="list"
-      class="block min-h-0 flex-1"
+      class="min-h-0 flex-1 px-4 py-4 md:px-8 md:py-5"
       (rowActivate)="open($event.row)">
       <rnf-grid-column id="job" header="Job" width="1fr">
         <ng-template [rnfGridCell]="list" let-row>

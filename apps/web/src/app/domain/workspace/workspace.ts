@@ -102,33 +102,41 @@ export const WORKSPACE_PAGE_SIZE = 100;
     DurationPipe,
   ],
   template: `
-    <form
-      role="search"
-      class="flex flex-wrap items-start gap-2 pb-2"
-      (submit)="search($event)">
-      <rnf-field class="min-w-64 flex-1" label="Query" [error]="queryError()">
-        <input
-          rnfControl
-          type="search"
-          [value]="draft()"
-          [placeholder]="placeholder()"
-          (input)="draft.set($any($event.target).value)" />
-      </rnf-field>
-      <button type="submit" rnfButton variant="primary">Search</button>
-      @if (url.q()) {
-        <button type="button" rnfButton variant="ghost" (click)="clear()">
-          Clear
+    <div class="flex flex-wrap items-end gap-x-4 gap-y-2 pb-3">
+      <form
+        role="search"
+        class="flex min-w-0 flex-1 flex-wrap items-end gap-2"
+        (submit)="search($event)">
+        <rnf-field class="min-w-64 flex-1" label="Query" [error]="queryError()">
+          <input
+            rnfControl
+            type="search"
+            [value]="draft()"
+            [placeholder]="placeholder()"
+            (input)="draft.set($any($event.target).value)" />
+        </rnf-field>
+        <button type="submit" rnfButton variant="primary">Search</button>
+        @if (url.q()) {
+          <button type="button" rnfButton variant="ghost" (click)="clear()">
+            Clear
+          </button>
+        }
+        <button type="button" rnfButton variant="ghost" (click)="copyLink()">
+          Copy link
         </button>
-      }
-      <button type="button" rnfButton variant="ghost" (click)="copyLink()">
-        Copy link
-      </button>
-      @if (matches() !== undefined) {
-        <span data-testid="workspace-count" class="self-center">
-          {{ matches() }} matches
-        </span>
-      }
-    </form>
+      </form>
+      <div class="flex h-9 items-center gap-3">
+        @if (matches() !== undefined) {
+          <span data-testid="workspace-count" class="text-sm text-muted">
+            {{ matches() }} matches
+          </span>
+        }
+        <rnf-grid-column-manager
+          [grid]="grid"
+          [columnState]="columnState()"
+          (columnStateChange)="onColumns($event)" />
+      </div>
+    </div>
     @if (count() > 0) {
       <rnf-toolbar ariaLabel="Selection">
         <rnf-selection-chip
@@ -159,15 +167,9 @@ export const WORKSPACE_PAGE_SIZE = 100;
         }
       </rnf-toolbar>
     }
-    <div class="flex justify-end pb-1">
-      <rnf-grid-column-manager
-        [grid]="grid"
-        [columnState]="columnState()"
-        (columnStateChange)="onColumns($event)" />
-    </div>
     <rnf-grid
       #grid
-      class="block min-h-0 flex-1"
+      class="min-h-0 flex-1"
       [columnState]="columnState()"
       (columnStateChange)="onColumns($event)"
       [list]="list"

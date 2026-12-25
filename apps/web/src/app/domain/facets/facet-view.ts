@@ -67,7 +67,7 @@ import { FacetRow, SortState, sortFacets, toggleSort } from './facet-sort';
           (input)="filter.set($any($event.target).value)" />
       </rnf-field>
       <rnf-grid
-        class="block min-h-0 flex-1"
+        class="min-h-0 flex-1"
         [list]="list"
         sortCycle="bi"
         [sort]="gridSort()"
