@@ -1,7 +1,24 @@
-import type { Route } from '@angular/router';
+import { provideHttpClient } from '@angular/common/http';
+import {
+  HttpTestingController,
+  provideHttpClientTesting,
+} from '@angular/common/http/testing';
+import { ApplicationInitStatus, signal } from '@angular/core';
+import { TestBed } from '@angular/core/testing';
+import { provideRouter, Route } from '@angular/router';
+import { RouterTestingHarness } from '@angular/router/testing';
+import {
+  provideCommandRegistry,
+  provideRnForgeCoreConfig,
+} from '@rn-forge/ng/core';
+import { provideRnfToasts } from '@rn-forge/ng-tailwind';
 import { appRoutes } from './app.routes';
+import { provideApiClient } from './core/api-client';
+import { LiveState } from './core/live/live-state';
 import { AlbumPage } from './features/albums/album-page';
 import { AlbumsPage } from './features/albums/albums-page';
+import { FacetPage } from './features/facets/facet-page';
+import { FacetTracksPage } from './features/facets/facet-tracks-page';
 import { JobDetailPage } from './features/jobs/job-detail-page';
 import { JobsPage } from './features/jobs/jobs-page';
 import { SearchesPage } from './features/library/searches-page';
@@ -39,11 +56,11 @@ it('S2.5.4: every route loads its page', async () => {
   for (const path of [
     'library',
     'library/artists',
-    'library/artists/:name',
+    'library/artists/:value',
     'library/genres',
-    'library/genres/:name',
+    'library/genres/:value',
     'library/composers',
-    'library/composers/:name',
+    'library/composers/:value',
     'albums',
     'albums/:id',
     'searches',
@@ -97,4 +114,47 @@ it('S12.5.2: detail (route)', async () => {
 it('S12.2.3: shows status (route)', async () => {
   const settings = appRoutes.find((route) => route.path === 'settings');
   expect(await settings?.loadComponent?.()).toBe(SettingsPage);
+});
+
+it('S5.4.2: facets (route)', async () => {
+  HTMLElement.prototype.scrollTo ??= () => undefined;
+  TestBed.configureTestingModule({
+    providers: [
+      provideRouter(appRoutes),
+      provideHttpClient(),
+      provideHttpClientTesting(),
+      ...provideApiClient(),
+      provideCommandRegistry({}),
+      provideRnfToasts({ closeLabel: 'Dismiss' }),
+      provideRnForgeCoreConfig({ appName: 'apollo' }),
+      {
+        provide: LiveState,
+        useValue: { status: signal(null), lastFrames: signal(new Map()) },
+      },
+    ],
+  });
+  await TestBed.inject(ApplicationInitStatus).donePromise;
+  const http = TestBed.inject(HttpTestingController);
+  const harness = await RouterTestingHarness.create();
+  const next = async () => {
+    harness.fixture.detectChanges();
+    await new Promise((r) => setTimeout(r));
+    harness.fixture.detectChanges();
+    await harness.fixture.whenStable();
+  };
+
+  await harness.navigateByUrl('/library/composers', FacetPage);
+  await next();
+  http
+    .expectOne((r) => /\/v1\/facets\/composers(\?|$)/.test(r.url))
+    .flush({ field: 'composers', truncated: false, values: [] });
+  await next();
+
+  await harness.navigateByUrl('/library/composers/Bach', FacetTracksPage);
+  await next();
+  http
+    .expectOne((r) => r.url.includes('/v1/facets/composers/tracks'))
+    .flush({ items: [], nextPageToken: null, totalSize: 0 });
+  await next();
+  http.verify();
 });

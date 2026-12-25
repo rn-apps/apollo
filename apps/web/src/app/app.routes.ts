@@ -1,5 +1,6 @@
 import { Route } from '@angular/router';
 import { trackEditorProviders } from './domain/media-editor/track-editor-providers';
+import { FACETS } from './features/facets/facets';
 
 const placeholder = () =>
   import('./shell/placeholder-page').then((m) => m.PlaceholderPage);
@@ -46,13 +47,24 @@ export const appRoutes: Route[] = [
     loadComponent: () =>
       import('./features/settings/settings-page').then((m) => m.SettingsPage),
   },
+  ...Object.values(FACETS).flatMap((facet): Route[] => [
+    {
+      path: `library/${facet.slug}`,
+      data: { facet },
+      loadComponent: () =>
+        import('./features/facets/facet-page').then((m) => m.FacetPage),
+    },
+    {
+      path: `library/${facet.slug}/:value`,
+      data: { facet },
+      providers: trackEditorProviders(),
+      loadComponent: () =>
+        import('./features/facets/facet-tracks-page').then(
+          (m) => m.FacetTracksPage,
+        ),
+    },
+  ]),
   ...[
-    'library/artists',
-    'library/artists/:name',
-    'library/genres',
-    'library/genres/:name',
-    'library/composers',
-    'library/composers/:name',
     'playlists',
     'playlists/:id',
     'errors',
