@@ -55,3 +55,9 @@ differs from the requirements.
 | 5 | [F3.5](F3.5-data-grid.md) data grid | track workspace (F4.2), every list screen |
 | 6 | [F3.6](F3.6-command-palette.md) command palette | shell palette (S2.5.3) |
 | 7 | [F3.7](F3.7-file-drop.md) file drop | artwork picker (F4.5) |
+
+## Open questions
+
+- The grid's empty, loading and error block sits 8 px inside the header on each
+  side. Rows share the header's columns, so only that block is affected. Is it
+  worth an ngkit change?

@@ -50,3 +50,8 @@ Decisions: [ADR-0003](../../../../adr/ADR-0003.md) ngkit first,
   is added to [E3](../E3-ngkit-primitives/index.md)
   ([ADR-0003](../../../../adr/ADR-0003.md)).
 - Components are standalone and `OnPush`, with signal inputs.
+
+## Open questions
+
+- Web specs hit Vitest's 5 s limit when the machine is busy, and pass on a
+  rerun. Raise the limit? Recommended yes; it waits for the owner.

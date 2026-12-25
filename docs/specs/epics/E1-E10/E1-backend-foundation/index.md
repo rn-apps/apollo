@@ -70,3 +70,8 @@ Decisions: [ADR-0005](../../../../adr/ADR-0005.md) actor,
   2026-11-20; pykit rule `casing.response-bodies-are-camel-case`). Every model
   that crosses the wire derives from `rn_forge.web.WireModel`, so beets fields
   are camelCased too (`mb_artistid` becomes `mbArtistid`).
+
+## Open questions
+
+- `stash@{0}` in the owner's checkout holds a kiln upgrade that a later one
+  replaced (2026-12-19). Drop it? Recommended yes; it waits for the owner.
