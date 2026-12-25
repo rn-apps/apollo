@@ -2,7 +2,7 @@
 
 import type { Client, ClientMeta, Options as Options2, RequestResult, TDataShape } from './client';
 import { client } from './client.gen';
-import type { AlbumsGetData, AlbumsGetErrors, AlbumsGetResponses, AlbumsListData, AlbumsListErrors, AlbumsListResponses, AlbumTracksListData, AlbumTracksListErrors, AlbumTracksListResponses, AudioListData, AudioListErrors, AudioListResponses, BulkEditCreateData, BulkEditCreateErrors, BulkEditCreateResponses, CancelCreateData, CancelCreateErrors, CancelCreateResponses, CommonTagsCreateData, CommonTagsCreateErrors, CommonTagsCreateResponses, EventsListData, EventsListErrors, EventsListResponses, FacetsGetData, FacetsGetErrors, FacetsGetResponses, FacetTracksListData, FacetTracksListErrors, FacetTracksListResponses, FieldsListData, FieldsListErrors, FieldsListResponses, HealthzListData, HealthzListErrors, HealthzListResponses, JobsCreateData, JobsCreateErrors, JobsCreateResponses, JobsGetData, JobsGetErrors, JobsGetResponses, JobsListData, JobsListErrors, JobsListResponses, LivezListData, LivezListErrors, LivezListResponses, PauseCreateData, PauseCreateErrors, PauseCreateResponses, ReadyzListData, ReadyzListErrors, ReadyzListResponses, RefreshCreateData, RefreshCreateErrors, RefreshCreateResponses, ResumeCreateData, ResumeCreateErrors, ResumeCreateResponses, SettingsGetData, SettingsGetErrors, SettingsGetResponses, StatusListData, StatusListErrors, StatusListResponses, TracksGetData, TracksGetErrors, TracksGetResponses, TracksListData, TracksListErrors, TracksListResponses, TracksPatchData, TracksPatchErrors, TracksPatchResponses, UndoCreateData, UndoCreateErrors, UndoCreateResponses, WorkerListData, WorkerListErrors, WorkerListResponses } from './types.gen';
+import type { AlbumsGetData, AlbumsGetErrors, AlbumsGetResponses, AlbumsListData, AlbumsListErrors, AlbumsListResponses, AlbumTracksListData, AlbumTracksListErrors, AlbumTracksListResponses, AudioListData, AudioListErrors, AudioListResponses, BulkEditCreateData, BulkEditCreateErrors, BulkEditCreateResponses, CancelCreateData, CancelCreateErrors, CancelCreateResponses, CleanTagsCreateData, CleanTagsCreateErrors, CleanTagsCreateResponses, CommonTagsCreateData, CommonTagsCreateErrors, CommonTagsCreateResponses, EventsListData, EventsListErrors, EventsListResponses, FacetsGetData, FacetsGetErrors, FacetsGetResponses, FacetTracksListData, FacetTracksListErrors, FacetTracksListResponses, FieldsListData, FieldsListErrors, FieldsListResponses, HealthzListData, HealthzListErrors, HealthzListResponses, JobsCreateData, JobsCreateErrors, JobsCreateResponses, JobsGetData, JobsGetErrors, JobsGetResponses, JobsListData, JobsListErrors, JobsListResponses, LivezListData, LivezListErrors, LivezListResponses, PauseCreateData, PauseCreateErrors, PauseCreateResponses, ReadyzListData, ReadyzListErrors, ReadyzListResponses, RefreshCreateData, RefreshCreateErrors, RefreshCreateResponses, ResumeCreateData, ResumeCreateErrors, ResumeCreateResponses, SettingsGetData, SettingsGetErrors, SettingsGetResponses, StatusListData, StatusListErrors, StatusListResponses, TracksGetData, TracksGetErrors, TracksGetResponses, TracksListData, TracksListErrors, TracksListResponses, TracksPatchData, TracksPatchErrors, TracksPatchResponses, UndoCreateData, UndoCreateErrors, UndoCreateResponses, WorkerListData, WorkerListErrors, WorkerListResponses } from './types.gen';
 
 export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends boolean = boolean, TResponse = unknown> = Options2<TData, ThrowOnError, TResponse> & {
     /**
@@ -237,3 +237,17 @@ export const tracksPatch = <ThrowOnError extends boolean = false>(options: Optio
  * Stream the track's audio file; `Range` is answered with 206.
  */
 export const audioList = <ThrowOnError extends boolean = false>(options: Options<AudioListData, ThrowOnError>): RequestResult<AudioListResponses, AudioListErrors, ThrowOnError> => (options.client ?? client).get<AudioListResponses, AudioListErrors, ThrowOnError>({ url: '/v1/tracks/{track_id}/audio', ...options });
+
+/**
+ * Create Clean Tags
+ *
+ * Dry-run a native tag clean into a plan, or apply it against the plan's token.
+ */
+export const cleanTagsCreate = <ThrowOnError extends boolean = false>(options: Options<CleanTagsCreateData, ThrowOnError>): RequestResult<CleanTagsCreateResponses, CleanTagsCreateErrors, ThrowOnError> => (options.client ?? client).post<CleanTagsCreateResponses, CleanTagsCreateErrors, ThrowOnError>({
+    url: '/v1/tracks/{track_id}/clean-tags',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});

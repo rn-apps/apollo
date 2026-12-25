@@ -35,6 +35,7 @@ from apollo_api.workflows.bulk_edit import (
     plan_bulk_edit,
     validate_operations,
 )
+from apollo_api.workflows.clean_tags import CleanTagsIn, apply_clean, plan_clean
 from apollo_api.workflows.common_tags import CommonTagsOut, common_tags
 from apollo_api.workflows.plans import PlanOut, plan_token, require_plan_token
 from apollo_api.workflows.scope import TrackScope, scope_items
@@ -209,6 +210,63 @@ async def patch_track(
             library=library,
             settings=get_settings(),
         )
+    invalidate_all()
+    if batch.failed:
+        raise WriteFailedError("track {} could not be written", track_id)
+    track = await library.run(lambda lib: get_track(lib, track_id))
+    assert track is not None
+    return ApplyOut(batch_id=batch.id, track=track)
+
+
+@router.post(
+    "/{track_id:int}/clean-tags",
+    operation_id="cleanTagsCreate",
+    dependencies=[Depends(require_capability("library_mutation"))],
+)
+async def create_clean_tags(
+    request: Request, track_id: int, body: CleanTagsIn
+) -> PlanOut | ApplyOut:
+    """Dry-run a native tag clean into a plan, or apply it against the plan's token."""
+    library: LibraryActor = request.app.state.library
+    try:
+        plan = await library.run(partial(plan_clean, item_id=track_id))
+    except LookupError as exc:
+        raise NotFound("track {} not found", track_id) from exc
+    token = plan_token(
+        "tracks.clean-tags",
+        {**body.model_dump(by_alias=True), "id": track_id},
+        [plan.state],
+    )
+    if body.dry_run:
+        return PlanOut(
+            items=[plan.item] if plan.item else [],
+            refusals=[],
+            affected=len(plan.item.after) if plan.item else 0,
+            truncated=False,
+            plan_token=token,
+        )
+    require_plan_token(token, body.plan_token)
+    async with AuditBatch(request.app.state.sessions) as batch:
+        if plan.item:
+            path = plan.item.path
+            async with batch.step(
+                AuditOp.FILE_REPLACE,
+                item_id=track_id,
+                path_before=path,
+                path_after=path,
+                tags_before=plan.item.before,
+                tags_after=plan.item.after,
+            ) as step:
+                await library.run(
+                    partial(
+                        apply_clean,
+                        item_id=track_id,
+                        path=Path(path),
+                        batch_id=batch.id,
+                        step=step,
+                        settings=get_settings(),
+                    )
+                )
     invalidate_all()
     if batch.failed:
         raise WriteFailedError("track {} could not be written", track_id)

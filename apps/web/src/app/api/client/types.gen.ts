@@ -183,6 +183,22 @@ export type ChecksOut = {
 };
 
 /**
+ * CleanTagsIn
+ *
+ * A clean of one track's native tags; a dry run unless `dry_run` is false.
+ */
+export type CleanTagsIn = {
+    /**
+     * Dryrun
+     */
+    dryRun?: boolean;
+    /**
+     * Plantoken
+     */
+    planToken?: string | null;
+};
+
+/**
  * CommonTagOut
  *
  * One field over a selection; `value` is set only when `uniform`.
@@ -3399,3 +3415,87 @@ export type AudioListResponses = {
      */
     200: unknown;
 };
+
+export type CleanTagsCreateData = {
+    body: CleanTagsIn;
+    path: {
+        /**
+         * Track Id
+         */
+        track_id: number;
+    };
+    query?: never;
+    url: '/v1/tracks/{track_id}/clean-tags';
+};
+
+export type CleanTagsCreateErrors = {
+    /**
+     * Bad Request
+     */
+    400: ProblemDetail;
+    /**
+     * Unauthorized
+     */
+    401: ProblemDetail;
+    /**
+     * Forbidden
+     */
+    403: ProblemDetail;
+    /**
+     * Not Found
+     */
+    404: ProblemDetail;
+    /**
+     * Conflict
+     */
+    409: ProblemDetail;
+    /**
+     * Precondition Failed
+     */
+    412: ProblemDetail;
+    /**
+     * Content Too Large
+     */
+    413: ProblemDetail;
+    /**
+     * Unsupported Media Type
+     */
+    415: ProblemDetail;
+    /**
+     * Unprocessable Content
+     */
+    422: ProblemDetail;
+    /**
+     * Precondition Required
+     */
+    428: ProblemDetail;
+    /**
+     * Too Many Requests
+     */
+    429: ProblemDetail;
+    /**
+     * Internal Server Error
+     */
+    500: ProblemDetail;
+    /**
+     * Bad Gateway
+     */
+    502: ProblemDetail;
+    /**
+     * Service Unavailable
+     */
+    503: ProblemDetail;
+};
+
+export type CleanTagsCreateError = CleanTagsCreateErrors[keyof CleanTagsCreateErrors];
+
+export type CleanTagsCreateResponses = {
+    /**
+     * Response Cleantagscreate
+     *
+     * Successful Response
+     */
+    200: PlanOut | ApplyOut;
+};
+
+export type CleanTagsCreateResponse = CleanTagsCreateResponses[keyof CleanTagsCreateResponses];

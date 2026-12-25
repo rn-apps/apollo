@@ -27,6 +27,7 @@ def register_fields() -> None:
     Item._types = {  # type: ignore[method-assign, assignment]
         **getattr(Item, "_types", {}),
         **dict.fromkeys(_INTEGER_FIELDS, types.INTEGER),
+        "labels": types.MULTI_VALUE_DSV,
     }
     mediafile.MediaFile.add_field(  # pyright: ignore[reportUnknownMemberType]
         "legacy_id",
