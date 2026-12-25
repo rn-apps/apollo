@@ -224,6 +224,56 @@
         "title": "ChecksOut",
         "type": "object"
       },
+      "CommonTagOut": {
+        "description": "One field over a selection; `value` is set only when `uniform`.",
+        "properties": {
+          "distinctCount": {
+            "title": "Distinctcount",
+            "type": "integer"
+          },
+          "presentCount": {
+            "title": "Presentcount",
+            "type": "integer"
+          },
+          "uniform": {
+            "title": "Uniform",
+            "type": "boolean"
+          },
+          "value": {
+            "$ref": "#/components/schemas/TagValue"
+          }
+        },
+        "required": [
+          "value",
+          "uniform",
+          "distinctCount",
+          "presentCount"
+        ],
+        "title": "CommonTagOut",
+        "type": "object"
+      },
+      "CommonTagsOut": {
+        "description": "Every editable field over a selection, keyed by descriptor name.",
+        "properties": {
+          "fields": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/CommonTagOut"
+            },
+            "title": "Fields",
+            "type": "object"
+          },
+          "scopeCount": {
+            "title": "Scopecount",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "scopeCount",
+          "fields"
+        ],
+        "title": "CommonTagsOut",
+        "type": "object"
+      },
       "FacetOut": {
         "description": "The counted values of one facet field.",
         "properties": {
@@ -1596,6 +1646,40 @@
           "changes"
         ],
         "title": "TrackPatch",
+        "type": "object"
+      },
+      "TrackScope": {
+        "description": "A selection of tracks: explicit ids, or a beets query.",
+        "properties": {
+          "ids": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "integer"
+                },
+                "maxItems": 5000,
+                "minItems": 1,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ids"
+          },
+          "query": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Query"
+          }
+        },
+        "title": "TrackScope",
         "type": "object"
       },
       "UndoIn": {
@@ -5634,6 +5718,178 @@
           }
         },
         "summary": "List Tracks Page",
+        "tags": [
+          "tracks"
+        ]
+      }
+    },
+    "/v1/tracks/common-tags": {
+      "post": {
+        "description": "Say which tag values a selection shares, mixes or lacks.",
+        "operationId": "commonTagsCreate",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TrackScope"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CommonTagsOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "412": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Precondition Failed"
+          },
+          "413": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Content Too Large"
+          },
+          "415": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Unsupported Media Type"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          },
+          "428": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Precondition Required"
+          },
+          "429": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "502": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Bad Gateway"
+          },
+          "503": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "summary": "Create Common Tags",
         "tags": [
           "tracks"
         ]

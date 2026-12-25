@@ -7,6 +7,7 @@ from functools import partial
 from pathlib import Path
 from typing import Annotated, Final
 
+from beets.library import Library
 from fastapi import APIRouter, Depends, Request
 from fastapi.responses import FileResponse
 from rn_forge.commons import AppException
@@ -14,7 +15,8 @@ from rn_forge.commons.fs.paths import PathUtils
 from rn_forge.web import DomainConflict, NotFound, Page, ValidationFailed
 
 from apollo_api.index.actor import LibraryActor
-from apollo_api.index.dto import TrackOut
+from apollo_api.index.dto import TrackOut, track_out
+from apollo_api.index.fields import FIELD_DESCRIPTORS
 from apollo_api.index.mutations import move_item, write_tags
 from apollo_api.index.paging import (
     BeetsPageRequest,
@@ -28,7 +30,9 @@ from apollo_api.platform.models import AuditOp
 from apollo_api.platform.settings import get_settings
 from apollo_api.routes.status import require_capability
 from apollo_api.workflows.audit import AuditBatch, undo
+from apollo_api.workflows.common_tags import CommonTagsOut, common_tags
 from apollo_api.workflows.plans import PlanOut, plan_token, require_plan_token
+from apollo_api.workflows.scope import TrackScope, scope_items
 from apollo_api.workflows.tracks import (
     ApplyOut,
     TrackPatch,
@@ -53,6 +57,21 @@ async def list_tracks_page(
     end = page.offset + len(items)
     token = encode_page_token(end, page.query, page.sort) if end < total else None
     return Page(items=items, next_page_token=token, total_size=total)
+
+
+@router.post("/common-tags", operation_id="commonTagsCreate")
+async def create_common_tags(request: Request, body: TrackScope) -> CommonTagsOut:
+    """Say which tag values a selection shares, mixes or lacks."""
+
+    def read(lib: Library) -> CommonTagsOut:
+        tracks = [
+            track_out(item).model_dump(by_alias=False)
+            for item in scope_items(lib, body)
+        ]
+        return common_tags(tracks, FIELD_DESCRIPTORS)
+
+    library: LibraryActor = request.app.state.library
+    return await library.run(read)
 
 
 @router.get("/{track_id}")

@@ -139,6 +139,45 @@ export type ChecksOut = {
 };
 
 /**
+ * CommonTagOut
+ *
+ * One field over a selection; `value` is set only when `uniform`.
+ */
+export type CommonTagOut = {
+    /**
+     * Distinctcount
+     */
+    distinctCount: number;
+    /**
+     * Presentcount
+     */
+    presentCount: number;
+    /**
+     * Uniform
+     */
+    uniform: boolean;
+    value: TagValue;
+};
+
+/**
+ * CommonTagsOut
+ *
+ * Every editable field over a selection, keyed by descriptor name.
+ */
+export type CommonTagsOut = {
+    /**
+     * Fields
+     */
+    fields: {
+        [key: string]: CommonTagOut;
+    };
+    /**
+     * Scopecount
+     */
+    scopeCount: number;
+};
+
+/**
  * FacetOut
  *
  * The counted values of one facet field.
@@ -929,6 +968,22 @@ export type TrackPatch = {
      * Plantoken
      */
     planToken?: string | null;
+};
+
+/**
+ * TrackScope
+ *
+ * A selection of tracks: explicit ids, or a beets query.
+ */
+export type TrackScope = {
+    /**
+     * Ids
+     */
+    ids?: Array<number> | null;
+    /**
+     * Query
+     */
+    query?: string | null;
 };
 
 /**
@@ -2807,6 +2862,83 @@ export type TracksListResponses = {
 };
 
 export type TracksListResponse = TracksListResponses[keyof TracksListResponses];
+
+export type CommonTagsCreateData = {
+    body: TrackScope;
+    path?: never;
+    query?: never;
+    url: '/v1/tracks/common-tags';
+};
+
+export type CommonTagsCreateErrors = {
+    /**
+     * Bad Request
+     */
+    400: ProblemDetail;
+    /**
+     * Unauthorized
+     */
+    401: ProblemDetail;
+    /**
+     * Forbidden
+     */
+    403: ProblemDetail;
+    /**
+     * Not Found
+     */
+    404: ProblemDetail;
+    /**
+     * Conflict
+     */
+    409: ProblemDetail;
+    /**
+     * Precondition Failed
+     */
+    412: ProblemDetail;
+    /**
+     * Content Too Large
+     */
+    413: ProblemDetail;
+    /**
+     * Unsupported Media Type
+     */
+    415: ProblemDetail;
+    /**
+     * Unprocessable Content
+     */
+    422: ProblemDetail;
+    /**
+     * Precondition Required
+     */
+    428: ProblemDetail;
+    /**
+     * Too Many Requests
+     */
+    429: ProblemDetail;
+    /**
+     * Internal Server Error
+     */
+    500: ProblemDetail;
+    /**
+     * Bad Gateway
+     */
+    502: ProblemDetail;
+    /**
+     * Service Unavailable
+     */
+    503: ProblemDetail;
+};
+
+export type CommonTagsCreateError = CommonTagsCreateErrors[keyof CommonTagsCreateErrors];
+
+export type CommonTagsCreateResponses = {
+    /**
+     * Successful Response
+     */
+    200: CommonTagsOut;
+};
+
+export type CommonTagsCreateResponse = CommonTagsCreateResponses[keyof CommonTagsCreateResponses];
 
 export type TracksGetData = {
     body?: never;
