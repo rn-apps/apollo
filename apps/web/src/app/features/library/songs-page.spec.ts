@@ -21,8 +21,8 @@ import type { StatusFrame } from '../../core/live/frames';
 import { LiveState } from '../../core/live/live-state';
 import { NAV_ITEMS } from '../../shell/navigation';
 import { SongsPage } from './songs-page';
-import { songsProviders } from './songs-providers';
-import { toRow } from './tracks-source';
+import { trackEditorProviders } from '../../domain/media-editor/track-editor-providers';
+import { toRow } from '../../domain/workspace/track-row';
 
 const isList = (r: { method: string; url: string }) =>
   r.method === 'GET' && /\/v1\/tracks(\?|$)/.test(r.url);
@@ -64,7 +64,7 @@ describe('songs page', () => {
           {
             path: 'library',
             component: SongsPage,
-            providers: songsProviders(),
+            providers: trackEditorProviders(),
           },
           { path: 'jobs', component: SongsPage },
         ]),

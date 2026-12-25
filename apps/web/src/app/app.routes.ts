@@ -1,5 +1,5 @@
 import { Route } from '@angular/router';
-import { songsProviders } from './features/library/songs-providers';
+import { trackEditorProviders } from './domain/media-editor/track-editor-providers';
 
 const placeholder = () =>
   import('./shell/placeholder-page').then((m) => m.PlaceholderPage);
@@ -21,7 +21,7 @@ export const appRoutes: Route[] = [
   },
   {
     path: 'library',
-    providers: songsProviders(),
+    providers: trackEditorProviders(),
     loadComponent: () =>
       import('./features/library/songs-page').then((m) => m.SongsPage),
   },
@@ -29,6 +29,12 @@ export const appRoutes: Route[] = [
     path: 'albums',
     loadComponent: () =>
       import('./features/albums/albums-page').then((m) => m.AlbumsPage),
+  },
+  {
+    path: 'albums/:id',
+    providers: trackEditorProviders(),
+    loadComponent: () =>
+      import('./features/albums/album-page').then((m) => m.AlbumPage),
   },
   {
     path: 'searches',
@@ -47,7 +53,6 @@ export const appRoutes: Route[] = [
     'library/genres/:name',
     'library/composers',
     'library/composers/:name',
-    'albums/:id',
     'playlists',
     'playlists/:id',
     'errors',

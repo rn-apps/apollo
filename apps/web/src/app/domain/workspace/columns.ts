@@ -19,7 +19,7 @@ export interface WorkspaceColumn {
 }
 
 /** The column sets this story defines; the others arrive with their screens. */
-export type ColumnSetName = 'library' | 'inbox';
+export type ColumnSetName = 'library' | 'inbox' | 'album';
 
 const col = (
   id: string,
@@ -79,6 +79,13 @@ export const COLUMN_SETS: Readonly<
     text('artist', 'Artist', '1fr'),
     text('album', 'Album', '1fr'),
     text('format', 'Format', '80px'),
+  ],
+  album: [
+    col('track', '#', 'number', '56px', true, 'end'),
+    col('disc', 'Disc', 'number', '56px', true, 'end'),
+    fixed(text('title', 'Title', '2fr')),
+    text('artist', 'Artist', '1fr'),
+    col('length', 'Length', 'duration', '72px', true, 'end'),
   ],
 };
 

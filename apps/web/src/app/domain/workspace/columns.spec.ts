@@ -48,4 +48,17 @@ describe('columns', () => {
     ]);
     expect(COLUMN_SETS.inbox.every((c) => c.visible)).toBe(true);
   });
+
+  it('S5.3.3: album set', () => {
+    const set = COLUMN_SETS.album;
+    expect(set.map((c) => c.id)).toEqual([
+      'track',
+      'disc',
+      'title',
+      'artist',
+      'length',
+    ]);
+    expect(set.every((c) => c.visible)).toBe(true);
+    expect(set.filter((c) => !c.hideable).map((c) => c.id)).toEqual(['title']);
+  });
 });

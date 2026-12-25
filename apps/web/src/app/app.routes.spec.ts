@@ -1,5 +1,6 @@
 import type { Route } from '@angular/router';
 import { appRoutes } from './app.routes';
+import { AlbumPage } from './features/albums/album-page';
 import { AlbumsPage } from './features/albums/albums-page';
 import { JobDetailPage } from './features/jobs/job-detail-page';
 import { JobsPage } from './features/jobs/jobs-page';
@@ -76,6 +77,11 @@ it('S5.1.2: lists tracks (route)', async () => {
 it('S5.3.2: lists albums (route)', async () => {
   const albums = appRoutes.find((route) => route.path === 'albums');
   expect(await albums?.loadComponent?.()).toBe(AlbumsPage);
+});
+
+it('S5.3.3: album (route)', async () => {
+  const album = appRoutes.find((route) => route.path === 'albums/:id');
+  expect(await album?.loadComponent?.()).toBe(AlbumPage);
 });
 
 it('S5.2.2: search (route)', async () => {
