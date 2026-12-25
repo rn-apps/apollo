@@ -63,6 +63,7 @@ export interface PlanItem {
   target: MediaTarget;
   before: TagValues;
   after: TagValues;
+  relocation?: { from: string; to: string } | null;
 }
 
 export interface Refusal {

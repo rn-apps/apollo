@@ -274,6 +274,84 @@ describe('DryRunFlow', () => {
   });
 });
 
+describe('DryRunDialog rows', () => {
+  beforeEach(() => {
+    TestBed.configureTestingModule({
+      providers: [
+        provideRnfToasts({ closeLabel: 'Dismiss' }),
+        { provide: LiveState, useValue: { lastFrames } },
+      ],
+    });
+  });
+
+  const openWith = async (value: Plan) => {
+    const result = TestBed.inject(DryRunFlow).run({
+      title: 'Save tags',
+      preview: () => Promise.resolve(value),
+      apply: () => Promise.resolve({ batchId: 'b1' }),
+    });
+    await stable();
+    await stable();
+    return result;
+  };
+  const rows = () =>
+    Array.from(document.body.querySelectorAll('tbody tr')).map((r) =>
+      Array.from(r.querySelectorAll('td')).map((c) => c.textContent?.trim()),
+    );
+  const labels = () =>
+    Array.from(document.body.querySelectorAll('button')).map((b) =>
+      b.textContent?.trim(),
+    );
+  const relocation = { from: '/m/a.mp3', to: '/m/b.mp3' };
+
+  it('S6.1.3: relocation row', async () => {
+    const target = { kind: 'track', id: 1 } as const;
+    void openWith({
+      token: 't',
+      refusals: [],
+      items: [
+        {
+          target,
+          before: { album: 'A' },
+          after: { album: 'B' },
+          relocation,
+        },
+        { target, before: {}, after: {}, relocation },
+      ],
+    });
+    await stable();
+    await stable();
+    expect(rows()).toEqual([
+      ['Track 1', 'album', 'A', 'B'],
+      ['Track 1', 'File', '/m/a.mp3', '/m/b.mp3'],
+      ['Track 1', 'File', '/m/a.mp3', '/m/b.mp3'],
+    ]);
+    expect(text()).toContain('2 changes');
+    expect(labels()).toContain('Apply');
+    await click('Cancel');
+  });
+
+  it('S6.1.3: refusal', async () => {
+    void openWith({
+      token: 't',
+      items: [],
+      refusals: [
+        {
+          target: { kind: 'track', id: 1 },
+          code: 'destination-exists',
+          message: 'Another file holds the destination',
+        },
+      ],
+    });
+    await stable();
+    await stable();
+    expect(text()).toContain('Another file holds the destination');
+    expect(labels()).toContain('Close');
+    expect(labels()).not.toContain('Apply');
+    await click('Close');
+  });
+});
+
 describe('diff', () => {
   it('S4.3.1: changed fields', () => {
     const target = { kind: 'track', id: 1 } as const;

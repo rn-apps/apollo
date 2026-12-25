@@ -1,6 +1,8 @@
-import { inject, Injectable, signal, Signal } from '@angular/core';
-import { forkJoin, from, map, Observable, throwError } from 'rxjs';
-import { tracksGet } from '../../api/client';
+import { computed, inject, Injectable, Signal } from '@angular/core';
+import { defer, forkJoin, from, map, Observable, throwError } from 'rxjs';
+import { ApplyOut, PlanOut, tracksGet, tracksPatch } from '../../api/client';
+import { LiveState } from '../../core/live/live-state';
+import { mediaCapabilities } from './capabilities';
 import { TrackFields } from './fields';
 import {
   ApplyResult,
@@ -15,10 +17,12 @@ import {
   TagValues,
   TrimRange,
 } from './media';
+import { toPlan } from './plan';
 
-export const EDITING_UNAVAILABLE = 'Editing arrives with tag editing';
+export const NOT_AVAILABLE_YET = 'Not available yet';
 
-const OPS: MediaOp[] = ['tags', 'clean', 'artwork', 'trim', 'replace', 'check'];
+/** The operations with no track route yet. */
+const PENDING: MediaOp[] = ['clean', 'artwork', 'trim', 'replace', 'check'];
 
 const camel = (name: string): string =>
   name.replace(/_([a-z])/g, (_, c: string) => c.toUpperCase());
@@ -38,22 +42,28 @@ function toTagValue(v: unknown): TagValue {
 }
 
 const unavailable = <T>(): Observable<T> =>
-  throwError(() => new Error(EDITING_UNAVAILABLE));
+  throwError(() => new Error(NOT_AVAILABLE_YET));
 
-/** Loads library tracks into the media editor; editing arrives with E6. */
+const notATrack = <T>(): Observable<T> =>
+  throwError(() => new Error('Songs opens library tracks only'));
+
+/** Loads library tracks into the media editor and saves their tags. */
 @Injectable()
 export class TrackMediaAdapter implements MediaAdapter {
   private readonly fields = inject(TrackFields);
-  private readonly caps = signal<Capabilities>(
-    Object.fromEntries(
-      OPS.map((op) => [op, { available: false, reason: EDITING_UNAVAILABLE }]),
-    ) as Capabilities,
-  ).asReadonly();
+  private readonly live = inject(LiveState);
+  private readonly caps = computed<Capabilities>(() => ({
+    ...(Object.fromEntries(
+      PENDING.map((op) => [
+        op,
+        { available: false, reason: NOT_AVAILABLE_YET },
+      ]),
+    ) as Capabilities),
+    tags: mediaCapabilities(this.live.status()).tags,
+  }));
 
   load(target: MediaTarget): Observable<MediaItem> {
-    if (target.kind !== 'track') {
-      return throwError(() => new Error('Songs opens library tracks only'));
-    }
+    if (target.kind !== 'track') return notATrack();
     const id = target.id;
     return forkJoin([
       from(tracksGet({ path: { track_id: id }, throwOnError: true })),
@@ -96,8 +106,30 @@ export class TrackMediaAdapter implements MediaAdapter {
     dryRun: false,
     token: string,
   ): Observable<ApplyResult>;
-  saveTags(): Observable<Plan | ApplyResult> {
-    return unavailable();
+  saveTags(
+    target: MediaTarget,
+    changes: TagValues,
+    dryRun: boolean,
+    token?: string,
+  ): Observable<Plan | ApplyResult> {
+    return defer(() => {
+      if (target.kind !== 'track') return notATrack<Plan | ApplyResult>();
+      return from(
+        tracksPatch({
+          path: { track_id: target.id },
+          body: dryRun
+            ? { changes, dryRun }
+            : { changes, dryRun, planToken: token },
+          throwOnError: true,
+        }),
+      ).pipe(
+        map((res): Plan | ApplyResult =>
+          dryRun
+            ? toPlan(res.data as PlanOut)
+            : { batchId: (res.data as ApplyOut).batchId },
+        ),
+      );
+    });
   }
 
   cleanTags(t: MediaTarget, dryRun: true): Observable<Plan>;

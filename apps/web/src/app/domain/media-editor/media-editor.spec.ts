@@ -1,12 +1,14 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { Dialog } from '@angular/cdk/dialog';
+import { HttpErrorResponse, HttpHeaders } from '@angular/common/http';
 import { ApplicationRef, Component } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { provideCommandRegistry } from '@rn-forge/ng/core';
 import { provideRnfToasts } from '@rn-forge/ng-tailwind';
+import { throwError } from 'rxjs';
 import {
   MEDIA_ADAPTERS,
   MediaAdapter,
@@ -495,5 +497,52 @@ describe('MediaEditor', () => {
     await settle();
     await type(fieldInput('Title'), 'Edited');
     expectReason('Clean tags', 'Save or discard your edits first.');
+  });
+
+  it('S6.1.3: failure shown', async () => {
+    const fakes = adapters();
+    const real = fakes.track.saveTags;
+    let fail = true;
+    fakes.track.saveTags = ((t, c, dryRun, token) =>
+      !dryRun && fail
+        ? throwError(
+            () =>
+              new HttpErrorResponse({
+                status: 500,
+                headers: new HttpHeaders({
+                  'Content-Type': 'application/problem+json',
+                }),
+                error: {
+                  type: '/problems/write-failed',
+                  title: 'Write failed',
+                  detail: 'The file could not be written',
+                  status: 500,
+                },
+              }),
+          )
+        : real(
+            t,
+            c,
+            dryRun as false,
+            token as string,
+          )) as MediaAdapter['saveTags'];
+    configure(fakes);
+    void TestBed.inject(MediaEditor).open(track42.target);
+    await settle();
+    await type(fieldInput('Title'), 'Edited');
+    await click('Save');
+    await applyInDialog();
+    const message = () =>
+      document.body.querySelector('[data-testid=editor-error]');
+    expect(message()?.textContent?.trim()).toBe(
+      'The file could not be written',
+    );
+    expect(text()).toContain('Could not save');
+    expect(fieldInput('Title').value).toBe('Edited');
+    expect(buttonNamed('Save').disabled).toBe(false);
+    fail = false;
+    await click('Save');
+    await applyInDialog();
+    expect(message()).toBeNull();
   });
 });

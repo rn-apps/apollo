@@ -10,7 +10,7 @@ import {
   signal,
 } from '@angular/core';
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
-import { CommandRegistry } from '@rn-forge/ng/core';
+import { CommandRegistry, problemMessage } from '@rn-forge/ng/core';
 import {
   RnfButton,
   RnfConfirm,
@@ -18,6 +18,8 @@ import {
   RnfModal,
   RnfModalActions,
   RnfModalTitle,
+  RnfStateBlock,
+  RnfStateHeading,
   RnfStatusBadge,
   RnfTab,
   RnfTabList,
@@ -88,6 +90,8 @@ const TABS: readonly { value: string; label: string; op: MediaOp }[] = [
     RnfModal,
     RnfModalActions,
     RnfModalTitle,
+    RnfStateBlock,
+    RnfStateHeading,
     RnfStatusBadge,
     RnfTab,
     RnfTabList,
@@ -163,6 +167,12 @@ const TABS: readonly { value: string; label: string; op: MediaOp }[] = [
           }
         </div>
       </rnf-tabs>
+      @if (failure(); as failure) {
+        <rnf-state-block tone="danger" live="assertive">
+          <h3 rnfStateHeading>Could not save</h3>
+          <p data-testid="editor-error">{{ message(failure.error) }}</p>
+        </rnf-state-block>
+      }
       <div rnfModalActions>
         <button type="button" rnfButton (click)="close()">Close</button>
         <button
@@ -208,6 +218,9 @@ export class MediaEditorPanel {
   private readonly changes = signal<TagValues>({});
   private readonly reload = signal(0);
   protected readonly saving = signal(false);
+  /** The last preview or apply error, until the next attempt or item. */
+  protected readonly failure = signal<{ error: unknown } | null>(null);
+  protected readonly message = problemMessage;
 
   protected readonly item = toSignal(
     toObservable(
@@ -303,12 +316,15 @@ export class MediaEditorPanel {
     apply: (token: string) => Promise<ApplyResult>,
   ): Promise<void> {
     this.saving.set(true);
+    this.failure.set(null);
     try {
       const result = await this.flow.run({ title, preview, apply });
       if (result !== null) {
         this.clear();
         this.reload.update((n) => n + 1);
       }
+    } catch (error) {
+      this.failure.set({ error });
     } finally {
       this.saving.set(false);
     }
@@ -338,6 +354,7 @@ export class MediaEditorPanel {
     this.index.set(next);
     this.data.current.set(this.data.list[next]);
     this.clear();
+    this.failure.set(null);
   }
 
   protected async close(): Promise<void> {

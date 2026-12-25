@@ -6,7 +6,7 @@ import {
   RnfModalActions,
   RnfModalTitle,
 } from '@rn-forge/ng-tailwind';
-import { Plan, Refusal } from '../media/media';
+import { Plan, PlanItem, Refusal } from '../media/media';
 import { changedFields, FieldChange, formatValue, targetLabel } from './diff';
 
 /** What the dry-run dialog is opened with. */
@@ -14,6 +14,15 @@ export interface DryRunDialogData {
   title: string;
   plan: Plan;
   notice?: string;
+}
+
+/** An item's changed fields, then its file move as a "File" change. */
+function itemChanges(item: PlanItem): FieldChange[] {
+  const move = item.relocation;
+  return [
+    ...changedFields(item),
+    ...(move ? [{ field: 'File', before: move.from, after: move.to }] : []),
+  ];
 }
 
 /** The confirm dialog of a dry run: the plan's diff and refusals. Closes with true to apply. */
@@ -84,10 +93,10 @@ export class DryRunDialog {
   protected readonly ref = inject<DialogRef<boolean>>(DialogRef);
 
   protected readonly changes = this.data.plan.items.filter(
-    (item) => changedFields(item).length > 0,
+    (item) => itemChanges(item).length > 0,
   );
   protected readonly rows = this.data.plan.items.flatMap((item) =>
-    changedFields(item).map((change: FieldChange) => ({
+    itemChanges(item).map((change) => ({
       label: targetLabel(item.target),
       change,
     })),

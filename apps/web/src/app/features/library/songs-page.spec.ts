@@ -5,7 +5,7 @@ import {
   provideHttpClientTesting,
   TestRequest,
 } from '@angular/common/http/testing';
-import { ApplicationInitStatus } from '@angular/core';
+import { ApplicationInitStatus, signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
@@ -17,6 +17,8 @@ import { provideRnfToasts } from '@rn-forge/ng-tailwind';
 import { GridHarness } from '@rn-forge/ng-tailwind/testing';
 import type { TrackOut } from '../../api/client';
 import { provideApiClient } from '../../core/api-client';
+import type { StatusFrame } from '../../core/live/frames';
+import { LiveState } from '../../core/live/live-state';
 import { NAV_ITEMS } from '../../shell/navigation';
 import { SongsPage } from './songs-page';
 import { songsProviders } from './songs-providers';
@@ -37,6 +39,14 @@ const track = (
   artist,
   album,
 });
+
+const live = {
+  status: signal<StatusFrame | null>({
+    worker: { state: 'running', held: 0 },
+    capabilities: { library_mutation: { available: true, reason: null } },
+  }),
+  lastFrames: signal(new Map()),
+};
 
 const t1 = track(1, 'One', 'Ann', 'First');
 const t2 = track(2, 'Two', 'Bob', 'Second');
@@ -64,6 +74,7 @@ describe('songs page', () => {
         provideCommandRegistry({}),
         provideRnfToasts({ closeLabel: 'Dismiss' }),
         provideRnForgeCoreConfig({ appName: 'apollo' }),
+        { provide: LiveState, useValue: live },
       ],
     });
     await TestBed.inject(ApplicationInitStatus).donePromise;
@@ -262,5 +273,85 @@ describe('songs page', () => {
     const text = document.body.querySelector('rnf-chips-input')?.textContent;
     expect(text).toContain('Jazz');
     expect(text).toContain('Blues');
+  });
+
+  it('S6.1.3: preview and apply', async () => {
+    const { harness } = await open('/library?item=track:1', {
+      items: [t1],
+      nextPageToken: null,
+      totalSize: 1,
+    });
+    await answerEditor(harness, 1, t1 as Record<string, unknown>, [
+      desc('title', 'text', 'Title', 1),
+    ]);
+    const next = async () => {
+      await settle(harness.fixture);
+      await new Promise((r) => setTimeout(r));
+      await settle(harness.fixture);
+    };
+    const buttonIn = (root: string, label: string) =>
+      Array.from(
+        document.body.querySelectorAll<HTMLButtonElement>(`${root} button`),
+      ).find((b) => b.textContent?.trim() === label) as HTMLButtonElement;
+    const title = () =>
+      document.body.querySelector<HTMLInputElement>(
+        'app-media-tags-form input',
+      ) as HTMLInputElement;
+    const patch = () =>
+      http.expectOne(
+        (r) => r.method === 'PATCH' && r.url.endsWith('/v1/tracks/1'),
+      );
+
+    title().value = 'Uno';
+    title().dispatchEvent(new Event('input'));
+    await next();
+    buttonIn('app-media-editor-panel', 'Save').click();
+    await next();
+    const dry = patch();
+    expect(dry.request.body).toEqual({
+      changes: { title: 'Uno' },
+      dryRun: true,
+    });
+    dry.flush({
+      affected: 1,
+      truncated: false,
+      planToken: 'tok',
+      refusals: [],
+      items: [
+        {
+          id: 1,
+          path: '/m/1.flac',
+          before: { title: 'One' },
+          after: { title: 'Uno' },
+          relocation: { from: '/m/1.flac', to: '/m/Uno.flac' },
+        },
+      ],
+    });
+    await next();
+    const rows = Array.from(
+      document.body.querySelectorAll('app-dry-run-dialog tbody tr'),
+    ).map((r) =>
+      Array.from(r.querySelectorAll('td')).map((c) => c.textContent?.trim()),
+    );
+    expect(rows).toEqual([
+      ['Track 1', 'title', 'One', 'Uno'],
+      ['Track 1', 'File', '/m/1.flac', '/m/Uno.flac'],
+    ]);
+    buttonIn('app-dry-run-dialog', 'Apply').click();
+    await next();
+    const apply = patch();
+    expect(apply.request.body).toEqual({
+      changes: { title: 'Uno' },
+      dryRun: false,
+      planToken: 'tok',
+    });
+    apply.flush({ batchId: 'b1', track: { ...t1, title: 'Uno' } });
+    await next();
+    http
+      .expectOne((r) => r.method === 'GET' && r.url.endsWith('/v1/tracks/1'))
+      .flush({ ...t1, title: 'Uno' });
+    await next();
+    expect(panelH2()).toBe('Uno');
+    expect(title().value).toBe('Uno');
   });
 });

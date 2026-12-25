@@ -4,10 +4,23 @@ import {
   provideHttpClientTesting,
 } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
-import { ApplicationInitStatus } from '@angular/core';
+import { ApplicationInitStatus, signal } from '@angular/core';
 import { provideApiClient } from '../../core/api-client';
-import { MediaItem } from './media';
-import { EDITING_UNAVAILABLE, TrackMediaAdapter } from './track-adapter';
+import type { StatusFrame } from '../../core/live/frames';
+import { LiveState } from '../../core/live/live-state';
+import { WAITING_FOR_API } from './capabilities';
+import { ApplyResult, MediaItem, Plan } from './media';
+import { NOT_AVAILABLE_YET, TrackMediaAdapter } from './track-adapter';
+
+const status = signal<StatusFrame | null>(null);
+
+const statusWith = (
+  available: boolean,
+  reason: string | null,
+): StatusFrame => ({
+  worker: { state: 'running', held: 0 },
+  capabilities: { library_mutation: { available, reason } },
+});
 
 const descriptor = (name: string, kind: string, order: number) => ({
   name,
@@ -18,19 +31,30 @@ const descriptor = (name: string, kind: string, order: number) => ({
 });
 
 describe('track adapter', () => {
-  it('S5.1.3: adapter load only', async () => {
+  const target = { kind: 'track', id: 7 } as const;
+  const tick = () => new Promise((r) => setTimeout(r));
+
+  const create = async () => {
     TestBed.configureTestingModule({
       providers: [
         provideHttpClient(),
         provideHttpClientTesting(),
         ...provideApiClient(),
+        { provide: LiveState, useValue: { status } },
         TrackMediaAdapter,
       ],
     });
     await TestBed.inject(ApplicationInitStatus).donePromise;
-    const http = TestBed.inject(HttpTestingController);
-    const adapter = TestBed.inject(TrackMediaAdapter);
-    const target = { kind: 'track', id: 7 } as const;
+    return {
+      http: TestBed.inject(HttpTestingController),
+      adapter: TestBed.inject(TrackMediaAdapter),
+    };
+  };
+
+  beforeEach(() => status.set(null));
+
+  it('S5.1.3: adapter load only', async () => {
+    const { http, adapter } = await create();
     let loaded: MediaItem | undefined;
     adapter.load(target).subscribe((i) => (loaded = i));
     await new Promise((r) => setTimeout(r));
@@ -76,12 +100,95 @@ describe('track adapter', () => {
     expect(loaded?.quality.bitrateKbps).toBe(320);
     const caps = adapter.capabilities(target)();
     expect(Object.keys(caps)).toHaveLength(6);
-    for (const cap of Object.values(caps)) {
-      expect(cap).toEqual({ available: false, reason: EDITING_UNAVAILABLE });
+    for (const op of [
+      'clean',
+      'artwork',
+      'trim',
+      'replace',
+      'check',
+    ] as const) {
+      expect(caps[op]).toEqual({ available: false, reason: NOT_AVAILABLE_YET });
     }
+    expect(caps.tags).toEqual({ available: false, reason: WAITING_FOR_API });
     let error: Error | undefined;
-    adapter.saveTags(target, {}, true).subscribe({ error: (e) => (error = e) });
-    expect(error?.message).toBe('Editing arrives with tag editing');
+    adapter.cleanTags(target, true).subscribe({ error: (e) => (error = e) });
+    expect(error?.message).toBe('Not available yet');
     http.verify();
+  });
+
+  it('S6.1.3: preview', async () => {
+    const { http, adapter } = await create();
+    let plan: Plan | undefined;
+    adapter.saveTags(target, { album: 'Y' }, true).subscribe((p) => (plan = p));
+    await tick();
+    const req = http.expectOne((r) => r.url.endsWith('/v1/tracks/7'));
+    expect(req.request.method).toBe('PATCH');
+    expect(req.request.body).toEqual({
+      changes: { album: 'Y' },
+      dryRun: true,
+    });
+    req.flush({
+      affected: 1,
+      truncated: false,
+      planToken: 'tok',
+      refusals: [],
+      items: [
+        {
+          id: 7,
+          path: '/m/7.mp3',
+          before: { album: 'X' },
+          after: { album: 'Y' },
+          relocation: null,
+        },
+      ],
+    });
+    await tick();
+    expect(plan).toEqual({
+      token: 'tok',
+      refusals: [],
+      items: [
+        {
+          target,
+          before: { album: 'X' },
+          after: { album: 'Y' },
+          relocation: null,
+        },
+      ],
+    });
+    http.verify();
+  });
+
+  it('S6.1.3: apply', async () => {
+    const { http, adapter } = await create();
+    let result: ApplyResult | undefined;
+    adapter
+      .saveTags(target, { album: 'Y' }, false, 'tok')
+      .subscribe((r) => (result = r));
+    await tick();
+    const req = http.expectOne((r) => r.url.endsWith('/v1/tracks/7'));
+    expect(req.request.method).toBe('PATCH');
+    expect(req.request.body).toEqual({
+      changes: { album: 'Y' },
+      dryRun: false,
+      planToken: 'tok',
+    });
+    req.flush({ batchId: 'b1', track: { id: 7, path: '/m/7.mp3' } });
+    await tick();
+    expect(result).toEqual({ batchId: 'b1' });
+    http.verify();
+  });
+
+  it('S6.1.3: capability', async () => {
+    const { adapter } = await create();
+    const reason = 'iCloud Sync Library is active';
+    status.set(statusWith(false, reason));
+    const caps = adapter.capabilities(target);
+    expect(caps().tags).toEqual({ available: false, reason });
+    status.set(statusWith(true, null));
+    expect(caps().tags).toEqual({ available: true });
+    expect(caps().clean).toEqual({
+      available: false,
+      reason: NOT_AVAILABLE_YET,
+    });
   });
 });
