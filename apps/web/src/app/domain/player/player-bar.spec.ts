@@ -83,4 +83,43 @@ describe('player bar', () => {
     await fixture.whenStable();
     expect(player.queue().map((i) => i.title)).toEqual(['Title 1', 'Title 2']);
   });
+
+  it('S5.6.4: seek', async () => {
+    const fixture = TestBed.createComponent(PlayerBar);
+    await fixture.whenStable();
+    const el = fixture.nativeElement as HTMLElement;
+    const player = TestBed.inject(Player);
+    const slider = () => el.querySelector<HTMLElement>('[role="slider"]');
+
+    player.play([item(1)]);
+    await fixture.whenStable();
+    expect(slider()).toBeNull();
+
+    const audio = el.querySelector('audio') as HTMLAudioElement;
+    Object.defineProperty(audio, 'currentTime', {
+      configurable: true,
+      writable: true,
+      value: 83,
+    });
+    Object.defineProperty(audio, 'duration', {
+      configurable: true,
+      value: 225,
+    });
+    audio.dispatchEvent(new Event('timeupdate'));
+    audio.dispatchEvent(new Event('durationchange'));
+    await fixture.whenStable();
+
+    expect(slider()?.getAttribute('aria-label')).toBe('Preview position');
+    expect(slider()?.getAttribute('aria-valuenow')).toBe('83');
+    expect(slider()?.getAttribute('aria-valuemax')).toBe('225');
+    expect(slider()?.getAttribute('aria-valuetext')).toBe('1:23 of 3:45');
+
+    const seek = vi.spyOn(player, 'seek');
+    slider()?.dispatchEvent(
+      new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }),
+    );
+    await fixture.whenStable();
+    expect(seek).toHaveBeenCalledTimes(1);
+    expect(seek).toHaveBeenCalledWith(84);
+  });
 });

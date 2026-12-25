@@ -12,6 +12,7 @@ import {
   RnfMenu,
   RnfMenuItem,
   RnfMenuTrigger,
+  RnfSlider,
 } from '@rn-forge/ng-tailwind';
 import { duration } from '../../core/format/format';
 import { Player } from './player';
@@ -22,9 +23,9 @@ import { Player } from './player';
  */
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RnfButton, RnfMenu, RnfMenuItem, RnfMenuTrigger],
+  imports: [RnfButton, RnfMenu, RnfMenuItem, RnfMenuTrigger, RnfSlider],
   selector: 'app-player-bar',
-  host: { class: 'flex min-w-0 flex-1 basis-80 items-center gap-2' },
+  host: { class: 'flex min-w-0 flex-1 basis-80 flex-wrap items-center gap-2' },
   template: `
     <audio #audio preload="metadata"></audio>
     <span
@@ -75,6 +76,15 @@ import { Player } from './player';
         {{ duration(player.position()) }} / {{ duration(player.duration()) }}
       </span>
     }
+    @if (player.duration() > 0) {
+      <rnf-slider
+        class="min-w-32 flex-1"
+        label="Preview position"
+        [max]="player.duration()"
+        [value]="player.position()"
+        [valueText]="valueText"
+        (committed)="player.seek($event)" />
+    }
     @if (player.queue().length > 1) {
       <button
         type="button"
@@ -116,6 +126,8 @@ import { Player } from './player';
 export class PlayerBar {
   protected readonly player = inject(Player);
   protected readonly duration = duration;
+  protected readonly valueText = (seconds: number) =>
+    `${duration(seconds)} of ${duration(this.player.duration())}`;
   private readonly audio =
     viewChild.required<ElementRef<HTMLAudioElement>>('audio');
 
