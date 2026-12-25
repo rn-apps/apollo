@@ -1,14 +1,28 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { Dialog } from '@angular/cdk/dialog';
-import { HttpErrorResponse, HttpHeaders } from '@angular/common/http';
-import { ApplicationRef, Component, signal } from '@angular/core';
+import {
+  HttpErrorResponse,
+  HttpHeaders,
+  provideHttpClient,
+} from '@angular/common/http';
+import {
+  HttpTestingController,
+  provideHttpClientTesting,
+} from '@angular/common/http/testing';
+import {
+  ApplicationInitStatus,
+  ApplicationRef,
+  Component,
+  signal,
+} from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { provideCommandRegistry } from '@rn-forge/ng/core';
 import { provideRnfToasts } from '@rn-forge/ng-tailwind';
 import { Subject, throwError } from 'rxjs';
+import { provideApiClient } from '../../core/api-client';
 import type { JobFrame } from '../../core/live/frames';
 import { LiveState } from '../../core/live/live-state';
 import {
@@ -811,5 +825,66 @@ describe('MediaEditor', () => {
     await settle();
     expect(chips('Featured artists')).toEqual(['B']);
     expect(save().disabled).toBe(true);
+  });
+
+  it('S6.5.2: facet suggestions', async () => {
+    const item: MediaItem = {
+      ...track42,
+      tags: { genres: [], moods: [] },
+      fields: [
+        { key: 'genres', label: 'Genres', kind: 'list', facet: 'genres' },
+        { key: 'moods', label: 'Moods', kind: 'list' },
+      ],
+    };
+    configure({
+      track: createFakeMediaAdapter({ items: [item] }),
+      inbox: createFakeMediaAdapter(),
+    });
+    TestBed.configureTestingModule({
+      providers: [
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        ...provideApiClient(),
+      ],
+    });
+    await TestBed.inject(ApplicationInitStatus).donePromise;
+    const http = TestBed.inject(HttpTestingController);
+    void TestBed.inject(MediaEditor).open(track42.target);
+    await settle();
+    vi.useFakeTimers();
+    try {
+      const suggest = async (label: string) => {
+        const input = fieldInput(label);
+        input.dispatchEvent(new Event('focusin', { bubbles: true }));
+        input.value = 'ja';
+        input.dispatchEvent(new Event('input', { bubbles: true }));
+        await vi.advanceTimersByTimeAsync(200);
+      };
+      await suggest('Genres');
+      const made = http.match((r) => r.url.startsWith('/v1/facets/'));
+      expect(made).toHaveLength(1);
+      const url = new URL(made[0].request.urlWithParams, 'http://x');
+      expect(url.pathname).toBe('/v1/facets/genres');
+      expect(url.searchParams.get('prefix')).toBe('ja');
+      made[0].flush({
+        field: 'genres',
+        values: [
+          { value: 'Jazz', count: 2 },
+          { value: 'Jazz Funk', count: 1 },
+        ],
+        truncated: false,
+      });
+      await vi.advanceTimersByTimeAsync(0);
+      TestBed.tick();
+      expect(
+        Array.from(document.body.querySelectorAll('[role="option"]')).map((o) =>
+          o.textContent?.replace('+', '').trim(),
+        ),
+      ).toEqual(['Jazz', 'Jazz Funk']);
+      await suggest('Moods');
+      http.expectNone(() => true);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });

@@ -5,10 +5,11 @@ import {
   linkedSignal,
   output,
 } from '@angular/core';
-import { RnfChipsInput, RnfControl, RnfField } from '@rn-forge/ng-tailwind';
+import { RnfControl, RnfField } from '@rn-forge/ng-tailwind';
 import { splitArtists } from '../media/artists';
 import { FieldDescriptor, MediaItem, TagValues } from '../media/media';
 import { ArtistField } from './artist-field';
+import { SuggestChips } from './suggest-chips';
 
 type Draft = string | string[] | boolean;
 
@@ -32,7 +33,7 @@ function sameArtists(a: string, b: string): boolean {
 @Component({
   selector: 'app-media-tags-form',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ArtistField, RnfChipsInput, RnfControl, RnfField],
+  imports: [ArtistField, RnfControl, RnfField, SuggestChips],
   template: `
     @for (field of item().fields; track field.key) {
       @if (field.key === 'artist' && !field.readOnly) {
@@ -44,10 +45,10 @@ function sameArtists(a: string, b: string): boolean {
           @if (field.readOnly) {
             <input rnfControl readonly [value]="shown(field)" />
           } @else if (field.kind === 'list') {
-            <rnf-chips-input
+            <app-suggest-chips
+              [facet]="field.facet ?? null"
               [values]="list(field)"
-              (valuesChange)="edit(field, [...$event])"
-              removeLabel="Remove" />
+              (valuesChange)="edit(field, $event)" />
           } @else if (field.kind === 'boolean') {
             <input
               type="checkbox"
