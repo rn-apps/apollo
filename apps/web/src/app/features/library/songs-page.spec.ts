@@ -12,6 +12,7 @@ import { RouterTestingHarness } from '@angular/router/testing';
 import {
   provideCommandRegistry,
   provideRnForgeCoreConfig,
+  RNF_EVENT_SOURCE_FACTORY,
 } from '@rn-forge/ng/core';
 import { provideRnfToasts } from '@rn-forge/ng-tailwind';
 import { GridHarness } from '@rn-forge/ng-tailwind/testing';
@@ -348,6 +349,11 @@ describe('songs page', () => {
     });
     apply.flush({ batchId: 'b1', track: { ...t1, title: 'Uno' } });
     await next();
+    http.expectOne(isList).flush({
+      items: [{ ...t1, title: 'Uno' }, t2, t3],
+      nextPageToken: null,
+      totalSize: 3,
+    });
     http
       .expectOne((r) => r.method === 'GET' && r.url.endsWith('/v1/tracks/1'))
       .flush({ ...t1, title: 'Uno' });
@@ -483,5 +489,75 @@ describe('songs page', () => {
         artworkSrc: null,
       })),
     );
+  });
+});
+
+describe('songs page, live', () => {
+  const listeners = new Map<string, ((event: Event) => void)[]>();
+  const eventSource = () => ({
+    readyState: 0,
+    addEventListener: (name: string, fn: (event: Event) => void) =>
+      listeners.set(name, [...(listeners.get(name) ?? []), fn]),
+    close: () => undefined,
+  });
+  const emit = (name: string, data: unknown) => {
+    for (const fn of listeners.get(name) ?? []) {
+      fn(new MessageEvent(name, { data: JSON.stringify(data) }));
+    }
+  };
+
+  beforeEach(async () => {
+    localStorage.clear();
+    listeners.clear();
+    TestBed.configureTestingModule({
+      providers: [
+        provideRouter([
+          {
+            path: 'library',
+            component: SongsPage,
+            providers: trackEditorProviders(),
+          },
+        ]),
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        ...provideApiClient(),
+        provideCommandRegistry({}),
+        provideRnfToasts({ closeLabel: 'Dismiss' }),
+        provideRnForgeCoreConfig({ appName: 'apollo' }),
+        { provide: RNF_EVENT_SOURCE_FACTORY, useValue: eventSource },
+      ],
+    });
+    await TestBed.inject(ApplicationInitStatus).donePromise;
+  });
+
+  it('S5.1.4: job refresh', async () => {
+    const http = TestBed.inject(HttpTestingController);
+    const harness = await RouterTestingHarness.create();
+    (harness.fixture.nativeElement as HTMLElement).style.cssText =
+      'height: 400px; display: block';
+    const next = async () => {
+      for (let i = 0; i < 4; i++) {
+        harness.fixture.detectChanges();
+        await harness.fixture.whenStable();
+      }
+      await new Promise((r) => setTimeout(r));
+    };
+    const answer = (items: TrackOut[]) =>
+      http
+        .expectOne(isList)
+        .flush({ items, nextPageToken: null, totalSize: items.length });
+    TestBed.inject(LiveState);
+    await harness.navigateByUrl('/library', SongsPage);
+    await next();
+    answer([t1]);
+    await next();
+
+    emit('job', { id: 'j1', type: 'scan', state: 'succeeded' });
+    await next();
+    answer([t1, t2]);
+    await next();
+
+    expect(harness.fixture.nativeElement.textContent).toContain('Two');
+    http.verify();
   });
 });

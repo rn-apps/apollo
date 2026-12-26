@@ -7,6 +7,7 @@ import { ApplicationInitStatus } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
+import { Invalidation } from '@rn-forge/ng/core';
 import type { FacetOut } from '../../api/client';
 import { provideApiClient } from '../../core/api-client';
 import { FacetPage } from './facet-page';
@@ -140,5 +141,28 @@ describe('facet page', () => {
     expect(el().textContent).toContain('Could not load');
     expect(el().textContent).toContain('The index is broken');
     expect(byId('facet-empty')).toBeNull();
+  });
+
+  it('S5.1.4: other lists (facets)', async () => {
+    await mount('/library/genres');
+    await flush('genres');
+    const input = () =>
+      el().querySelector('app-facet-view input') as HTMLInputElement;
+    input().value = 'Ja';
+    input().dispatchEvent(new Event('input'));
+    await next();
+
+    TestBed.inject(Invalidation).invalidate('facets');
+    await next();
+    await flush('genres', {
+      ...answer('genres'),
+      values: [
+        { value: 'Jazz', count: 8 },
+        { value: 'Rock', count: 3 },
+      ],
+    });
+
+    expect(shown()).toEqual([['Jazz', 8]]);
+    expect(input().value).toBe('Ja');
   });
 });

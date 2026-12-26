@@ -1,13 +1,17 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  computed,
   inject,
   signal,
 } from '@angular/core';
+import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
 import { ActivatedRoute } from '@angular/router';
-import { problemMessage } from '@rn-forge/ng/core';
+import { injectInvalidation, problemMessage } from '@rn-forge/ng/core';
 import { RnfStateBlock, RnfStateHeading } from '@rn-forge/ng-tailwind';
+import { skip } from 'rxjs';
 import { facetsGet, type FacetOut } from '../../api/client';
+import type { ApolloKey } from '../../core/live/invalidation-keys';
 import { FacetView } from '../../domain/facets/facet-view';
 import { PageHero } from '../../shell/page-hero';
 import { Facet, facetLink } from './facets';
@@ -56,14 +60,32 @@ export class FacetPage {
   protected readonly link = (value: string) =>
     facetLink(this.facet.slug, value);
 
+  /** The number of the last fetch started; only it may answer. */
+  private last = 0;
+
   constructor() {
+    const invalidation = injectInvalidation<ApolloKey>();
+    toObservable(computed(() => invalidation.version('facets')))
+      .pipe(skip(1), takeUntilDestroyed())
+      .subscribe(() => this.fetch());
+    this.fetch();
+  }
+
+  private fetch(): void {
+    const id = ++this.last;
     facetsGet({
       path: { field: this.facet.field },
       query: { limit: LIMIT },
       throwOnError: true,
     }).then(
-      ({ data }) => this.answer.set(data),
-      (error: unknown) => this.error.set(error),
+      ({ data }) => {
+        if (id !== this.last) return;
+        this.answer.set(data);
+        this.error.set(null);
+      },
+      (error: unknown) => {
+        if (id === this.last) this.error.set(error);
+      },
     );
   }
 }

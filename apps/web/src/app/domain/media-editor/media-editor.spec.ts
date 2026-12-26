@@ -19,9 +19,13 @@ import {
 import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
-import { formatShortcut, provideCommandRegistry } from '@rn-forge/ng/core';
+import {
+  formatShortcut,
+  Invalidation,
+  provideCommandRegistry,
+} from '@rn-forge/ng/core';
 import { provideRnfToasts } from '@rn-forge/ng-tailwind';
-import { Subject, throwError } from 'rxjs';
+import { of, Subject, throwError } from 'rxjs';
 import { provideApiClient } from '../../core/api-client';
 import type { JobFrame } from '../../core/live/frames';
 import { LiveState } from '../../core/live/live-state';
@@ -735,6 +739,50 @@ describe('MediaEditor', () => {
     await applyInDialog();
     expect(message()).toBeNull();
   });
+  it('S5.1.4: save refresh', async () => {
+    const fakes = adapters();
+    const real = fakes.track.saveTags;
+    let asJob = false;
+    fakes.track.saveTags = ((t, c, dryRun, token) =>
+      !dryRun && asJob
+        ? of({ jobId: 'job-1' })
+        : real(
+            t,
+            c,
+            dryRun as false,
+            token as string,
+          )) as MediaAdapter['saveTags'];
+    TestBed.configureTestingModule({
+      providers: [
+        { provide: LiveState, useValue: { lastFrames: signal(new Map()) } },
+      ],
+    });
+    configure(fakes);
+    const invalidation = TestBed.inject(Invalidation);
+    const versions = () =>
+      ['tracks', 'albums', 'facets', 'audit', 'inbox'].map((key) =>
+        invalidation.version(key),
+      );
+    void TestBed.inject(MediaEditor).open(track42.target);
+    await settle();
+
+    await type(fieldInput('Title'), 'Edited');
+    await click('Save');
+    await click('Cancel');
+    expect(versions()).toEqual([0, 0, 0, 0, 0]);
+
+    await click('Save');
+    await applyInDialog();
+    expect(versions()).toEqual([1, 1, 1, 1, 0]);
+
+    asJob = true;
+    await type(fieldInput('Title'), 'Edited again');
+    await click('Save');
+    await applyInDialog();
+    expect(document.body.querySelector('app-job-dialog')).toBeTruthy();
+    expect(versions()).toEqual([1, 1, 1, 1, 0]);
+  });
+
   const element = <T extends Element>(selector: string): T => {
     const found = document.body.querySelector<T>(selector);
     expect(found, selector).toBeTruthy();

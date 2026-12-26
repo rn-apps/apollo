@@ -17,6 +17,7 @@ import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import {
   CommandRegistry,
   formatShortcut,
+  injectInvalidation,
   problemMessage,
 } from '@rn-forge/ng/core';
 import {
@@ -38,6 +39,7 @@ import {
 } from '@rn-forge/ng-tailwind';
 import { concat, firstValueFrom, of, switchMap } from 'rxjs';
 import { QualityPipe } from '../../core/format';
+import type { ApolloKey } from '../../core/live/invalidation-keys';
 import { DryRunFlow } from '../dry-run/dry-run-flow';
 import {
   ApplyResult,
@@ -95,6 +97,12 @@ const TABS: readonly { value: string; label: string; op: MediaOp }[] = [
   { value: 'replace', label: 'Replace', op: 'replace' },
   { value: 'checks', label: 'Checks', op: 'check' },
 ];
+
+/** What a save changes that no job reports, by the kind of its target. */
+const SAVE_INVALIDATES: Record<MediaTarget['kind'], readonly ApolloKey[]> = {
+  track: ['tracks', 'albums', 'facets', 'audit'],
+  inbox: ['inbox', 'audit'],
+};
 
 /** The media editor's side panel: header and tabs for one target, with previous and next. */
 @Component({
@@ -276,6 +284,7 @@ export class MediaEditorPanel {
   private readonly ref = inject<DialogRef<void>>(DialogRef);
   private readonly confirm = inject(RnfConfirm);
   private readonly flow = inject(DryRunFlow);
+  private readonly invalidation = injectInvalidation<ApolloKey>();
   private readonly player = inject(Player);
   private readonly injector = inject(Injector);
   private readonly previousButton = viewChild<
@@ -448,11 +457,16 @@ export class MediaEditorPanel {
     preview: () => Promise<Plan>,
     apply: (token: string) => Promise<ApplyResult>,
   ): Promise<void> {
+    const { kind } = this.target();
     this.saving.set(true);
     this.failure.set(null);
     try {
       const result = await this.flow.run({ title, preview, apply });
       if (result !== null) {
+        // A job invalidates when it ends; a batch has no job.
+        if (!('jobId' in result)) {
+          this.invalidation.invalidate(...SAVE_INVALIDATES[kind]);
+        }
         this.clear();
         this.reload.update((n) => n + 1);
       }

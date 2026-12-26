@@ -8,6 +8,7 @@ import { ApplicationInitStatus, Component } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
+import { Invalidation } from '@rn-forge/ng/core';
 import type { AlbumOut } from '../../api/client';
 import { provideApiClient } from '../../core/api-client';
 import { AlbumsPage } from './albums-page';
@@ -218,5 +219,18 @@ describe('albums page', () => {
     expect(heading()?.textContent?.trim()).toBe('No albums match');
     expect(heading()?.closest('.rnf-state-body')).toBeNull();
     expect(jobsLink()).toBeNull();
+  });
+
+  it('S5.1.4: other lists (albums)', async () => {
+    await mount('/albums?q=jazz&sort=year-');
+    await answer([album('a1')]);
+
+    TestBed.inject(Invalidation).invalidate('albums');
+    await settle();
+    const req = await answer([album('a1', { album: 'Renamed' })]);
+
+    expect(param(req, 'q')).toBe('jazz');
+    expect(param(req, 'sort')).toBe('year-');
+    expect(cells(rows()[0])[1]).toBe('Renamed');
   });
 });

@@ -2,6 +2,7 @@ import {
   ChangeDetectionStrategy,
   Component,
   computed,
+  DestroyRef,
   effect,
   inject,
   Injector,
@@ -11,9 +12,11 @@ import {
   untracked,
 } from '@angular/core';
 import { DOCUMENT } from '@angular/common';
+import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
 import { Router, RouterLink } from '@angular/router';
 import {
   hasProblemType,
+  injectInvalidation,
   LocalStorageService,
   problemMessage,
 } from '@rn-forge/ng/core';
@@ -21,6 +24,7 @@ import {
   createGridSelection,
   createWindowedList,
   GridColumnState,
+  GridLoadRequest,
   GridSelectionModel,
   SortState,
   WindowedList,
@@ -44,7 +48,9 @@ import {
   RnfToolbar,
   RnfToolbarItem,
 } from '@rn-forge/ng-tailwind';
-import { fromCursorPages } from '../../core/cursor-source';
+import { skip } from 'rxjs';
+import { fromCursorPages, refillPages } from '../../core/cursor-source';
+import type { ApolloKey } from '../../core/live/invalidation-keys';
 import { DurationPipe, MISSING } from '../../core/format';
 import { urlState } from '../../core/url-state';
 import { BULK_ADAPTERS } from '../bulk-edit/bulk';
@@ -269,6 +275,8 @@ export class Workspace implements OnInit {
   protected readonly message = problemMessage;
   protected readonly url = urlState();
   private readonly injector = inject(Injector);
+  private readonly destroyRef = inject(DestroyRef);
+  private readonly invalidation = injectInvalidation<ApolloKey>();
   private readonly router = inject(Router);
   private readonly document = inject(DOCUMENT);
   private readonly toasts = inject(RnfToasts);
@@ -312,6 +320,10 @@ export class Workspace implements OnInit {
   );
   protected readonly sort = computed(() => fromBeetsSort(this.url.sort()));
   protected list!: WindowedList<MediaRow, string>;
+  /** The rows a running refresh asks for; 0 otherwise. */
+  private refill = 0;
+  /** Whether a refresh has yet to load. */
+  private refreshing = false;
   private readonly bulkEdit = inject(BulkEdit);
   private readonly editor = inject(MediaEditor, { optional: true });
   private readonly adapters = inject(BULK_ADAPTERS, { optional: true });
@@ -349,12 +361,16 @@ export class Workspace implements OnInit {
         if (this.requireNothing()) {
           return Promise.resolve({ items: [], totalSize: 0 });
         }
-        return this.source().fetch(
-          r.pageToken ?? null,
-          r.pageSize,
-          String(r.filter['q'] ?? ''),
-          toBeetsSort(r.sort),
-        );
+        const fetch = (request: GridLoadRequest) =>
+          this.source().fetch(
+            request.pageToken ?? null,
+            request.pageSize,
+            String(request.filter['q'] ?? ''),
+            toBeetsSort(request.sort),
+          );
+        return this.refill > r.pageSize
+          ? refillPages(fetch, r, this.refill)
+          : fetch(r);
       }),
       {
         rowId: (row: MediaRow) => encodeTarget(row.target),
@@ -367,6 +383,50 @@ export class Workspace implements OnInit {
     this.selection = createGridSelection(this.list, {
       mode: 'multi',
       injector: this.injector,
+    });
+    this.refreshOnChange();
+  }
+
+  /** Reloads the loaded rows when the library behind the source changes. */
+  private refreshOnChange(): void {
+    const key = this.source().kind === 'inbox' ? 'inbox' : 'tracks';
+    toObservable(
+      computed(() => this.invalidation.version(key)),
+      { injector: this.injector },
+    )
+      .pipe(skip(1), takeUntilDestroyed(this.destroyRef))
+      .subscribe(() => this.refresh());
+    effect(
+      () => {
+        if (this.list.loading() || !this.refreshing) return;
+        this.refreshing = false;
+        untracked(() => this.pruneSelection());
+      },
+      { injector: this.injector },
+    );
+  }
+
+  private refresh(): void {
+    this.refreshing = true;
+    this.refill = this.list.rows().length;
+    this.list.reload();
+    this.refill = 0;
+  }
+
+  /** Drops selected ids that left the list, once the whole list is loaded. */
+  private pruneSelection(): void {
+    const state = this.selection.state();
+    if (
+      state.mode !== 'ids' ||
+      this.list.error() !== undefined ||
+      this.list.hasMore()
+    ) {
+      return;
+    }
+    const loaded = new Set(this.list.rows().map((r) => this.list.rowId(r)));
+    this.selection.state.set({
+      mode: 'ids',
+      ids: state.ids.filter((id) => loaded.has(id)),
     });
   }
 

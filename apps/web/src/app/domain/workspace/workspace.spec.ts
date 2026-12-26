@@ -6,7 +6,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { provideRnfToasts, RnfToasts } from '@rn-forge/ng-tailwind';
-import { provideRnForgeCoreConfig } from '@rn-forge/ng/core';
+import { Invalidation, provideRnForgeCoreConfig } from '@rn-forge/ng/core';
 import {
   ColumnManagerHarness,
   GridHarness,
@@ -481,6 +481,96 @@ describe('workspace', () => {
       if (source.calls.length === before) break;
     }
     expect(source.calls.map((c) => c.pageToken)).toEqual([null, '100', '200']);
+  });
+
+  describe('refresh', () => {
+    const invalidate = async (
+      fixture: ComponentFixture<unknown>,
+      key: string,
+    ) => {
+      TestBed.inject(Invalidation).invalidate(key);
+      await settle(fixture);
+    };
+    const firstCell = async (grid: GridHarness) =>
+      (await (await grid.getRows())[0].getCellTexts())[0];
+    const toolbar = (fixture: ComponentFixture<unknown>) =>
+      (fixture.nativeElement as HTMLElement).querySelector('rnf-toolbar')
+        ?.textContent;
+
+    it('S5.1.4: job refresh (workspace)', async () => {
+      const rows = fakeMediaRows('track', 3);
+      const source = createFakeMediaList({ rows });
+      const { fixture, grid } = await mount({ source });
+      expect(source.calls).toHaveLength(1);
+      rows[0] = { ...rows[0], values: { ...rows[0].values, title: 'New' } };
+
+      await invalidate(fixture, 'albums');
+      expect(source.calls).toHaveLength(1);
+
+      await invalidate(fixture, 'tracks');
+      expect(source.calls).toHaveLength(2);
+      expect(await firstCell(grid)).toBe('New');
+    });
+
+    it('S5.1.4: place kept', async () => {
+      const rows = fakeMediaRows('track', 250);
+      const source = createFakeMediaList({ rows });
+      const url = '/library?q=miles&sort=title-';
+      const { fixture, grid } = await mount({ source }, url);
+      await (await rowAt(grid, 0)).click();
+      await (await rowAt(grid, 2)).click({ control: true });
+      await settle(fixture);
+      expect(toolbar(fixture)).toContain('2 selected');
+
+      const viewport: CdkVirtualScrollViewport = fixture.debugElement.query(
+        (d) => d.nativeElement.localName === 'cdk-virtual-scroll-viewport',
+      ).componentInstance;
+      for (let round = 0; round < 5; round++) {
+        const before = source.calls.length;
+        const n = Number(await grid.getAriaRowCount());
+        viewport.setRenderedRange({ start: Math.max(n - 10, 0), end: n + 1 });
+        await settle(fixture);
+        if (source.calls.length === before) break;
+      }
+      expect(source.calls).toHaveLength(3);
+
+      rows.splice(2, 1);
+      await invalidate(fixture, 'tracks');
+      const refresh = source.calls.slice(3);
+      expect(refresh).toEqual([
+        { pageToken: null, pageSize: 500, query: 'miles', sort: 'title-' },
+      ]);
+      expect(Number(await grid.getAriaRowCount())).toBe(250);
+      expect(decodeURIComponent(TestBed.inject(Router).url)).toBe(url);
+      expect(toolbar(fixture)).toContain('1 selected');
+    });
+
+    it('S5.1.4: place kept (more pages)', async () => {
+      const rows = fakeMediaRows('track', 250);
+      const source = createFakeMediaList({ rows });
+      const { fixture, grid } = await mount({ source });
+      await (await rowAt(grid, 0)).click();
+      await settle(fixture);
+
+      rows.splice(0, 1);
+      await invalidate(fixture, 'tracks');
+      expect(source.calls.slice(1)).toEqual([
+        { pageToken: null, pageSize: 100, query: '', sort: '' },
+      ]);
+      expect(toolbar(fixture)).toContain('1 selected');
+    });
+
+    it('S5.1.4: job refresh (inbox)', async () => {
+      const source = createFakeMediaList({
+        kind: 'inbox',
+        rows: fakeMediaRows('inbox', 3),
+      });
+      const { fixture } = await mount({ source, columns: 'inbox' });
+      await invalidate(fixture, 'tracks');
+      expect(source.calls).toHaveLength(1);
+      await invalidate(fixture, 'inbox');
+      expect(source.calls).toHaveLength(2);
+    });
   });
 
   describe('selection', () => {

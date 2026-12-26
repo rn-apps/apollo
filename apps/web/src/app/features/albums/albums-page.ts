@@ -7,9 +7,19 @@ import {
   linkedSignal,
   untracked,
 } from '@angular/core';
+import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
 import { Router, RouterLink } from '@angular/router';
-import { hasProblemType, problemMessage } from '@rn-forge/ng/core';
-import { createWindowedList, SortState, WindowedList } from '@rn-forge/ng/data';
+import {
+  hasProblemType,
+  injectInvalidation,
+  problemMessage,
+} from '@rn-forge/ng/core';
+import {
+  createWindowedList,
+  GridLoadRequest,
+  SortState,
+  WindowedList,
+} from '@rn-forge/ng/data';
 import {
   RnfButton,
   RnfControl,
@@ -24,9 +34,11 @@ import {
   RnfStateBlock,
   RnfStateHeading,
 } from '@rn-forge/ng-tailwind';
+import { skip } from 'rxjs';
 import { albumsList, type AlbumOut } from '../../api/client';
-import { fromCursorPages } from '../../core/cursor-source';
+import { fromCursorPages, refillPages } from '../../core/cursor-source';
 import { MISSING } from '../../core/format';
+import type { ApolloKey } from '../../core/live/invalidation-keys';
 import { urlState } from '../../core/url-state';
 import { toBeetsSort } from '../../domain/workspace/sort';
 import { PageHero } from '../../shell/page-hero';
@@ -165,18 +177,25 @@ export class AlbumsPage {
   private readonly term = computed(() => albumSort(this.url.sort()));
   protected readonly gridSort = computed(() => toGridSort(this.term()));
 
+  /** The rows a running refresh asks for; 0 otherwise. */
+  private refill = 0;
+
   private readonly pages = createWindowedList(
-    fromCursorPages<AlbumOut>((r) =>
-      albumsList({
-        query: {
-          pageSize: r.pageSize,
-          pageToken: r.pageToken,
-          q: (r.filter['q'] as string | null) || undefined,
-          sort: toBeetsSort(r.sort) || null,
-        },
-        throwOnError: true,
-      }).then(({ data }) => data),
-    ),
+    fromCursorPages<AlbumOut>((r) => {
+      const fetch = (request: GridLoadRequest) =>
+        albumsList({
+          query: {
+            pageSize: request.pageSize,
+            pageToken: request.pageToken,
+            q: (request.filter['q'] as string | null) || undefined,
+            sort: toBeetsSort(request.sort) || null,
+          },
+          throwOnError: true,
+        }).then(({ data }) => data);
+      return this.refill > r.pageSize
+        ? refillPages(fetch, r, this.refill)
+        : fetch(r);
+    }),
     {
       rowId: (album: AlbumOut) => album.id,
       pageSize: ALBUMS_PAGE_SIZE,
@@ -198,12 +217,22 @@ export class AlbumsPage {
   );
 
   constructor() {
+    const invalidation = injectInvalidation<ApolloKey>();
+    toObservable(computed(() => invalidation.version('albums')))
+      .pipe(skip(1), takeUntilDestroyed())
+      .subscribe(() => this.refresh());
     effect(() => {
       const q = this.url.q();
       untracked(() => {
         if (q !== this.pages.filter()['q']) this.pages.setFilter({ q });
       });
     });
+  }
+
+  private refresh(): void {
+    this.refill = this.pages.rows().length;
+    this.pages.reload();
+    this.refill = 0;
   }
 
   protected search(event: Event): void {
