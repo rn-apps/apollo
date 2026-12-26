@@ -14,6 +14,8 @@ import {
 import { BULK_ADAPTERS } from '../bulk-edit/bulk';
 import { BulkEdit } from '../bulk-edit/bulk-edit';
 import { MediaEditor } from '../media-editor/media-editor';
+import { Player } from '../player/player';
+import { trackPlayerItem } from '../player/track-item';
 import {
   createFakeMediaList,
   FakeMediaList,
@@ -778,6 +780,11 @@ describe('workspace', () => {
         '[data-testid=workspace-bar-start]',
       )!;
 
+    const countText = (fixture: ComponentFixture<unknown>) =>
+      startOf(fixture)
+        .querySelector('[data-testid=workspace-count]')
+        ?.textContent?.trim();
+
     function expectNoCount(fixture: ComponentFixture<unknown>) {
       expect(bar(fixture)).toBeTruthy();
       expect(startOf(fixture).textContent?.trim()).toBe('');
@@ -792,7 +799,7 @@ describe('workspace', () => {
       });
       const el: HTMLElement = fixture.nativeElement;
       expect(bar(fixture)).toBeTruthy();
-      expect(startOf(fixture).textContent?.trim()).toBe('7 matches');
+      expect(countText(fixture)).toBe('7 matches');
       expect(
         bar(fixture).querySelector('rnf-grid-column-manager'),
       ).toBeTruthy();
@@ -838,7 +845,7 @@ describe('workspace', () => {
         .querySelector<HTMLElement>('[aria-label="Clear selection"]')!
         .click();
       await settle(fixture);
-      expect(startOf(fixture).textContent?.trim()).toBe('5 matches');
+      expect(countText(fixture)).toBe('5 matches');
     });
 
     it('S4.2.6: no count', async () => {
@@ -866,12 +873,170 @@ describe('workspace', () => {
       };
       const { fixture, grid } = await mount({ source });
       expect(bar(fixture)).toBeTruthy();
-      expect(startOf(fixture).textContent?.trim()).toBe('7 matches');
+      expect(countText(fixture)).toBe('7 matches');
 
       await grid.sortBy('Artist');
       await settle(fixture);
       expect(calls).toBe(2);
       expectNoCount(fixture);
+    });
+  });
+
+  describe('compact search', () => {
+    const setWidth = (value: number) => {
+      Object.defineProperty(window, 'innerWidth', {
+        configurable: true,
+        value,
+      });
+      window.dispatchEvent(new Event('resize'));
+    };
+    afterEach(() => {
+      setWidth(1024);
+      delete (navigator as any).clipboard;
+    });
+
+    const root = (fixture: ComponentFixture<unknown>) =>
+      fixture.nativeElement as HTMLElement;
+    const form = (fixture: ComponentFixture<unknown>) =>
+      root(fixture).querySelector<HTMLFormElement>('form[role=search]')!;
+    const bar = (fixture: ComponentFixture<unknown>) =>
+      root(fixture).querySelector<HTMLElement>('[data-testid=workspace-bar]')!;
+    const find = (within: HTMLElement, text: string) =>
+      Array.from(within.querySelectorAll('button')).find(
+        (b) => b.textContent?.trim() === text,
+      );
+    const playAll = (fixture: ComponentFixture<unknown>) =>
+      find(bar(fixture), 'Play all');
+    const spyPlay = () =>
+      vi
+        .spyOn(TestBed.inject(Player), 'play')
+        .mockImplementation(() => undefined);
+    const toasts = () =>
+      TestBed.inject(RnfToasts)
+        .toasts()
+        .map((t) => t.options);
+
+    it('S4.2.8: search row', async () => {
+      const { fixture } = await mount({}, '/library?q=miles');
+      const field = form(fixture).querySelector('rnf-field')!;
+      expect(field.querySelector('.rnf-field-label')?.textContent?.trim()).toBe(
+        'Query',
+      );
+      expect(field.classList).toContain('[&>.rnf-field-label]:sr-only');
+      expect(field.classList).toContain('max-w-[480px]');
+      expect(
+        find(form(fixture), 'Search')!.getAttribute('data-variant'),
+      ).not.toBe('primary');
+      const buttons = form(fixture).querySelectorAll('button');
+      expect(buttons[buttons.length - 1].textContent?.trim()).toBe('Copy link');
+    });
+
+    it('S4.2.8: search row (phone)', async () => {
+      setWidth(390);
+      const writeText = vi.fn().mockResolvedValue(undefined);
+      Object.defineProperty(navigator, 'clipboard', {
+        value: { writeText },
+        configurable: true,
+      });
+      const { fixture } = await mount({}, '/library?q=miles');
+      expect(find(form(fixture), 'Copy link')).toBeUndefined();
+      const field = form(fixture).querySelector('rnf-field')!;
+      expect(field.classList).toContain('basis-full');
+      expect(field.classList).not.toContain('max-w-[480px]');
+      find(bar(fixture), 'Copy link')!.click();
+      await fixture.whenStable();
+      expect(writeText).toHaveBeenCalledTimes(1);
+      expect(decodeURIComponent(writeText.mock.calls[0][0])).toContain(
+        '/library?q=miles',
+      );
+    });
+
+    it('S4.2.8: play all', async () => {
+      const rows = fakeMediaRows('track', 250);
+      const source = createFakeMediaList({ rows });
+      const { fixture } = await mount(
+        { source },
+        '/library?q=miles&sort=title-',
+      );
+      const play = spyPlay();
+      expect(source.calls.length).toBe(1);
+
+      playAll(fixture)!.click();
+      await settle(fixture);
+
+      expect(source.calls.slice(1)).toEqual([
+        { pageToken: null, pageSize: 500, query: 'miles', sort: 'title-' },
+      ]);
+      expect(play).toHaveBeenCalledTimes(1);
+      expect(play.mock.calls[0][0]).toEqual(rows.map(trackPlayerItem));
+      expect(toasts()).toEqual([]);
+    });
+
+    it('S4.2.8: play all (over the limit)', async () => {
+      const { fixture } = await mount({
+        source: createFakeMediaList({ rows: fakeMediaRows('track', 620) }),
+      });
+      const play = spyPlay();
+
+      playAll(fixture)!.click();
+      await settle(fixture);
+
+      expect(play.mock.calls[0][0]).toHaveLength(500);
+      expect(toasts()).toEqual([
+        expect.objectContaining({
+          message: 'Playing the first 500 of 620',
+          tone: 'info',
+        }),
+      ]);
+    });
+
+    it('S4.2.8: play all (failure)', async () => {
+      const ok = createFakeMediaList();
+      let calls = 0;
+      const source: MediaListSource = {
+        kind: 'track',
+        fetch: (...args) =>
+          calls++ === 0 ? ok.fetch(...args) : Promise.reject(new Error('down')),
+      };
+      const { fixture } = await mount({ source });
+      const play = spyPlay();
+
+      playAll(fixture)!.click();
+      await settle(fixture);
+
+      expect(calls).toBe(2);
+      expect(play).not.toHaveBeenCalled();
+      expect(toasts()).toEqual([expect.objectContaining({ tone: 'danger' })]);
+    });
+
+    it('S4.2.8: play all disabled', async () => {
+      const { fixture } = await mount({
+        source: createFakeMediaList({ rows: [] }),
+      });
+      expect(playAll(fixture)!.disabled).toBe(true);
+
+      TestBed.resetTestingModule();
+      const inbox = await mount({
+        source: createFakeMediaList({ kind: 'inbox' }),
+        columns: 'inbox',
+      });
+      expect(bar(inbox.fixture).textContent).toContain('3 matches');
+      expect(playAll(inbox.fixture)).toBeUndefined();
+    });
+
+    it('S4.2.8: selection', async () => {
+      const { fixture, grid } = await mount({});
+      expect(playAll(fixture)).toBeTruthy();
+
+      await (await rowAt(grid, 0)).click();
+      await settle(fixture);
+      expect(playAll(fixture)).toBeUndefined();
+
+      bar(fixture)
+        .querySelector<HTMLElement>('[aria-label="Clear selection"]')!
+        .click();
+      await settle(fixture);
+      expect(playAll(fixture)).toBeTruthy();
     });
   });
 

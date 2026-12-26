@@ -40,6 +40,7 @@ import { fromCursorPages, refillPages } from '../../core/cursor-source';
 import { MISSING } from '../../core/format';
 import type { ApolloKey } from '../../core/live/invalidation-keys';
 import { urlState } from '../../core/url-state';
+import { Viewport } from '../../core/viewport';
 import { toBeetsSort } from '../../domain/workspace/sort';
 import { PageHero } from '../../shell/page-hero';
 import { albumSort, nextAlbumSort, toGridSort } from './album-sort';
@@ -73,19 +74,22 @@ export const ALBUMS_PAGE_SIZE = 100;
     <div class="flex min-h-0 flex-1 flex-col px-4 py-4 md:px-8 md:py-5">
       <form
         role="search"
-        class="flex flex-wrap items-end gap-2 pb-3"
+        class="flex items-start gap-2 pb-3"
+        [class.flex-wrap]="phone()"
         (submit)="search($event)">
         <rnf-field
-          class="min-w-64 flex-1"
+          class="min-w-0 flex-1 [&>.rnf-field-label]:sr-only"
+          [class]="phone() ? 'basis-full' : 'max-w-[480px]'"
           label="Filter albums"
           [error]="queryError()">
           <input
             rnfControl
             type="search"
+            placeholder="Filter by artist or album"
             [value]="draft()"
             (input)="draft.set($any($event.target).value)" />
         </rnf-field>
-        <button type="submit" rnfButton variant="primary">Search</button>
+        <button type="submit" rnfButton>Search</button>
         @if (url.q()) {
           <button type="button" rnfButton variant="ghost" (click)="clear()">
             Clear
@@ -169,6 +173,8 @@ export const ALBUMS_PAGE_SIZE = 100;
 })
 export class AlbumsPage {
   private readonly router = inject(Router);
+  private readonly layout = inject(Viewport).layout;
+  protected readonly phone = computed(() => this.layout() === 'tabs');
 
   protected readonly missing = MISSING;
   protected readonly message = problemMessage;

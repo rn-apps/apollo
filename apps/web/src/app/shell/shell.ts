@@ -8,12 +8,12 @@ import {
 import { Router, RouterLink } from '@angular/router';
 import { CommandRegistry } from '@rn-forge/ng/core';
 import { RnfCommandPalette, RnfToastStack } from '@rn-forge/ng-tailwind';
+import { Viewport } from '../core/viewport';
 import { BottomBar } from './bottom-bar';
 import { navigationCommands } from './commands';
 import { currentUrl } from './current-url';
 import { BUILT_SECTIONS, isActiveRoute } from './navigation';
 import { Rail } from './rail';
-import { Viewport } from './viewport';
 
 const TAB_HREFS = ['/', '/library', '/playlists', '/jobs', '/settings'];
 

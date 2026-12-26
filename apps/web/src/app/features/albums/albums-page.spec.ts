@@ -233,4 +233,19 @@ describe('albums page', () => {
     expect(param(req, 'sort')).toBe('year-');
     expect(cells(rows()[0])[1]).toBe('Renamed');
   });
+
+  it('S4.2.8: albums too', async () => {
+    await mount();
+    await answer([album('a1')]);
+    const field = el().querySelector('rnf-field')!;
+    const input = field.querySelector('input') as HTMLInputElement;
+    expect(input.placeholder).toBe('Filter by artist or album');
+    expect(field.querySelector('.rnf-field-label')?.textContent?.trim()).toBe(
+      'Filter albums',
+    );
+    expect(field.classList).toContain('[&>.rnf-field-label]:sr-only');
+    expect(field.classList).toContain('max-w-[480px]');
+    const search = el().querySelector('form[role=search] button[type=submit]');
+    expect(search?.getAttribute('data-variant')).not.toBe('primary');
+  });
 });

@@ -9,6 +9,7 @@ import {
   input,
   linkedSignal,
   OnInit,
+  signal,
   untracked,
 } from '@angular/core';
 import { DOCUMENT } from '@angular/common';
@@ -53,11 +54,14 @@ import { fromCursorPages, refillPages } from '../../core/cursor-source';
 import type { ApolloKey } from '../../core/live/invalidation-keys';
 import { DurationPipe, MISSING } from '../../core/format';
 import { urlState } from '../../core/url-state';
+import { Viewport } from '../../core/viewport';
 import { BULK_ADAPTERS } from '../bulk-edit/bulk';
 import { BulkEdit } from '../bulk-edit/bulk-edit';
 import { MediaEditor } from '../media-editor/media-editor';
 import { Capability, MediaTarget, TagValue } from '../media/media';
 import { decodeTarget, encodeTarget } from '../media/target-codec';
+import { Player } from '../player/player';
+import { trackPlayerItem } from '../player/track-item';
 import { loadColumns, saveColumns } from './column-store';
 import { COLUMN_SETS, ColumnSetName } from './columns';
 import { MediaListSource, MediaRow } from './media-list';
@@ -83,6 +87,9 @@ export interface WorkspaceAction {
 
 /** Rows asked of the source per page. */
 export const WORKSPACE_PAGE_SIZE = 100;
+
+/** The most rows Play all queues; the API's largest page. */
+export const PLAY_ALL_LIMIT = 500;
 
 /** Lists media items over a source with a named column set; the URL owns `q` and `sort`. */
 @Component({
@@ -113,9 +120,14 @@ export const WORKSPACE_PAGE_SIZE = 100;
     <div class="flex flex-wrap items-end gap-x-4 gap-y-2 pb-3">
       <form
         role="search"
-        class="flex min-w-0 flex-1 flex-wrap items-end gap-2"
+        class="flex min-w-0 flex-1 items-start gap-2"
+        [class.flex-wrap]="phone()"
         (submit)="search($event)">
-        <rnf-field class="min-w-64 flex-1" label="Query" [error]="queryError()">
+        <rnf-field
+          class="min-w-0 flex-1 [&>.rnf-field-label]:sr-only"
+          [class]="phone() ? 'basis-full' : 'max-w-[480px]'"
+          label="Query"
+          [error]="queryError()">
           <input
             rnfControl
             type="search"
@@ -123,15 +135,22 @@ export const WORKSPACE_PAGE_SIZE = 100;
             [placeholder]="placeholder()"
             (input)="draft.set($any($event.target).value)" />
         </rnf-field>
-        <button type="submit" rnfButton variant="primary">Search</button>
+        <button type="submit" rnfButton>Search</button>
         @if (url.q()) {
           <button type="button" rnfButton variant="ghost" (click)="clear()">
             Clear
           </button>
         }
-        <button type="button" rnfButton variant="ghost" (click)="copyLink()">
-          Copy link
-        </button>
+        @if (!phone()) {
+          <button
+            type="button"
+            rnfButton
+            variant="ghost"
+            class="ml-auto"
+            (click)="copyLink()">
+            Copy link
+          </button>
+        }
       </form>
     </div>
     <div
@@ -180,8 +199,28 @@ export const WORKSPACE_PAGE_SIZE = 100;
             class="whitespace-nowrap text-sm text-muted">
             {{ matches() }} matches
           </span>
+          @if (source().kind === 'track') {
+            <button
+              type="button"
+              rnfButton
+              class="ml-3 flex-none"
+              [disabled]="matches() === 0 || startingPlay()"
+              (click)="playAll()">
+              Play all
+            </button>
+          }
         }
       </div>
+      @if (phone()) {
+        <button
+          type="button"
+          rnfButton
+          variant="ghost"
+          class="flex-none"
+          (click)="copyLink()">
+          Copy link
+        </button>
+      }
       <rnf-grid-column-manager
         class="flex-none"
         [grid]="grid"
@@ -281,6 +320,11 @@ export class Workspace implements OnInit {
   private readonly document = inject(DOCUMENT);
   private readonly toasts = inject(RnfToasts);
   private readonly storage = inject(LocalStorageService);
+  private readonly player = inject(Player);
+  private readonly layout = inject(Viewport).layout;
+  protected readonly phone = computed(() => this.layout() === 'tabs');
+  /** Whether Play all is fetching. */
+  protected readonly startingPlay = signal(false);
 
   protected readonly draft = linkedSignal(() => this.url.q() ?? '');
   protected readonly hasQuery = computed(
@@ -437,6 +481,30 @@ export class Workspace implements OnInit {
 
   protected clear(): void {
     this.url.q.set(null);
+  }
+
+  /** Plays the list from the top, in its own order, up to the limit. */
+  protected async playAll(): Promise<void> {
+    this.startingPlay.set(true);
+    try {
+      const { items, totalSize } = await this.source().fetch(
+        null,
+        PLAY_ALL_LIMIT,
+        this.query(),
+        toBeetsSort(this.list.sort()),
+      );
+      this.player.play(items.map(trackPlayerItem));
+      if (totalSize && totalSize > PLAY_ALL_LIMIT) {
+        this.toasts.show({
+          message: `Playing the first ${PLAY_ALL_LIMIT} of ${totalSize}`,
+          tone: 'info',
+        });
+      }
+    } catch (error) {
+      this.toasts.show({ message: problemMessage(error), tone: 'danger' });
+    } finally {
+      this.startingPlay.set(false);
+    }
   }
 
   protected copyLink(): void {
