@@ -44,6 +44,11 @@
   --rnf-grid-row-selected: var(--rnf-accent-muted);
   --rnf-grid-check-width: 2.5rem;
   --apollo-rail-bg: #0a0c11;
+  --apollo-nav-active-bg: color-mix(
+    in srgb,
+    var(--rnf-accent) 14%,
+    transparent
+  );
   --apollo-rail-w: 66px;
   --apollo-sidebar-w: 208px;
   --apollo-row-h: 56px;

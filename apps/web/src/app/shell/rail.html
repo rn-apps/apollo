@@ -30,10 +30,12 @@
           [routerLink]="item.href"
           [attr.title]="compact() ? item.label : null"
           [attr.aria-current]="active(item.href) ? 'page' : null"
-          class="flex items-center gap-2.5 rounded-[7px] text-[13px] font-medium no-underline hover:bg-surface-2 hover:text-fg focus-visible:outline-2 focus-visible:outline-offset-1"
+          class="flex items-center gap-2.5 rounded-[7px] text-[13px] font-medium no-underline focus-visible:outline-2 focus-visible:outline-offset-1"
           [class]="
             (compact() ? 'size-10 justify-center ' : 'px-2.5 py-[7px] ') +
-            (active(item.href) ? 'bg-surface-2 text-fg' : 'text-muted')
+            (active(item.href)
+              ? 'bg-(--apollo-nav-active-bg) text-accent'
+              : 'text-muted hover:bg-surface-2 hover:text-fg')
           ">
           <svg
             viewBox="0 0 24 24"

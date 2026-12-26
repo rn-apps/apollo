@@ -103,4 +103,23 @@ describe('shell', () => {
     ];
     expect(current.map((a) => a.textContent?.trim())).toEqual(['Jobs']);
   });
+
+  it('S2.8.3: active item (tab bar)', async () => {
+    TestBed.configureTestingModule({
+      providers: [
+        provideRouter([{ path: '**', children: [] }]),
+        provideRnfToasts({ closeLabel: 'Dismiss' }),
+      ],
+    });
+    await TestBed.inject(Router).navigateByUrl('/jobs/x');
+    const el = render(700);
+    const links = [...el.querySelectorAll('[data-testid="tab-bar"] a')];
+    const jobs = links.find((a) => a.textContent?.trim() === 'Jobs')!;
+    expect(jobs.classList).toContain('text-accent');
+    expect([...jobs.classList].filter((c) => c.startsWith('bg-'))).toEqual([]);
+    for (const a of links.filter((l) => l !== jobs)) {
+      expect(a.classList).toContain('text-muted');
+      expect(a.classList).not.toContain('text-accent');
+    }
+  });
 });

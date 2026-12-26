@@ -41,7 +41,7 @@ contract and the test harness).
 | [F2.5 — Shell, navigation, routes and URL state](../../specs/epics/E1-E10/E2-frontend-foundation/F2.5-shell-and-routes.md) | E2 | Active |
 | [F2.6 — Frontend layering lint](../../specs/epics/E1-E10/E2-frontend-foundation/F2.6-frontend-guardrails.md) | E2 | Closed |
 | [F2.7 — Branded home with a live API check](../../specs/epics/E1-E10/E2-frontend-foundation/F2.7-connected-home.md) | E2 | Closed |
-| [F2.8 — Old apollo's look in the shell](../../specs/epics/E1-E10/E2-frontend-foundation/F2.8-old-apollo-look.md) | E2 | New |
+| [F2.8 — Old apollo's look in the shell](../../specs/epics/E1-E10/E2-frontend-foundation/F2.8-old-apollo-look.md) | E2 | Active |
 | [F3.1 — Overlays: modal, side panel and confirm](../../specs/epics/E1-E10/E3-ngkit-primitives/F3.1-overlays.md) | E3 | Closed |
 | [F3.2 — Form controls](../../specs/epics/E1-E10/E3-ngkit-primitives/F3.2-form-controls.md) | E3 | Closed |
 | [F3.3 — Feedback: states, badges, toast and progress](../../specs/epics/E1-E10/E3-ngkit-primitives/F3.3-feedback.md) | E3 | Closed |
