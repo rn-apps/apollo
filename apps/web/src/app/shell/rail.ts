@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { currentUrl } from './current-url';
-import { NAV_SECTIONS, isActiveRoute } from './navigation';
+import { BUILT_SECTIONS, isActiveRoute } from './navigation';
 
 /** The primary navigation rail: full, or icons-only when `compact`. */
 @Component({
@@ -12,7 +12,7 @@ import { NAV_SECTIONS, isActiveRoute } from './navigation';
 })
 export class Rail {
   readonly compact = input(false);
-  protected readonly sections = NAV_SECTIONS;
+  protected readonly sections = BUILT_SECTIONS;
   private readonly url = currentUrl();
 
   protected active(href: string): boolean {

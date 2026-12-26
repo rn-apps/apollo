@@ -11,7 +11,7 @@ import { RnfCommandPalette, RnfToastStack } from '@rn-forge/ng-tailwind';
 import { BottomBar } from './bottom-bar';
 import { navigationCommands } from './commands';
 import { currentUrl } from './current-url';
-import { NAV_ITEMS, isActiveRoute } from './navigation';
+import { BUILT_SECTIONS, isActiveRoute } from './navigation';
 import { Rail } from './rail';
 import { Viewport } from './viewport';
 
@@ -27,11 +27,12 @@ const TAB_HREFS = ['/', '/library', '/playlists', '/jobs', '/settings'];
 export class Shell {
   protected readonly layout = inject(Viewport).layout;
   private readonly url = currentUrl();
-  protected readonly tabs = computed(() =>
-    TAB_HREFS.map((href) =>
-      NAV_ITEMS.find((item) => item.href === href),
-    ).filter((item) => item !== undefined),
-  );
+  protected readonly tabs = computed(() => {
+    const items = BUILT_SECTIONS.flatMap((section) => section.items);
+    return TAB_HREFS.map((href) =>
+      items.find((item) => item.href === href),
+    ).filter((item) => item !== undefined);
+  });
 
   constructor() {
     inject(CommandRegistry).register(

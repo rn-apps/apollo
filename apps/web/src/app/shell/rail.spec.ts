@@ -20,8 +20,19 @@ describe('rail', () => {
     const hrefs = [
       ...(fixture.nativeElement as HTMLElement).querySelectorAll('nav a'),
     ].map((a) => a.getAttribute('href'));
-    for (const item of NAV_ITEMS) {
+    for (const item of NAV_ITEMS.filter((i) => !i.unbuilt)) {
       expect(hrefs.filter((h) => h === item.href)).toHaveLength(1);
+    }
+  });
+
+  it('S2.5.6: hidden (rail)', () => {
+    const fixture = TestBed.createComponent(Rail);
+    fixture.detectChanges();
+    const hrefs = [
+      ...(fixture.nativeElement as HTMLElement).querySelectorAll('nav a'),
+    ].map((a) => a.getAttribute('href'));
+    for (const item of NAV_ITEMS.filter((i) => i.unbuilt)) {
+      expect(hrefs).not.toContain(item.href);
     }
   });
 

@@ -32,6 +32,7 @@ import { SearchesPage } from './features/library/searches-page';
 import { SongsPage } from './features/library/songs-page';
 import { SettingsPage } from './features/settings/settings-page';
 import { NAV_ITEMS } from './shell/navigation';
+import { PlaceholderPage } from './shell/placeholder-page';
 
 function paths(routes: Route[], base = ''): string[] {
   return routes.flatMap((route) => {
@@ -191,5 +192,13 @@ it('S6.2.3: surfaces', async () => {
     const adapters = injector.get(BULK_ADAPTERS, null);
     expect(adapters?.track, path).toBeInstanceOf(TrackBulkAdapter);
     injector.destroy();
+  }
+});
+
+it('S2.5.6: flag matches route', async () => {
+  for (const item of NAV_ITEMS) {
+    const route = appRoutes.find((r) => r.path === item.href.slice(1));
+    const page = await route?.loadComponent?.();
+    expect(page === PlaceholderPage, item.href).toBe(item.unbuilt === true);
   }
 });

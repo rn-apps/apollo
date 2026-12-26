@@ -14,7 +14,7 @@ describe('command palette', () => {
   it('S2.5.3: opens and navigates', async () => {
     TestBed.configureTestingModule({
       providers: [
-        provideRouter([{ path: 'inbox', component: Blank }]),
+        provideRouter([{ path: 'jobs', component: Blank }]),
         provideCommandRegistry({}),
         provideRnfToasts({ closeLabel: 'Dismiss' }),
       ],
@@ -48,25 +48,37 @@ describe('command palette', () => {
       );
     }
     expect(input).not.toBeNull();
-    input!.value = 'inb';
+    input!.value = 'job';
     input!.dispatchEvent(new Event('input', { bubbles: true }));
     await settle();
     await settle();
     expect(
       document.body.querySelector('[role="option"]')?.textContent?.trim(),
-    ).toContain('Inbox');
+    ).toContain('Jobs');
 
     input!.dispatchEvent(
       new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }),
     );
     await settle();
     await settle();
-    expect(TestBed.inject(Router).url).toBe('/inbox');
+    expect(TestBed.inject(Router).url).toBe('/jobs');
   });
 
   it('S2.5.3: palette entries come from the navigation model', () => {
     TestBed.configureTestingModule({ providers: [provideRouter([])] });
     const commands = navigationCommands(TestBed.inject(Router));
-    expect(commands.map((c) => c.label)).toEqual(NAV_ITEMS.map((i) => i.label));
+    expect(commands.map((c) => c.label)).toEqual(
+      NAV_ITEMS.filter((i) => !i.unbuilt).map((i) => i.label),
+    );
+  });
+
+  it('S2.5.6: hidden (palette)', () => {
+    TestBed.configureTestingModule({ providers: [provideRouter([])] });
+    const labels = navigationCommands(TestBed.inject(Router)).map(
+      (c) => c.label,
+    );
+    for (const item of NAV_ITEMS.filter((i) => i.unbuilt)) {
+      expect(labels).not.toContain(item.label);
+    }
   });
 });

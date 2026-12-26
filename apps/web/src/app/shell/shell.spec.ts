@@ -70,17 +70,23 @@ describe('shell', () => {
     expect(links.map((a) => a.getAttribute('href'))).toEqual([
       '/',
       '/library',
-      '/playlists',
       '/jobs',
       '/settings',
     ]);
     expect(links.map((a) => a.textContent?.trim())).toEqual([
       'Home',
       'Songs',
-      'Playlists',
       'Jobs',
       'Settings',
     ]);
+  });
+
+  it('S2.5.6: hidden (tab bar)', () => {
+    const el = render(700);
+    const hrefs = [...el.querySelectorAll('[data-testid="tab-bar"] a')].map(
+      (a) => a.getAttribute('href'),
+    );
+    expect(hrefs).not.toContain('/playlists');
   });
 
   it('S2.5.4: tab bar active', async () => {

@@ -1,4 +1,9 @@
-import { NAV_ITEMS, NAV_SECTIONS, isActiveRoute } from './navigation';
+import {
+  BUILT_SECTIONS,
+  NAV_ITEMS,
+  NAV_SECTIONS,
+  isActiveRoute,
+} from './navigation';
 
 describe('navigation model', () => {
   it('S2.5.1: orders sections the way the Music.app sidebar does', () => {
@@ -53,6 +58,26 @@ describe('navigation model', () => {
     const seen = NAV_ITEMS.map((item) => item.href);
     expect(new Set(seen).size).toBe(seen.length);
   });
+});
+
+it('S2.5.6: hidden (model)', () => {
+  const unbuilt = NAV_ITEMS.filter((item) => item.unbuilt).map((i) => i.href);
+  expect(unbuilt).toEqual([
+    '/playlists',
+    '/errors',
+    '/inbox',
+    '/history',
+    '/apple',
+    '/maintenance',
+  ]);
+  expect(BUILT_SECTIONS.map((section) => section.title)).toEqual([
+    null,
+    'Library',
+    'Admin',
+  ]);
+  expect(BUILT_SECTIONS.flatMap((section) => section.items)).toEqual(
+    NAV_ITEMS.filter((item) => !unbuilt.includes(item.href)),
+  );
 });
 
 describe('isActiveRoute', () => {

@@ -14,12 +14,17 @@
 
 /** One navigable destination. */
 export type NavItem = {
-  /** Route to link to. Always a real page — nothing here is palette-only. */
+  /** Route to link to. Every item has a route — nothing here is palette-only. */
   href: string;
   /** Visible label, also the tooltip when the sidebar is collapsed. */
   label: string;
   /** SVG path `d` attributes, drawn stroked in a 24×24 viewBox. */
   icon: string[];
+  /**
+   * The route still shows the placeholder; the epic that builds the screen
+   * removes the mark.
+   */
+  unbuilt?: true;
 };
 
 /** A titled run of items. A `null` title renders as an untitled leading group. */
@@ -92,10 +97,9 @@ const ICONS = {
 /**
  * Every navigable destination, in sidebar order.
  *
- * Apple Music and Maintenance sit in Admin before Settings. They are not in the
- * Music.app sidebar this order imitates, but the sidebar is Apollo's only
- * complete index of its routes — leaving them out would make them reachable
- * from the command palette alone, which the shell's contract forbids.
+ * Apple Music and Maintenance sit in Admin before Settings, although they are
+ * not in the Music.app sidebar this order imitates. Items marked `unbuilt` stay
+ * in the model and leave every navigation surface until their screen is built.
  */
 export const NAV_SECTIONS: NavSection[] = [
   {
@@ -117,26 +121,61 @@ export const NAV_SECTIONS: NavSection[] = [
       { href: '/albums', label: 'Albums', icon: [...ICONS.albums] },
       { href: '/library/artists', label: 'Artists', icon: [...ICONS.artists] },
       { href: '/library', label: 'Songs', icon: [...ICONS.songs] },
-      { href: '/playlists', label: 'Playlists', icon: [...ICONS.playlists] },
+      {
+        href: '/playlists',
+        label: 'Playlists',
+        icon: [...ICONS.playlists],
+        unbuilt: true,
+      },
     ],
   },
   {
     title: 'Admin',
     items: [
-      { href: '/errors', label: 'Errors', icon: [...ICONS.errors] },
-      { href: '/inbox', label: 'Inbox', icon: [...ICONS.inbox] },
+      {
+        href: '/errors',
+        label: 'Errors',
+        icon: [...ICONS.errors],
+        unbuilt: true,
+      },
+      {
+        href: '/inbox',
+        label: 'Inbox',
+        icon: [...ICONS.inbox],
+        unbuilt: true,
+      },
       { href: '/jobs', label: 'Jobs', icon: [...ICONS.jobs] },
-      { href: '/history', label: 'History', icon: [...ICONS.history] },
-      { href: '/apple', label: 'Apple Music', icon: [...ICONS.apple] },
+      {
+        href: '/history',
+        label: 'History',
+        icon: [...ICONS.history],
+        unbuilt: true,
+      },
+      {
+        href: '/apple',
+        label: 'Apple Music',
+        icon: [...ICONS.apple],
+        unbuilt: true,
+      },
       {
         href: '/maintenance',
         label: 'Maintenance',
         icon: [...ICONS.maintenance],
+        unbuilt: true,
       },
       { href: '/settings', label: 'Settings', icon: [...ICONS.settings] },
     ],
   },
 ];
+
+/**
+ * The sections the navigation surfaces show: no unbuilt item, and no section
+ * left empty.
+ */
+export const BUILT_SECTIONS: NavSection[] = NAV_SECTIONS.map((section) => ({
+  ...section,
+  items: section.items.filter((item) => !item.unbuilt),
+})).filter((section) => section.items.length > 0);
 
 /** Flattened destinations, for surfaces that do not render sections. */
 export const NAV_ITEMS: NavItem[] = NAV_SECTIONS.flatMap(
