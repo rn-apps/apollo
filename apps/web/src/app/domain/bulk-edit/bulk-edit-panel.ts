@@ -55,7 +55,10 @@ const asText = (v: TagValue): string => (v === null ? '' : String(v));
   ],
   template: `
     <rnf-modal>
-      <h2 rnfModalTitle>Edit {{ data.targets.length }} items</h2>
+      <h2 rnfModalTitle>
+        Edit {{ data.targets.length }}
+        {{ data.targets.length === 1 ? 'item' : 'items' }}
+      </h2>
       @if (loadFailure(); as failure) {
         <rnf-state-block tone="danger" live="assertive">
           <h3 rnfStateHeading>Could not load the tags</h3>
@@ -122,7 +125,7 @@ const asText = (v: TagValue): string => (v === null ? '' : String(v));
           <p>{{ message(failure.error) }}</p>
         </rnf-state-block>
       }
-      <div rnfModalActions>
+      <div rnfModalActions class="flex gap-2">
         <button type="button" rnfButton (click)="ref.close(null)">
           Cancel
         </button>

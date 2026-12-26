@@ -210,7 +210,7 @@ const TABS: readonly { value: string; label: string; op: MediaOp }[] = [
           <p data-testid="editor-error">{{ message(failure.error) }}</p>
         </rnf-state-block>
       }
-      <div rnfModalActions>
+      <div rnfModalActions class="flex gap-2">
         <button type="button" rnfButton (click)="close()">Close</button>
         <button
           type="button"

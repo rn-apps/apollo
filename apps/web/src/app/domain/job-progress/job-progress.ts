@@ -54,7 +54,10 @@ const TONES = {
       [attr.data-state]="current().state">
       <span>{{ current().type }}</span>
       @if (variant() !== 'compact') {
-        <rnf-status-badge [label]="current().state" [tone]="tone()" />
+        <rnf-status-badge
+          [class.self-start]="variant() === 'full'"
+          [label]="current().state"
+          [tone]="tone()" />
       }
       <rnf-progress-bar
         [size]="variant() === 'full' ? 'md' : 'sm'"

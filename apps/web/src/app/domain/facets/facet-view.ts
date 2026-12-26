@@ -59,7 +59,7 @@ import { FacetRow, SortState, sortFacets, toggleSort } from './facet-sort';
         }
       </ul>
     } @else {
-      <rnf-field [label]="'Filter ' + label()">
+      <rnf-field class="pb-3" [label]="'Filter ' + label()">
         <input
           rnfControl
           type="search"

@@ -74,7 +74,7 @@ function itemChanges(item: PlanItem): FieldChange[] {
           </ul>
         </section>
       }
-      <div rnfModalActions>
+      <div rnfModalActions class="flex gap-2">
         <button type="button" rnfButton (click)="ref.close(false)">
           {{ rows.length > 0 ? 'Cancel' : 'Close' }}
         </button>

@@ -23,7 +23,7 @@ export interface JobDialogData {
     <rnf-modal>
       <h2 rnfModalTitle>{{ data.title }}</h2>
       <app-job-progress variant="full" [job]="job" />
-      <div rnfModalActions>
+      <div rnfModalActions class="flex gap-2">
         <button type="button" rnfButton (click)="ref.close()">Close</button>
       </div>
     </rnf-modal>

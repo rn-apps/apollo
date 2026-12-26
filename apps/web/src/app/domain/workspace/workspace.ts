@@ -140,8 +140,9 @@ export const WORKSPACE_PAGE_SIZE = 100;
       </div>
     </div>
     @if (count() > 0) {
-      <rnf-toolbar ariaLabel="Selection">
+      <rnf-toolbar ariaLabel="Selection" class="pb-3">
         <rnf-selection-chip
+          class="[--rnf-accent:var(--rnf-text)]"
           [count]="count()"
           [label]="count() + ' selected'"
           clearLabel="Clear selection"
