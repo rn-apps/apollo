@@ -19,7 +19,7 @@ import {
 import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
-import { provideCommandRegistry } from '@rn-forge/ng/core';
+import { formatShortcut, provideCommandRegistry } from '@rn-forge/ng/core';
 import { provideRnfToasts } from '@rn-forge/ng-tailwind';
 import { Subject, throwError } from 'rxjs';
 import { provideApiClient } from '../../core/api-client';
@@ -227,6 +227,108 @@ describe('MediaEditor', () => {
     await click('Discard');
     expect(h2()).toBe('Two');
     expect(panel.dirty()).toBe(false);
+  });
+
+  const navButton = (label: 'Previous' | 'Next') =>
+    Array.from(
+      document.body.querySelectorAll<HTMLButtonElement>(
+        'app-media-editor-panel button',
+      ),
+    ).find((b) => b.textContent?.trim() === label) as HTMLButtonElement;
+
+  const openThree = async (id: number) => {
+    configure();
+    void TestBed.inject(MediaEditor).open(track(id), [
+      track(1),
+      track(2),
+      track(3),
+    ]);
+    await settle();
+  };
+
+  it('S4.1.7: buttons', async () => {
+    await openThree(2);
+    await click('Next');
+    expect(h2()).toBe('Three');
+    await click('Previous');
+    await click('Previous');
+    expect(h2()).toBe('One');
+
+    const panel = TestBed.inject(Dialog).openDialogs[0]
+      .componentInstance as MediaEditorPanel;
+    panel.dirty.set(true);
+    await settle();
+    await click('Next');
+    expect(text()).toContain('Discard changes?');
+    await click('Keep editing');
+    expect(h2()).toBe('One');
+    await click('Next');
+    await click('Discard');
+    expect(h2()).toBe('Two');
+
+    for (const [label, shortcut] of [
+      ['Previous', '$mod+ArrowUp'],
+      ['Next', '$mod+ArrowDown'],
+    ] as const) {
+      const description = (
+        navButton(label).getAttribute('aria-describedby') ?? ''
+      )
+        .split(' ')
+        .map((id) => document.getElementById(id)?.textContent ?? '')
+        .join(' ');
+      expect(description).toContain(formatShortcut(shortcut));
+    }
+  });
+
+  it('S4.1.7: ends', async () => {
+    await openThree(1);
+    expect(navButton('Previous').hasAttribute('disabled')).toBe(true);
+    expect(navButton('Next').hasAttribute('disabled')).toBe(false);
+    await click('Next');
+    await click('Next');
+    expect(navButton('Previous').hasAttribute('disabled')).toBe(false);
+    expect(navButton('Next').hasAttribute('disabled')).toBe(true);
+    await click('Close');
+
+    void TestBed.inject(MediaEditor).open(track(1));
+    await settle();
+    expect(h2()).toBe('One');
+    expect(navButton('Previous')).toBeUndefined();
+    expect(navButton('Next')).toBeUndefined();
+  });
+
+  it('S4.1.7: focus kept', async () => {
+    await openThree(1);
+    await click('Next');
+    expect(document.activeElement).toBe(navButton('Next'));
+    await click('Next');
+    expect(h2()).toBe('Three');
+    expect(document.activeElement).toBe(navButton('Previous'));
+    await mod('ArrowUp');
+    await mod('ArrowUp');
+    expect(h2()).toBe('One');
+    expect(document.activeElement).toBe(navButton('Next'));
+  });
+
+  it('S4.1.7: dialog name', async () => {
+    await openThree(2);
+    const id = document.body
+      .querySelector('cdk-dialog-container')
+      ?.getAttribute('aria-labelledby') as string;
+    expect(document.getElementById(id)?.textContent?.trim()).toBe('Two');
+  });
+
+  it('S4.1.7: opening focus', async () => {
+    // jsdom has no layout, so CDK would find nothing focusable on opening.
+    const rects = vi
+      .spyOn(Element.prototype, 'getClientRects')
+      .mockReturnValue([{}] as unknown as DOMRectList);
+    try {
+      await openThree(2);
+      expect(document.activeElement).toBe(tabNamed('Tags'));
+    } finally {
+      rects.mockRestore();
+    }
   });
 
   it('S4.1.2: header', async () => {

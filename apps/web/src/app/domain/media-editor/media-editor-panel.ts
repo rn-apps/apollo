@@ -3,14 +3,22 @@ import {
   ChangeDetectionStrategy,
   Component,
   DestroyRef,
+  ElementRef,
+  Injector,
   WritableSignal,
+  afterNextRender,
   computed,
   effect,
   inject,
   signal,
+  viewChild,
 } from '@angular/core';
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
-import { CommandRegistry, problemMessage } from '@rn-forge/ng/core';
+import {
+  CommandRegistry,
+  formatShortcut,
+  problemMessage,
+} from '@rn-forge/ng/core';
 import {
   RnfButton,
   RnfConfirm,
@@ -67,6 +75,9 @@ export const DISCARD_CHANGES: RnfConfirmOptions = {
   tone: 'danger',
 };
 
+const PREVIOUS_SHORTCUT = '$mod+ArrowUp';
+const NEXT_SHORTCUT = '$mod+ArrowDown';
+
 const CHECK_BADGES: Record<
   MediaItem['check']['status'],
   { tone: RnfTone; label: string }
@@ -109,7 +120,33 @@ const TABS: readonly { value: string; label: string; op: MediaOp }[] = [
   ],
   template: `
     <rnf-modal [dirty]="dirty()" [discard]="discard">
-      <h2 rnfModalTitle>{{ item()?.title }}</h2>
+      <div ngProjectAs="[rnfModalTitle]" class="flex items-center gap-2">
+        <h2 rnfModalTitle class="min-w-0 flex-1 truncate">
+          {{ item()?.title }}
+        </h2>
+        @if (hasList) {
+          <button
+            #previousButton
+            type="button"
+            rnfButton
+            size="sm"
+            [disabled]="atStart()"
+            [rnfTooltip]="previousTooltip"
+            (click)="move(-1, $event.currentTarget)">
+            Previous
+          </button>
+          <button
+            #nextButton
+            type="button"
+            rnfButton
+            size="sm"
+            [disabled]="atEnd()"
+            [rnfTooltip]="nextTooltip"
+            (click)="move(1, $event.currentTarget)">
+            Next
+          </button>
+        }
+      </div>
       @if (item(); as item) {
         <div class="flex items-center gap-4">
           @if (item.artworkUrl !== null) {
@@ -144,6 +181,7 @@ const TABS: readonly { value: string; label: string; op: MediaOp }[] = [
               type="button"
               [value]="t.value"
               [disabled]="!caps()[t.op].available"
+              [attr.cdkFocusInitial]="t.value === 'tags' ? '' : null"
               [rnfTooltip]="
                 caps()[t.op].available ? null : caps()[t.op].reason
               ">
@@ -239,12 +277,28 @@ export class MediaEditorPanel {
   private readonly confirm = inject(RnfConfirm);
   private readonly flow = inject(DryRunFlow);
   private readonly player = inject(Player);
+  private readonly injector = inject(Injector);
+  private readonly previousButton = viewChild<
+    string,
+    ElementRef<HTMLButtonElement>
+  >('previousButton', { read: ElementRef });
+  private readonly nextButton = viewChild<
+    string,
+    ElementRef<HTMLButtonElement>
+  >('nextButton', { read: ElementRef });
 
+  protected readonly hasList = this.data.list.length > 1;
+  protected readonly previousTooltip = `Previous item (${formatShortcut(PREVIOUS_SHORTCUT)})`;
+  protected readonly nextTooltip = `Next item (${formatShortcut(NEXT_SHORTCUT)})`;
   protected readonly discard = DISCARD_CHANGES;
   protected readonly tabs = TABS;
   protected readonly tab = signal<string>('tags');
   private readonly index = signal(this.data.index);
   private readonly target = computed(() => this.data.list[this.index()]);
+  protected readonly atStart = computed(() => this.index() === 0);
+  protected readonly atEnd = computed(
+    () => this.index() === this.data.list.length - 1,
+  );
   protected readonly caps = computed<Capabilities>(() => {
     const t = this.target();
     return this.data.adapters[t.kind].capabilities(t)();
@@ -286,14 +340,14 @@ export class MediaEditorPanel {
     const destroyRef = inject(DestroyRef);
     const opts = { allowInEditable: true };
     registry.registerShortcut(
-      '$mod+ArrowDown',
-      () => void this.move(1),
+      NEXT_SHORTCUT,
+      () => void this.move(1, this.focusedNavButton()),
       opts,
       destroyRef,
     );
     registry.registerShortcut(
-      '$mod+ArrowUp',
-      () => void this.move(-1),
+      PREVIOUS_SHORTCUT,
+      () => void this.move(-1, this.focusedNavButton()),
       opts,
       destroyRef,
     );
@@ -425,7 +479,34 @@ export class MediaEditorPanel {
     }
   }
 
-  private async move(step: 1 | -1): Promise<void> {
+  private navButtons(): HTMLButtonElement[] {
+    return [this.previousButton(), this.nextButton()].flatMap((ref) =>
+      ref ? [ref.nativeElement] : [],
+    );
+  }
+
+  private focusedNavButton(): HTMLButtonElement | undefined {
+    return this.navButtons().find((b) => b === document.activeElement);
+  }
+
+  /** Focuses the button used for a move, or the other one once that is disabled. */
+  private keepFocus(pressed: EventTarget): void {
+    afterNextRender(
+      () => {
+        const buttons = this.navButtons();
+        const used = buttons.find((b) => b === pressed);
+        const next = used?.disabled ? buttons.find((b) => b !== used) : used;
+        next?.focus();
+      },
+      { injector: this.injector },
+    );
+  }
+
+  /** Moves by one item; `pressed` is the previous or next button to keep focus on. */
+  protected async move(
+    step: 1 | -1,
+    pressed?: EventTarget | null,
+  ): Promise<void> {
     if (this.confirming) return;
     const next = this.index() + step;
     if (next < 0 || next >= this.data.list.length) return;
@@ -434,6 +515,7 @@ export class MediaEditorPanel {
     this.data.current.set(this.data.list[next]);
     this.clear();
     this.failure.set(null);
+    if (pressed) this.keepFocus(pressed);
   }
 
   protected async close(): Promise<void> {
