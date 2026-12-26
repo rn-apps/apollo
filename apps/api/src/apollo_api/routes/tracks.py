@@ -26,9 +26,11 @@ from apollo_api.index.paging import (
 from apollo_api.index.reads import get_track, list_tracks
 from apollo_api.index.snapshot import invalidate_all
 from apollo_api.jobs.worker import JobType
+from apollo_api.media.artwork import ArtworkSize
 from apollo_api.platform.errors import FileMissingError, WriteFailedError
 from apollo_api.platform.models import AuditOp
 from apollo_api.platform.settings import get_settings
+from apollo_api.routes.artwork import artwork_response
 from apollo_api.routes.jobs import JobSubmitted
 from apollo_api.routes.status import require_capability
 from apollo_api.workflows.audit import AuditBatch
@@ -137,7 +139,7 @@ async def get_track_by_id(request: Request, track_id: int) -> TrackOut:
     return track
 
 
-def _audio_path(track_id: int, indexed: str) -> Path:
+def _media_path(track_id: int, indexed: str) -> Path:
     """Resolve the indexed path inside the library root, which must still be a file."""
     try:
         path = PathUtils.assert_within(get_settings().library_root, indexed)
@@ -155,11 +157,32 @@ async def get_track_audio(request: Request, track_id: int) -> FileResponse:
     track = await library.run(lambda lib: get_track(lib, track_id))
     if track is None:
         raise NotFound("track {} not found", track_id)
-    path = await asyncio.to_thread(_audio_path, track_id, track.path)
+    path = await asyncio.to_thread(_media_path, track_id, track.path)
     return FileResponse(
         path,
         media_type=AUDIO_TYPES.get(path.suffix.lower(), "application/octet-stream"),
     )
+
+
+@router.get(
+    "/{track_id:int}/artwork",
+    operation_id="artworkGet",
+    response_class=Response,
+    responses={304: {"description": "Not modified"}},
+)
+async def get_track_artwork(
+    request: Request, track_id: int, size: ArtworkSize | None = None
+) -> Response:
+    """Answer the track's embedded picture, or a thumbnail of it."""
+    library: LibraryActor = request.app.state.library
+    track = await library.run(lambda lib: get_track(lib, track_id))
+    if track is None:
+        raise NotFound("track {} not found", track_id)
+    path = await asyncio.to_thread(_media_path, track_id, track.path)
+    response = await artwork_response(request, path, size)
+    if response is None:
+        raise NotFound("track {} has no artwork", track_id)
+    return response
 
 
 @router.patch(

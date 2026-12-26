@@ -94,6 +94,13 @@ export type ApplyOut = {
 };
 
 /**
+ * ArtworkSize
+ *
+ * The square, in pixels, a thumbnail fits in.
+ */
+export type ArtworkSize = 64 | 256 | 512;
+
+/**
  * BulkEditIn
  *
  * A list of tag operations over a selection; a dry run unless `dry_run` is false.
@@ -3345,6 +3352,91 @@ export type TracksPatchResponses = {
 };
 
 export type TracksPatchResponse = TracksPatchResponses[keyof TracksPatchResponses];
+
+export type ArtworkGetData = {
+    body?: never;
+    path: {
+        /**
+         * Track Id
+         */
+        track_id: number;
+    };
+    query?: {
+        /**
+         * Size
+         */
+        size?: ArtworkSize | null;
+    };
+    url: '/v1/tracks/{track_id}/artwork';
+};
+
+export type ArtworkGetErrors = {
+    /**
+     * Bad Request
+     */
+    400: ProblemDetail;
+    /**
+     * Unauthorized
+     */
+    401: ProblemDetail;
+    /**
+     * Forbidden
+     */
+    403: ProblemDetail;
+    /**
+     * Not Found
+     */
+    404: ProblemDetail;
+    /**
+     * Conflict
+     */
+    409: ProblemDetail;
+    /**
+     * Precondition Failed
+     */
+    412: ProblemDetail;
+    /**
+     * Content Too Large
+     */
+    413: ProblemDetail;
+    /**
+     * Unsupported Media Type
+     */
+    415: ProblemDetail;
+    /**
+     * Unprocessable Content
+     */
+    422: ProblemDetail;
+    /**
+     * Precondition Required
+     */
+    428: ProblemDetail;
+    /**
+     * Too Many Requests
+     */
+    429: ProblemDetail;
+    /**
+     * Internal Server Error
+     */
+    500: ProblemDetail;
+    /**
+     * Bad Gateway
+     */
+    502: ProblemDetail;
+    /**
+     * Service Unavailable
+     */
+    503: ProblemDetail;
+};
+
+export type ArtworkGetError = ArtworkGetErrors[keyof ArtworkGetErrors];
+
+export type ArtworkGetResponses = {
+    /**
+     * Successful Response
+     */
+    200: unknown;
+};
 
 export type AudioListData = {
     body?: never;
