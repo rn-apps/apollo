@@ -141,6 +141,15 @@ describe('jobs page', () => {
   };
   const scanButton = (fixture: ComponentFixture<unknown>) =>
     q(fixture, 'scan') as HTMLButtonElement;
+  const tone = (fixture: ComponentFixture<unknown>) =>
+    q(fixture, 'worker-state')?.getAttribute('data-tone');
+  const jobMap = (...jobs: [string, JobOut['state']][]) =>
+    new Map(
+      jobs.map(([id, state]) => [
+        id,
+        asFrame(job(id, 'check', '2026-01-01T00:00:01Z'), { state }),
+      ]),
+    );
 
   it('S12.5.1: lists jobs', async () => {
     const fixture = mount();
@@ -237,7 +246,7 @@ describe('jobs page', () => {
   it('S12.5.1: worker', async () => {
     const fixture = mount();
     await answer(fixture, { items: [], nextPageToken: null });
-    expect(text(fixture, 'worker-state')).toBe('running');
+    expect(text(fixture, 'worker-state')).toBe('Idle');
     expect(q(fixture, 'worker-held')).toBeNull();
     expect(q(fixture, 'worker-pause')).not.toBeNull();
 
@@ -248,8 +257,8 @@ describe('jobs page', () => {
     );
     pause.flush({ state: 'paused', held: 2 });
     await settle(fixture);
-    expect(text(fixture, 'worker-state')).toBe('paused');
-    expect(text(fixture, 'worker-held')).toBe('2 held');
+    expect(text(fixture, 'worker-state')).toBe('Paused');
+    expect(q(fixture, 'worker-held')).toBeNull();
     expect(q(fixture, 'worker-resume')).not.toBeNull();
     expect(q(fixture, 'worker-pause')).toBeNull();
 
@@ -260,7 +269,7 @@ describe('jobs page', () => {
     );
     resume.flush({ state: 'running', held: 0 });
     await settle(fixture);
-    expect(text(fixture, 'worker-state')).toBe('running');
+    expect(text(fixture, 'worker-state')).toBe('Idle');
     expect(q(fixture, 'worker-held')).toBeNull();
 
     fake.status.set({
@@ -268,8 +277,67 @@ describe('jobs page', () => {
       worker: { state: 'held', held: 1 },
     });
     await settle(fixture);
-    expect(text(fixture, 'worker-state')).toBe('held');
+    expect(text(fixture, 'worker-state')).toBe('1 held');
+    expect(q(fixture, 'worker-held')).toBeNull();
     expect(q(fixture, 'worker-resume')).not.toBeNull();
+  });
+
+  it('S12.5.4: idle', async () => {
+    const fixture = mount();
+    await answer(fixture, { items: [], nextPageToken: null });
+    expect(text(fixture, 'worker-state')).toBe('Idle');
+    expect(tone(fixture)).toBe('neutral');
+
+    fake.jobs.set(jobMap(['a', 'pending']));
+    await settle(fixture);
+    expect(text(fixture, 'worker-state')).toBe('Idle');
+    expect(tone(fixture)).toBe('neutral');
+  });
+
+  it('S12.5.4: busy', async () => {
+    const fixture = mount();
+    await answer(fixture, { items: [], nextPageToken: null });
+
+    fake.jobs.set(jobMap(['a', 'running'], ['p', 'pending']));
+    await settle(fixture);
+    expect(text(fixture, 'worker-state')).toBe('Running 1 job');
+    expect(tone(fixture)).toBe('success');
+
+    fake.jobs.set(jobMap(['a', 'running'], ['b', 'running']));
+    await settle(fixture);
+    expect(text(fixture, 'worker-state')).toBe('Running 2 jobs');
+    expect(tone(fixture)).toBe('success');
+
+    fake.jobs.set(new Map());
+    await settle(fixture);
+    expect(text(fixture, 'worker-state')).toBe('Idle');
+    http.expectNone(() => true);
+  });
+
+  it('S12.5.4: paused and held', async () => {
+    const fixture = mount();
+    await answer(fixture, { items: [], nextPageToken: null });
+
+    fake.jobs.set(jobMap(['a', 'running']));
+    fake.status.set({
+      ...defaultStatus(),
+      worker: { state: 'paused', held: 2 },
+    });
+    await settle(fixture);
+    expect(text(fixture, 'worker-state')).toBe('Paused');
+    expect(tone(fixture)).toBe('warning');
+    expect(q(fixture, 'worker-held')).toBeNull();
+
+    fake.status.set({
+      ...defaultStatus(),
+      worker: { state: 'held', held: 3 },
+    });
+    await settle(fixture);
+    expect(text(fixture, 'worker-state')).toBe('3 held');
+    expect(tone(fixture)).toBe('info');
+    const hero = el(fixture).querySelector('app-page-hero')?.textContent;
+    expect(hero?.match(/held/g)).toHaveLength(1);
+    expect(q(fixture, 'worker-held')).toBeNull();
   });
 
   it('S12.5.1: scan library', async () => {

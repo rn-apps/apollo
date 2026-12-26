@@ -35,12 +35,6 @@ import { PageHero } from '../../shell/page-hero';
 /** Jobs requested per page. */
 export const JOBS_PAGE_SIZE = 50;
 
-const WORKER_TONES = {
-  running: 'success',
-  paused: 'warning',
-  held: 'info',
-} as const;
-
 /** The jobs list, worker control and the scan action. */
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -63,14 +57,13 @@ const WORKER_TONES = {
   template: `
     <app-page-hero title="Jobs">
       <div heroActions class="flex flex-wrap items-center gap-3">
-        @if (worker(); as w) {
+        @if (workerBadge(); as badge) {
           <rnf-status-badge
             data-testid="worker-state"
-            [label]="w.state"
-            [tone]="tones[w.state]" />
-          @if (w.held > 0) {
-            <span data-testid="worker-held">{{ w.held }} held</span>
-          }
+            [label]="badge.label"
+            [tone]="badge.tone" />
+        }
+        @if (worker(); as w) {
           @if (w.state === 'running') {
             <button
               type="button"
@@ -136,7 +129,6 @@ export class JobsPage {
   private readonly seen = new Set<string>();
   private readonly submitting = signal(false);
 
-  protected readonly tones = WORKER_TONES;
   protected readonly list = createWindowedList(
     fromCursorPages<JobOut>((r) =>
       jobsList({
@@ -151,6 +143,20 @@ export class JobsPage {
   );
 
   protected readonly worker = signal<WorkerOut | null>(null);
+  protected readonly workerBadge = computed(() => {
+    const worker = this.worker();
+    if (!worker) return null;
+    if (worker.state === 'held')
+      return { label: `${worker.held} held`, tone: 'info' } as const;
+    if (worker.state === 'paused')
+      return { label: 'Paused', tone: 'warning' } as const;
+    const running = [...this.live.jobs().values()].filter(
+      (j) => j.state === 'running',
+    ).length;
+    if (running === 0) return { label: 'Idle', tone: 'neutral' } as const;
+    const noun = running === 1 ? 'job' : 'jobs';
+    return { label: `Running ${running} ${noun}`, tone: 'success' } as const;
+  });
 
   private readonly capability = computed(
     () => this.live.status()?.capabilities?.['library_mutation'],
