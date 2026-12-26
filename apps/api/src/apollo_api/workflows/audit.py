@@ -9,6 +9,7 @@ from functools import partial
 from pathlib import Path
 from typing import Any, Final, Self
 
+from rn_forge.commons import AppLogger
 from sqlalchemy import delete, select
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
@@ -26,6 +27,8 @@ from apollo_api.platform.models import (
 )
 from apollo_api.platform.settings import Settings
 from apollo_api.workflows.models import Playlist, PlaylistTrack
+
+_LOG = AppLogger.get_logger("apollo.audit")
 
 
 @dataclass(slots=True)
@@ -126,6 +129,29 @@ class AuditBatch:
         except Exception as exc:  # noqa: BLE001 - a failed act is recorded, not raised
             self.failed.append(entry_id)
             step.error = str(exc)
+            path = path_after if path_before is None else path_before
+            if isinstance(exc, UndoRefusedError):
+                _LOG.warning(
+                    "audit step refused | op={} | track={} | path={} | batch={}"
+                    " | entry={} | reason={}",
+                    op.value,
+                    item_id,
+                    path,
+                    self.id,
+                    entry_id,
+                    step.error,
+                )
+            else:
+                _LOG.error(
+                    "audit step failed | op={} | track={} | path={} | batch={}"
+                    " | entry={}",
+                    op.value,
+                    item_id,
+                    path,
+                    self.id,
+                    entry_id,
+                    exc_info=True,
+                )
             await self._finish(entry_id, AuditState.FAILED, step.error, {})
         else:
             await self._finish(entry_id, AuditState.DONE, None, step.updates)
