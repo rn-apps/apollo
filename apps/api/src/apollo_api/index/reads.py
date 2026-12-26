@@ -21,7 +21,7 @@ def count_items(lib: Library) -> int:
 
 
 #: The cached track count, rebuilt on the library actor after any mutation.
-TRACK_COUNT: Final = Snapshot(count_items)
+TRACK_COUNT: Final = Snapshot(count_items, name="track_count")
 
 
 def get_track(lib: Library, item_id: int) -> TrackOut | None:

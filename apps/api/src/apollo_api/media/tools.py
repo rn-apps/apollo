@@ -9,6 +9,7 @@ from dataclasses import dataclass
 from datetime import UTC, datetime
 from typing import Final, Literal
 
+from rn_forge.commons import AppLogger
 from rn_forge.commons.runtime.commands import CommandRunner
 
 from apollo_api.platform.runtime import beets_config
@@ -24,6 +25,7 @@ PROBES: Final[Mapping[str, tuple[str, ...]]] = {
 _ICLOUD: Final = ("defaults", "read", "com.apple.Music", "iCloudLibraryEnabled")
 _FFMPEG_REASON: Final = "ffmpeg and ffprobe are required"
 _ICLOUD_REASON: Final = "iCloud Sync Library is active"
+_LOG = AppLogger.get_logger("apollo.tools")
 
 
 @dataclass(frozen=True)
@@ -93,9 +95,17 @@ def _version(name: str, stdout: str) -> str | None:
 
 def _probe(runner: CommandRunner, name: str, argv: tuple[str, ...]) -> ToolInfo:
     if not runner.which(name):
+        _LOG.warning("tool missing | tool={}", name)
         return ToolInfo(False, None)
     result = runner.run(argv)
     if not result.ok:
+        lines = [s for line in result.stderr.splitlines() if (s := line.strip())]
+        _LOG.warning(
+            "tool failed | tool={} | exit={} | stderr={}",
+            name,
+            result.returncode,
+            lines[-1] if lines else "",
+        )
         return ToolInfo(False, None)
     return ToolInfo(True, _version(name, result.stdout))
 
@@ -136,4 +146,11 @@ def probe_tools(runner: CommandRunner) -> ToolReport:
         icloud_sync_library=icloud,
         detected_at=datetime.now(UTC),
     )
-    return ToolReport(tools, icloud, capabilities_for(tools, icloud), checks)
+    capabilities = capabilities_for(tools, icloud)
+    _LOG.info(
+        "tools probed | found={} | off={} | icloud_sync={}",
+        ", ".join(n for n, tool in tools.items() if tool.available) or "none",
+        ", ".join(n for n, c in capabilities.items() if not c.available) or "none",
+        "unknown" if icloud is None else "on" if icloud else "off",
+    )
+    return ToolReport(tools, icloud, capabilities, checks)

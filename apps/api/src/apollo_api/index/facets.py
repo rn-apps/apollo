@@ -105,7 +105,9 @@ def build_facet(field: str, lib: Library) -> FacetIndex:
     )
 
 
-FACETS: Final = {f: Snapshot(partial(build_facet, f)) for f in FACET_FIELDS}
+FACETS: Final = {
+    f: Snapshot(partial(build_facet, f), name=f"facet:{f}") for f in FACET_FIELDS
+}
 
 
 def facet_out(index: FacetIndex, field: str, prefix: str, limit: int) -> FacetOut:

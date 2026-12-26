@@ -124,4 +124,4 @@ def build_album_index(lib: Any) -> AlbumIndex:
     )
 
 
-ALBUMS: Final = Snapshot(build_album_index)
+ALBUMS: Final = Snapshot(build_album_index, name="albums")

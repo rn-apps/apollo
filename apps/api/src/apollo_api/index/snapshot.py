@@ -12,14 +12,16 @@ from __future__ import annotations
 
 import asyncio
 import threading
+import time
 import weakref
 from collections.abc import Callable
 from concurrent.futures import Future
 from typing import Any
 
-from rn_forge.commons import ThreadActor
+from rn_forge.commons import AppLogger, ThreadActor
 
 _REGISTRY: weakref.WeakSet[Snapshot[Any]] = weakref.WeakSet()
+_LOG = AppLogger.get_logger("apollo.snapshot")
 
 
 class Snapshot[T]:
@@ -30,8 +32,9 @@ class Snapshot[T]:
     callers afterwards.
     """
 
-    def __init__(self, build: Callable[[Any], T]) -> None:
+    def __init__(self, build: Callable[[Any], T], name: str = "snapshot") -> None:
         self._build = build
+        self._name = name
         self._lock = threading.Lock()
         self._snapshot: T | None = None
         self._building: Future[T] | None = None
@@ -43,6 +46,17 @@ class Snapshot[T]:
             self._snapshot = None
             self._building = None
 
+    def _timed_build(self, resource: Any) -> T:
+        """Run ``build`` on the actor thread and log how long it held it."""
+        started = time.perf_counter()
+        result = self._build(resource)
+        _LOG.debug(
+            "snapshot rebuilt | name={} | seconds={:.3f}",
+            self._name,
+            time.perf_counter() - started,
+        )
+        return result
+
     async def get(self, actor: ThreadActor[Any]) -> T:
         """Return the snapshot, building it once on the actor when stale."""
         with self._lock:
@@ -50,7 +64,7 @@ class Snapshot[T]:
                 return self._snapshot
             building = self._building
             if building is None:
-                building = self._building = actor.submit(self._build)
+                building = self._building = actor.submit(self._timed_build)
             future = building
         result = await asyncio.wrap_future(future)
         with self._lock:
