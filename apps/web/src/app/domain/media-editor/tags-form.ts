@@ -1,13 +1,20 @@
+import { NgTemplateOutlet } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
+  computed,
   input,
   linkedSignal,
   output,
 } from '@angular/core';
 import { RnfControl, RnfField } from '@rn-forge/ng-tailwind';
 import { splitArtists } from '../media/artists';
-import { FieldDescriptor, MediaItem, TagValues } from '../media/media';
+import {
+  FieldDescriptor,
+  MediaItem,
+  MISSING_TAG,
+  TagValues,
+} from '../media/media';
 import { ArtistField } from './artist-field';
 import { SuggestChips } from './suggest-chips';
 
@@ -29,13 +36,28 @@ function sameArtists(a: string, b: string): boolean {
   return sameList(x.main, y.main) && sameList(x.featured, y.featured);
 }
 
-/** The tags form: one control per field descriptor; emits the edited fields only. */
+/** The tags form: one control per field descriptor, missing tags first; emits the edited fields only. */
 @Component({
   selector: 'app-media-tags-form',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ArtistField, RnfControl, RnfField, SuggestChips],
+  imports: [ArtistField, NgTemplateOutlet, RnfControl, RnfField, SuggestChips],
   template: `
-    @for (field of item().fields; track field.key) {
+    @if (groups().missing.length > 0) {
+      <div role="group" aria-labelledby="media-tags-missing" class="pb-4">
+        <h3 id="media-tags-missing" class="font-semibold">Missing</h3>
+        @for (field of groups().missing; track field.key) {
+          <ng-container
+            [ngTemplateOutlet]="control"
+            [ngTemplateOutletContext]="{ $implicit: field }" />
+        }
+      </div>
+    }
+    @for (field of groups().others; track field.key) {
+      <ng-container
+        [ngTemplateOutlet]="control"
+        [ngTemplateOutletContext]="{ $implicit: field }" />
+    }
+    <ng-template #control let-field>
       @if (field.key === 'artist' && !field.readOnly) {
         <app-artist-field
           [value]="text(field)"
@@ -62,7 +84,7 @@ function sameArtists(a: string, b: string): boolean {
           }
         </rnf-field>
       }
-    }
+    </ng-template>
   `,
 })
 export class MediaTagsForm {
@@ -74,6 +96,19 @@ export class MediaTagsForm {
     source: this.item,
     computation: (item) =>
       Object.fromEntries(item.fields.map((f) => [f.key, toDraft(f, item)])),
+  });
+
+  /** From the item alone, so typing never moves a field. */
+  protected readonly groups = computed(() => {
+    const { fields, check } = this.item();
+    const keys = new Set(
+      check.issues.filter((i) => i.code === MISSING_TAG).map((i) => i.field),
+    );
+    const isMissing = (f: FieldDescriptor) => !f.readOnly && keys.has(f.key);
+    return {
+      missing: fields.filter(isMissing),
+      others: fields.filter((f) => !isMissing(f)),
+    };
   });
 
   protected text(field: FieldDescriptor): string {

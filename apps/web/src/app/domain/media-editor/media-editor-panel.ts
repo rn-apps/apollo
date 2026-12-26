@@ -275,6 +275,18 @@ const SAVE_INVALIDATES: Record<MediaTarget['kind'], readonly ApolloKey[]> = {
           (click)="save()">
           Save
         </button>
+        @if (hasList) {
+          <button
+            type="button"
+            rnfButton
+            [disabled]="
+              !caps().tags.available || !dirty() || saving() || atEnd()
+            "
+            [disabledReason]="saveAndNextReason()"
+            (click)="saveAndNext()">
+            Save and next
+          </button>
+        }
       </div>
     </rnf-modal>
   `,
@@ -287,6 +299,7 @@ export class MediaEditorPanel {
   private readonly invalidation = injectInvalidation<ApolloKey>();
   private readonly player = inject(Player);
   private readonly injector = inject(Injector);
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly previousButton = viewChild<
     string,
     ElementRef<HTMLButtonElement>
@@ -316,6 +329,8 @@ export class MediaEditorPanel {
     () => this.data.adapters[this.target().kind],
   );
   private confirming = false;
+  /** The item whose first field takes the focus once it has rendered. */
+  private readonly focusing = signal<MediaTarget | null>(null);
 
   /** Whether the panel holds edits that a move or close would lose; the tags form sets it. */
   readonly dirty = signal(false);
@@ -366,6 +381,14 @@ export class MediaEditorPanel {
         this.tab.set('tags');
       }
     });
+    effect(() => {
+      const wanted = this.focusing();
+      const item = this.item();
+      if (!wanted || !item) return;
+      if (encodeTarget(item.target) !== encodeTarget(wanted)) return;
+      this.focusing.set(null);
+      this.focusFirstField();
+    });
   }
 
   protected readonly pathMismatch = computed(
@@ -378,6 +401,13 @@ export class MediaEditorPanel {
     const cap = this.caps()[op];
     if (!cap.available) return cap.reason ?? null;
     return this.dirty() ? 'Save or discard your edits first.' : null;
+  }
+
+  /** The reason Save and next is disabled, or null. */
+  protected saveAndNextReason(): string | null {
+    if (this.atEnd()) return 'This is the last item';
+    const cap = this.caps().tags;
+    return cap.available ? null : (cap.reason ?? null);
   }
 
   protected checkBadge(item: MediaItem): { tone: RnfTone; label: string } {
@@ -400,7 +430,7 @@ export class MediaEditorPanel {
     this.dirty.set(Object.keys(changes).length > 0);
   }
 
-  protected save(): Promise<void> {
+  protected save(after?: () => void): Promise<void> {
     const target = this.target();
     const adapter = this.data.adapters[target.kind];
     const changes = this.changes();
@@ -409,7 +439,22 @@ export class MediaEditorPanel {
       () => firstValueFrom(adapter.saveTags(target, changes, true)),
       (token) =>
         firstValueFrom(adapter.saveTags(target, changes, false, token)),
+      after,
     );
+  }
+
+  protected saveAndNext(): Promise<void> {
+    const from = this.index();
+    return this.save(() => {
+      // A move made while the save ran decides.
+      if (this.index() === from) void this.moveToFirstField();
+    });
+  }
+
+  private async moveToFirstField(): Promise<void> {
+    this.tab.set('tags');
+    await this.move(1);
+    this.focusing.set(this.target());
   }
 
   protected clean(): Promise<void> {
@@ -456,6 +501,7 @@ export class MediaEditorPanel {
     title: string,
     preview: () => Promise<Plan>,
     apply: (token: string) => Promise<ApplyResult>,
+    after = (): void => this.reload.update((n) => n + 1),
   ): Promise<void> {
     const { kind } = this.target();
     this.saving.set(true);
@@ -468,7 +514,7 @@ export class MediaEditorPanel {
           this.invalidation.invalidate(...SAVE_INVALIDATES[kind]);
         }
         this.clear();
-        this.reload.update((n) => n + 1);
+        after();
       }
     } catch (error) {
       this.failure.set({ error });
@@ -516,6 +562,19 @@ export class MediaEditorPanel {
     );
   }
 
+  private focusFirstField(): void {
+    afterNextRender(
+      () => {
+        this.host.nativeElement
+          .querySelector<HTMLElement>(
+            'app-media-tags-form :is(input, select, textarea):not([readonly], :disabled)',
+          )
+          ?.focus();
+      },
+      { injector: this.injector },
+    );
+  }
+
   /** Moves by one item; `pressed` is the previous or next button to keep focus on. */
   protected async move(
     step: 1 | -1,
@@ -525,6 +584,7 @@ export class MediaEditorPanel {
     const next = this.index() + step;
     if (next < 0 || next >= this.data.list.length) return;
     if (!(await this.guard())) return;
+    this.focusing.set(null);
     this.index.set(next);
     this.data.current.set(this.data.list[next]);
     this.clear();

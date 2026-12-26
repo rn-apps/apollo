@@ -37,6 +37,8 @@ export interface FieldDescriptor {
 export interface CheckIssue {
   code: string;
   message: string;
+  /** The key of the field the issue is about. */
+  field?: string;
 }
 
 export interface MediaItem {
@@ -93,6 +95,9 @@ export interface JobRef {
 
 /** The check issue code for a file whose path disagrees with its tags. */
 export const PATH_MISMATCH = 'path-mismatch';
+
+/** The check issue code for a tag the item lacks; `field` names it. */
+export const MISSING_TAG = 'missing-tag';
 
 /** What an apply returns: an audit batch, or a job that will produce one. */
 export type ApplyResult = { batchId: string } | JobRef;

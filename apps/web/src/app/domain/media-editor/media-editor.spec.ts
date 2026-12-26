@@ -25,7 +25,7 @@ import {
   provideCommandRegistry,
 } from '@rn-forge/ng/core';
 import { provideRnfToasts } from '@rn-forge/ng-tailwind';
-import { of, Subject, throwError } from 'rxjs';
+import { map, of, Subject, throwError } from 'rxjs';
 import { provideApiClient } from '../../core/api-client';
 import type { JobFrame } from '../../core/live/frames';
 import { LiveState } from '../../core/live/live-state';
@@ -35,6 +35,7 @@ import {
   MediaItem,
   MediaQuality,
   MediaTarget,
+  MISSING_TAG,
   PATH_MISMATCH,
 } from '../media/media';
 import { Player } from '../player/player';
@@ -1092,5 +1093,204 @@ describe('MediaEditor', () => {
     } finally {
       vi.useRealTimers();
     }
+  });
+
+  const missing = (field?: string) => ({
+    code: MISSING_TAG,
+    message: 'A tag is missing',
+    field,
+  });
+  const incomplete: MediaItem = {
+    ...track42,
+    tags: { ...track42.tags, year: null, genres: [] },
+    check: {
+      status: 'warning',
+      issues: [missing('genres'), missing('year')],
+    },
+  };
+  const formLabels = (selector = 'app-media-tags-form') =>
+    Array.from(
+      document.body.querySelectorAll(`${selector} rnf-field label`),
+    ).map((l) => l.textContent?.trim());
+  const group = () =>
+    document.body.querySelector('app-media-tags-form [role="group"]');
+  const groupLabels = () => formLabels('app-media-tags-form [role="group"]');
+  const PLAIN = [
+    'Title',
+    'Main artists',
+    'Featured artists',
+    'Album',
+    'Year',
+    'Genres',
+  ];
+
+  async function openItems(list: MediaItem[]) {
+    const fakes = {
+      track: createFakeMediaAdapter({ items: list }),
+      inbox: createFakeMediaAdapter(),
+    };
+    configure(fakes);
+    void TestBed.inject(MediaEditor).open(
+      list[0].target,
+      list.map((i) => i.target),
+    );
+    await settle();
+    return fakes;
+  }
+
+  it('S4.1.8: missing first', async () => {
+    await openItems([incomplete]);
+    const heading = group()?.querySelector('h3');
+    expect(heading?.textContent?.trim()).toBe('Missing');
+    expect(group()?.getAttribute('aria-labelledby')).toBe(heading?.id);
+    expect(groupLabels()).toEqual(['Year', 'Genres']);
+    expect(formLabels()).toEqual([
+      'Year',
+      'Genres',
+      'Title',
+      'Main artists',
+      'Featured artists',
+      'Album',
+    ]);
+  });
+
+  it('S4.1.8: group is stable', async () => {
+    const fakes = {
+      track: createFakeMediaAdapter({ items: [incomplete] }),
+      inbox: createFakeMediaAdapter(),
+    };
+    const load = fakes.track.load;
+    fakes.track.load = (t) =>
+      load(t).pipe(
+        map((item) =>
+          fakes.track.calls.some((c) => c.args[1] === false)
+            ? {
+                ...item,
+                check: { ...item.check, issues: [missing('genres')] },
+              }
+            : item,
+        ),
+      );
+    configure(fakes);
+    void TestBed.inject(MediaEditor).open(track42.target);
+    await settle();
+    await type(fieldInput('Year'), '1959');
+    expect(groupLabels()).toEqual(['Year', 'Genres']);
+    await click('Save');
+    await applyInDialog();
+    expect(groupLabels()).toEqual(['Genres']);
+    expect(formLabels()).toEqual(['Genres', ...PLAIN.slice(0, -1)]);
+  });
+
+  it('S4.1.8: nothing missing', async () => {
+    const checks: MediaItem['check'][] = [
+      { status: 'ok', issues: [] },
+      { status: 'unchecked', issues: [] },
+      { status: 'warning', issues: [missing()] },
+    ];
+    const list = checks.map((check, i) => ({
+      ...track42,
+      target: track(i + 1),
+      check,
+    }));
+    await openItems(list);
+    for (const [i] of list.entries()) {
+      if (i > 0) await click('Next');
+      expect(group()).toBeNull();
+      expect(formLabels()).toEqual(PLAIN);
+    }
+  });
+
+  const pair: MediaItem[] = [
+    track42,
+    { ...track42, target: track(1), title: 'One' },
+  ];
+
+  it('S4.1.8: save and next', async () => {
+    const fakes = await openItems(pair);
+    await type(fieldInput('Title'), 'Edited');
+    await click('Save and next');
+    expect(document.body.querySelector('app-dry-run-dialog')).toBeTruthy();
+    expect(h2()).toBe('So What');
+    await applyInDialog();
+    const saves = fakes.track.calls.filter((c) => c.op === 'saveTags');
+    expect(saves[1].args).toEqual([{ title: 'Edited' }, false, 'plan-1']);
+    expect(h2()).toBe('One');
+    const loads = fakes.track.calls
+      .filter((c) => c.op === 'load')
+      .map((c) => c.target);
+    expect(loads).toEqual([track42.target, track(1)]);
+    expect(document.activeElement).toBe(fieldInput('Title'));
+    expectReason('Save and next', 'This is the last item');
+  });
+
+  it('S4.1.8: save and next (stays)', async () => {
+    const fakes = {
+      track: createFakeMediaAdapter({ items: pair }),
+      inbox: createFakeMediaAdapter(),
+    };
+    const real = fakes.track.saveTags;
+    let mode: 'ok' | 'refused' | 'preview fails' | 'apply fails' = 'ok';
+    fakes.track.saveTags = ((t, c, dryRun, token) => {
+      if (dryRun && mode === 'refused') {
+        return of({
+          items: [],
+          refusals: [{ target: t, code: 'locked', message: 'Locked' }],
+          token: 'none',
+        });
+      }
+      if (
+        (dryRun && mode === 'preview fails') ||
+        (!dryRun && mode === 'apply fails')
+      ) {
+        return throwError(() => new Error(mode));
+      }
+      return real(t, c, dryRun as false, token as string);
+    }) as MediaAdapter['saveTags'];
+    configure(fakes);
+    void TestBed.inject(MediaEditor).open(track42.target, [
+      track42.target,
+      track(1),
+    ]);
+    await settle();
+    await type(fieldInput('Title'), 'Edited');
+    const stays = () => {
+      expect(h2()).toBe('So What');
+      expect(fieldInput('Title').value).toBe('Edited');
+    };
+
+    await click('Save and next');
+    await click('Cancel');
+    stays();
+
+    mode = 'refused';
+    await click('Save and next');
+    expect(text()).toContain('Locked');
+    const closePreview = Array.from(
+      document.body.querySelectorAll<HTMLButtonElement>(
+        'app-dry-run-dialog button',
+      ),
+    ).find((b) => b.textContent?.trim() === 'Close');
+    closePreview?.click();
+    await settle();
+    stays();
+
+    mode = 'preview fails';
+    await click('Save and next');
+    expect(text()).toContain('Could not save');
+    stays();
+
+    mode = 'apply fails';
+    await click('Save and next');
+    await applyInDialog();
+    expect(text()).toContain('Could not save');
+    stays();
+  });
+
+  it('S4.1.8: save and next (no list)', async () => {
+    configure();
+    void TestBed.inject(MediaEditor).open(track42.target);
+    await settle();
+    expect(buttonNamed('Save and next')).toBeUndefined();
   });
 });
