@@ -102,6 +102,19 @@ describe('workspace', () => {
     HTMLElement.prototype.scrollTo ??= () => undefined;
   });
 
+  const rowAt = async (grid: GridHarness, index: number) => {
+    for (const row of await grid.getRows()) {
+      if ((await row.getIndex()) === index) return row;
+    }
+    throw new Error(`row ${index} not rendered`);
+  };
+  const button = (fixture: ComponentFixture<unknown>, text: string) =>
+    Array.from<HTMLButtonElement>(
+      (fixture.nativeElement as HTMLElement).querySelectorAll(
+        'rnf-toolbar button',
+      ),
+    ).find((b) => b.textContent?.trim() === text);
+
   it('S4.2.1: columns from set', async () => {
     const { grid } = await mount({
       source: createFakeMediaList({ rows: fakeMediaRows('track', 3) }),
@@ -472,19 +485,6 @@ describe('workspace', () => {
 
   describe('selection', () => {
     const tgt = (id: number) => ({ kind: 'track', id });
-    const rowAt = async (grid: GridHarness, index: number) => {
-      for (const row of await grid.getRows()) {
-        if ((await row.getIndex()) === index) return row;
-      }
-      throw new Error(`row ${index} not rendered`);
-    };
-    const button = (fixture: ComponentFixture<unknown>, text: string) =>
-      Array.from<HTMLButtonElement>(
-        (fixture.nativeElement as HTMLElement).querySelectorAll(
-          'rnf-toolbar button',
-        ),
-      ).find((b) => b.textContent?.trim() === text);
-
     it('S4.2.2: bulk actions', async () => {
       const open = vi.fn().mockResolvedValue(null);
       const run = vi.fn();
@@ -675,6 +675,113 @@ describe('workspace', () => {
       await settle(fixture);
       expect(open).toHaveBeenCalledTimes(1);
       expect(open).toHaveBeenCalledWith(tgt(2), [tgt(1), tgt(2), tgt(3)]);
+    });
+  });
+
+  describe('list bar', () => {
+    const bar = (fixture: ComponentFixture<unknown>) =>
+      (fixture.nativeElement as HTMLElement).querySelector<HTMLElement>(
+        '[data-testid=workspace-bar]',
+      )!;
+    const startOf = (fixture: ComponentFixture<unknown>) =>
+      bar(fixture).querySelector<HTMLElement>(
+        '[data-testid=workspace-bar-start]',
+      )!;
+
+    function expectNoCount(fixture: ComponentFixture<unknown>) {
+      expect(bar(fixture)).toBeTruthy();
+      expect(startOf(fixture).textContent?.trim()).toBe('');
+      expect(
+        bar(fixture).querySelector('rnf-grid-column-manager'),
+      ).toBeTruthy();
+    }
+
+    it('S4.2.6: one bar', async () => {
+      const { fixture } = await mount({
+        source: createFakeMediaList({ rows: fakeMediaRows('track', 7) }),
+      });
+      const el: HTMLElement = fixture.nativeElement;
+      expect(bar(fixture)).toBeTruthy();
+      expect(startOf(fixture).textContent?.trim()).toBe('7 matches');
+      expect(
+        bar(fixture).querySelector('rnf-grid-column-manager'),
+      ).toBeTruthy();
+      const queryBar = el.querySelector('form[role=search]')!.parentElement!;
+      expect(
+        queryBar.querySelector('[data-testid=workspace-count]'),
+      ).toBeNull();
+      expect(queryBar.querySelector('rnf-grid-column-manager')).toBeNull();
+      expect(
+        bar(fixture).compareDocumentPosition(el.querySelector('rnf-grid')!) &
+          Node.DOCUMENT_POSITION_FOLLOWING,
+      ).toBeTruthy();
+    });
+
+    it('S4.2.6: selection swaps', async () => {
+      const { fixture, grid } = await mount({
+        source: createFakeMediaList({ rows: fakeMediaRows('track', 5) }),
+        bulkActions: [
+          {
+            id: 'promote',
+            label: 'Promote',
+            capability: () => ({ available: true }),
+            run: vi.fn(),
+          },
+        ],
+      });
+      const before = bar(fixture);
+      expect(before).toBeTruthy();
+
+      await (await rowAt(grid, 0)).click();
+      await settle(fixture);
+      const start = startOf(fixture);
+      expect(start.textContent).toContain('1 selected');
+      expect(start.textContent).toContain('Edit 1');
+      expect(start.textContent).toContain('Promote');
+      expect(start.querySelector('[data-testid=workspace-count]')).toBeNull();
+      expect(
+        bar(fixture).querySelector('rnf-grid-column-manager'),
+      ).toBeTruthy();
+      expect(bar(fixture)).toBe(before);
+
+      bar(fixture)
+        .querySelector<HTMLElement>('[aria-label="Clear selection"]')!
+        .click();
+      await settle(fixture);
+      expect(startOf(fixture).textContent?.trim()).toBe('5 matches');
+    });
+
+    it('S4.2.6: no count', async () => {
+      const pending: MediaListSource = {
+        kind: 'track',
+        fetch: () => new Promise(() => undefined),
+      };
+      expectNoCount((await mount({ source: pending })).fixture);
+
+      TestBed.resetTestingModule();
+      const failed = createFakeMediaList({ error: new Error('down') });
+      expectNoCount((await mount({ source: failed })).fixture);
+
+      TestBed.resetTestingModule();
+      expectNoCount((await mount({ requireQuery: true })).fixture);
+    });
+
+    it('S4.2.6: no count (failed reload)', async () => {
+      const ok = createFakeMediaList({ rows: fakeMediaRows('track', 7) });
+      let calls = 0;
+      const source: MediaListSource = {
+        kind: 'track',
+        fetch: (...args) =>
+          calls++ === 0 ? ok.fetch(...args) : Promise.reject(new Error('down')),
+      };
+      const { fixture, grid } = await mount({ source });
+      expect(bar(fixture)).toBeTruthy();
+      expect(startOf(fixture).textContent?.trim()).toBe('7 matches');
+
+      await grid.sortBy('Artist');
+      await settle(fixture);
+      expect(calls).toBe(2);
+      expectNoCount(fixture);
     });
   });
 

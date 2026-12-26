@@ -127,51 +127,61 @@ export const WORKSPACE_PAGE_SIZE = 100;
           Copy link
         </button>
       </form>
-      <div class="flex h-9 items-center gap-3">
-        @if (matches() !== undefined) {
-          <span data-testid="workspace-count" class="text-sm text-muted">
+    </div>
+    <div
+      data-testid="workspace-bar"
+      class="flex h-11 flex-none items-center gap-3 pb-2">
+      <div
+        data-testid="workspace-bar-start"
+        class="flex h-full min-w-0 flex-1 items-center overflow-x-auto px-1">
+        @if (count() > 0) {
+          <rnf-toolbar
+            ariaLabel="Selection"
+            class="w-max flex-none [--rnf-toolbar-wrap:nowrap]">
+            <rnf-selection-chip
+              class="[--rnf-accent:var(--rnf-text)]"
+              [count]="count()"
+              [label]="count() + ' selected'"
+              clearLabel="Clear selection"
+              (cleared)="selection.clear()" />
+            <button
+              type="button"
+              rnfButton
+              rnfToolbarItem
+              [disabled]="!editCapability().available"
+              [disabledReason]="editCapability().reason"
+              (click)="editCapability().available && edit()">
+              Edit {{ count() }}
+            </button>
+            @for (action of bulkActions(); track action.id) {
+              <button
+                type="button"
+                rnfButton
+                rnfToolbarItem
+                [disabled]="!action.capability(targets()).available"
+                [disabledReason]="action.capability(targets()).reason"
+                (click)="
+                  action.capability(targets()).available &&
+                    action.run(targets(), selectedRows())
+                ">
+                {{ label(action) }}
+              </button>
+            }
+          </rnf-toolbar>
+        } @else if (matches() !== undefined) {
+          <span
+            data-testid="workspace-count"
+            class="whitespace-nowrap text-sm text-muted">
             {{ matches() }} matches
           </span>
         }
-        <rnf-grid-column-manager
-          [grid]="grid"
-          [columnState]="columnState()"
-          (columnStateChange)="onColumns($event)" />
       </div>
+      <rnf-grid-column-manager
+        class="flex-none"
+        [grid]="grid"
+        [columnState]="columnState()"
+        (columnStateChange)="onColumns($event)" />
     </div>
-    @if (count() > 0) {
-      <rnf-toolbar ariaLabel="Selection" class="pb-3">
-        <rnf-selection-chip
-          class="[--rnf-accent:var(--rnf-text)]"
-          [count]="count()"
-          [label]="count() + ' selected'"
-          clearLabel="Clear selection"
-          (cleared)="selection.clear()" />
-        <button
-          type="button"
-          rnfButton
-          rnfToolbarItem
-          [disabled]="!editCapability().available"
-          [disabledReason]="editCapability().reason"
-          (click)="editCapability().available && edit()">
-          Edit {{ count() }}
-        </button>
-        @for (action of bulkActions(); track action.id) {
-          <button
-            type="button"
-            rnfButton
-            rnfToolbarItem
-            [disabled]="!action.capability(targets()).available"
-            [disabledReason]="action.capability(targets()).reason"
-            (click)="
-              action.capability(targets()).available &&
-                action.run(targets(), selectedRows())
-            ">
-            {{ label(action) }}
-          </button>
-        }
-      </rnf-toolbar>
-    }
     <rnf-grid
       #grid
       class="min-h-0 flex-1"
@@ -280,7 +290,9 @@ export class Workspace implements OnInit {
       : 'Search the library…',
   );
   protected readonly matches = computed(() =>
-    this.requireNothing() ? undefined : this.list.totalSize(),
+    this.requireNothing() || this.list.error() !== undefined
+      ? undefined
+      : this.list.totalSize(),
   );
   protected readonly queryError = computed(() =>
     hasProblemType(this.list.error(), '/problems/invalid-query')
