@@ -116,7 +116,9 @@ def test_s1_15_1_3_refusal_is_not_an_error(
 ) -> None:
     caplog.set_level(logging.WARNING, logger="apollo.audit")
     _, _, entry = _failed_step(tmp_path, UndoRefusedError("not this one"))
-    records = _audit_records(caplog)
+    records = [
+        r for r in _audit_records(caplog) if "audit step refused" in r.getMessage()
+    ]
     assert len(records) == 1
     record = records[0]
     assert record.levelno == logging.WARNING

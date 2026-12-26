@@ -23,7 +23,7 @@
 | [F1.12 — Retire the starter items route](F1.12-starter-items-route.md) | Closed | release-1 | 1 Closed |
 | [F1.13 — Settings on pykit's `EnvSettings`](F1.13-settings-on-envsettings.md) | Closed | release-1 | 1 Closed |
 | [F1.14 — Library scan job](F1.14-scan-job.md) | Closed | release-1 | 1 Closed |
-| [F1.15 — Logging what apollo does](F1.15-logging.md) | Active | release-1 | 3 New · 2 Closed |
+| [F1.15 — Logging what apollo does](F1.15-logging.md) | Active | release-1 | 2 New · 3 Closed |
 
 <!-- END derived features -->
 

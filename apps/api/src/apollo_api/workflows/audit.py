@@ -48,11 +48,14 @@ class AuditBatch:
         sessions: async_sessionmaker[AsyncSession],
         *,
         job_id: str | None = None,
+        quiet: bool = False,
     ) -> None:
         self._sessions = sessions
         self.id: str = new_id()
         self.job_id = job_id
         self.failed: list[str] = []
+        self.done = 0
+        self._quiet = quiet
 
     async def __aenter__(self) -> Self:
         return self
@@ -72,6 +75,17 @@ class AuditBatch:
                 row.error = "batch ended before the step completed"
                 self.failed.append(row.id)
             await session.commit()
+        # A quiet batch speaks only when an exception leaves it.
+        if (self._quiet and exc[0] is None) or not (self.done or self.failed):
+            return
+        log = _LOG.warning if self.failed else _LOG.info
+        log(
+            "audit batch finished | batch={} | job={} | done={} | failed={}",
+            self.id,
+            self.job_id,
+            self.done,
+            len(self.failed),
+        )
 
     async def _finish(
         self,
@@ -155,6 +169,7 @@ class AuditBatch:
             await self._finish(entry_id, AuditState.FAILED, step.error, {})
         else:
             await self._finish(entry_id, AuditState.DONE, None, step.updates)
+            self.done += 1
 
 
 @dataclass(frozen=True, slots=True)
@@ -377,7 +392,7 @@ async def undo(
     undone: list[str] = []
     failed: list[str] = []
     skipped: list[str] = []
-    async with AuditBatch(sessions, job_id=job_id) as batch:
+    async with AuditBatch(sessions, job_id=job_id, quiet=True) as batch:
         ctx = UndoContext(sessions, library, settings, batch)
         for entry in entries:
             if entry.id in skip:
@@ -406,6 +421,18 @@ async def undo(
             else:
                 await _mark(sessions, entry.id, undone_at=utcnow())
                 undone.append(entry.id)
+    if undone or failed or skipped:
+        log = _LOG.warning if failed else _LOG.info
+        log(
+            "undo finished | batch={} | reverts={} | job={} | undone={}"
+            " | failed={} | skipped={}",
+            batch.id,
+            batch_id,
+            job_id,
+            len(undone),
+            len(failed),
+            len(skipped),
+        )
     return UndoResult(batch.id, batch_id, undone, failed, skipped)
 
 
