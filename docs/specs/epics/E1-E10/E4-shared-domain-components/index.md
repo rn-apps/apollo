@@ -9,14 +9,15 @@
 
 | Feature | State | Iteration | Stories |
 | -- | -- | -- | -- |
-| [F4.1 — Media editor side panel](F4.1-media-editor.md) | Active | release-1 | 7 Closed |
-| [F4.2 — Track workspace](F4.2-track-workspace.md) | Active | release-1 | 1 New · 5 Closed |
+| [F4.1 — Media editor side panel](F4.1-media-editor.md) | Active | release-1 | 2 New · 7 Closed |
+| [F4.2 — Track workspace](F4.2-track-workspace.md) | Active | release-1 | 4 New · 5 Closed |
 | [F4.3 — Dry-run flow](F4.3-dry-run-flow.md) | Closed | release-1 | 2 Closed |
 | [F4.4 — Job progress](F4.4-job-progress.md) | Closed | release-1 | 1 Closed |
 | [F4.5 — Artwork picker](F4.5-artwork-picker.md) | New | — | 1 New |
 | [F4.6 — Facet view](F4.6-facet-view.md) | Closed | release-1 | 1 Closed |
 | [F4.7 — Bulk edit panel](F4.7-bulk-edit-panel.md) | Closed | release-1 | 1 Closed |
 | [F4.8 — Formatting](F4.8-formatting.md) | Closed | release-1 | 1 Closed |
+| [F4.9 — Details panel](F4.9-details-panel.md) | New | release-1 | 2 New |
 
 <!-- END derived features -->
 
@@ -25,6 +26,7 @@ apollo's one component per music concept
 
 - the media editor side panel;
 - the track workspace;
+- the details panel beside it;
 - the dry-run flow;
 - job progress;
 - the artwork picker;
@@ -56,10 +58,3 @@ Decisions: [ADR-0004](../../../../adr/ADR-0004.md),
 - Only E3 primitives are used for generic UI. No local stand-ins.
 - Every operation a target lacks is rendered disabled, with the adapter's reason
   as a tooltip and an accessible description.
-
-## Considered and rejected
-
-- **A read-only inspector beside the workspace** (rejected 2026-12-21, owner).
-  The old app had both a persistent right inspector and the editor drawer.
-  apollo keeps only the media editor, opened by row activation and by `?item=`
-  in the URL: one fewer surface showing the same item.

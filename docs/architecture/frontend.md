@@ -43,8 +43,9 @@ adapter, a column set, a capability set or row actions
 
 | Component | Concept |
 | -- | -- |
-| Media editor side panel | one item's tags, artwork, trim, replace, clean-up and checks |
-| Track workspace | grid and selection toolbar, opening the media editor, for tracks or staged media (inspector: open question on E4) |
+| Media editor drawer | editing one item: a track's or staged file's tags, artwork, trim, replace, clean-up and checks, or an album's shared tags |
+| Track workspace | grid, list bar and details panel, opening the media editor, for tracks or staged media |
+| Details panel and list frame | one item of any kind, read-only, beside its grid; what a click and a double-click do |
 | Dry-run flow | preview, diff, confirm, apply, for every mutation |
 | Bulk edit panel | many items' tags, with three states per field ([ADR-0012](../adr/ADR-0012.md)) |
 | Job progress | state and progress of a job |

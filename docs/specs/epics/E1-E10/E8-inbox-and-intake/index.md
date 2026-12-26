@@ -8,11 +8,11 @@
 
 | Feature | State | Iteration | Stories |
 | -- | -- | -- | -- |
-| [F8.1 — Inbox listing](F8.1-inbox-listing.md) | New | — | — |
-| [F8.2 — Staged edits](F8.2-staged-edits.md) | New | — | — |
-| [F8.3 — Tag check gates](F8.3-tag-check-gates.md) | New | — | — |
-| [F8.4 — Promotion](F8.4-promotion.md) | New | — | — |
-| [F8.5 — External folder onboarding](F8.5-external-onboarding.md) | New | — | — |
+| [F8.1 — Inbox listing](F8.1-inbox-listing.md) | New | — | 4 New |
+| [F8.2 — Staged edits](F8.2-staged-edits.md) | New | — | 4 New |
+| [F8.3 — Tag check gates](F8.3-tag-check-gates.md) | New | — | 2 New |
+| [F8.4 — Promotion](F8.4-promotion.md) | New | — | 4 New |
+| [F8.5 — External folder onboarding](F8.5-external-onboarding.md) | New | — | 2 New |
 
 <!-- END derived features -->
 
@@ -21,6 +21,16 @@ listing, staged edits, tag check gates, promotion into the library and
 Music.app, and copy-only onboarding of external folders. At parity with old
 apollo; the inbox is the same track workspace and media editor as the library,
 configured for staged files.
+
+**Order.** Shared pieces come first:
+[F7.7](../E7-artwork-and-annotations/F7.7-showing-artwork.md) (artwork),
+[F4.9](../E4-shared-domain-components/F4.9-details-panel.md) (details panel) and
+[F4.2](../E4-shared-domain-components/F4.2-track-workspace.md) (click behaviour
+and list look). Then F8.1, S8.3.1, F8.2, S8.3.2, F8.4; F8.5 any time after F8.1.
+Reading tags from file names is
+[F9.4](../E9-downloads-and-proposals/F9.4-tag-proposals.md) and
+[F9.5](../E9-downloads-and-proposals/F9.5-accept-proposals.md); downloading is
+[F9.1](../E9-downloads-and-proposals/F9.1-single-download.md).
 
 Builds on: [E1](../E1-backend-foundation/index.md),
 [E2](../E2-frontend-foundation/index.md),

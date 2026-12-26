@@ -41,6 +41,7 @@ contract and the test harness).
 | [F2.5 — Shell, navigation, routes and URL state](../../specs/epics/E1-E10/E2-frontend-foundation/F2.5-shell-and-routes.md) | E2 | Active |
 | [F2.6 — Frontend layering lint](../../specs/epics/E1-E10/E2-frontend-foundation/F2.6-frontend-guardrails.md) | E2 | Closed |
 | [F2.7 — Branded home with a live API check](../../specs/epics/E1-E10/E2-frontend-foundation/F2.7-connected-home.md) | E2 | Closed |
+| [F2.8 — Old apollo's look in the shell](../../specs/epics/E1-E10/E2-frontend-foundation/F2.8-old-apollo-look.md) | E2 | New |
 | [F3.1 — Overlays: modal, side panel and confirm](../../specs/epics/E1-E10/E3-ngkit-primitives/F3.1-overlays.md) | E3 | Closed |
 | [F3.2 — Form controls](../../specs/epics/E1-E10/E3-ngkit-primitives/F3.2-form-controls.md) | E3 | Closed |
 | [F3.3 — Feedback: states, badges, toast and progress](../../specs/epics/E1-E10/E3-ngkit-primitives/F3.3-feedback.md) | E3 | Closed |
@@ -54,6 +55,7 @@ contract and the test harness).
 | [F4.6 — Facet view](../../specs/epics/E1-E10/E4-shared-domain-components/F4.6-facet-view.md) | E4 | Closed |
 | [F4.7 — Bulk edit panel](../../specs/epics/E1-E10/E4-shared-domain-components/F4.7-bulk-edit-panel.md) | E4 | Closed |
 | [F4.8 — Formatting](../../specs/epics/E1-E10/E4-shared-domain-components/F4.8-formatting.md) | E4 | Closed |
+| [F4.9 — Details panel](../../specs/epics/E1-E10/E4-shared-domain-components/F4.9-details-panel.md) | E4 | New |
 | [F5.1 — Songs grid](../../specs/epics/E1-E10/E5-library-browse/F5.1-songs-grid.md) | E5 | Active |
 | [F5.2 — Search and fields](../../specs/epics/E1-E10/E5-library-browse/F5.2-search-and-fields.md) | E5 | Active |
 | [F5.3 — Albums](../../specs/epics/E1-E10/E5-library-browse/F5.3-albums.md) | E5 | Active |
@@ -66,6 +68,7 @@ contract and the test harness).
 | [F6.4 — Clean tags](../../specs/epics/E1-E10/E6-tag-editing/F6.4-clean-tags.md) | E6 | Active |
 | [F6.5 — Identity editor](../../specs/epics/E1-E10/E6-tag-editing/F6.5-identity-editor.md) | E6 | Active |
 | [F6.6 — Album edit](../../specs/epics/E1-E10/E6-tag-editing/F6.6-album-edit.md) | E6 | Active |
+| [F7.7 — Showing track artwork](../../specs/epics/E1-E10/E7-artwork-and-annotations/F7.7-showing-artwork.md) | E7 | New |
 | [F12.2 — Health and capabilities](../../specs/epics/E11-E20/E12-home-status-settings/F12.2-health-and-capabilities.md) | E12 | Active |
 | [F12.3 — Settings page](../../specs/epics/E11-E20/E12-home-status-settings/F12.3-settings-page.md) | E12 | Active |
 | [F12.5 — Jobs page](../../specs/epics/E11-E20/E12-home-status-settings/F12.5-jobs-page.md) | E12 | Active |

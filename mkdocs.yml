@@ -110,6 +110,7 @@ nav:
               - F2.5 — Shell, navigation, routes and URL state: specs/epics/E1-E10/E2-frontend-foundation/F2.5-shell-and-routes.md
               - F2.6 — Frontend layering lint: specs/epics/E1-E10/E2-frontend-foundation/F2.6-frontend-guardrails.md
               - F2.7 — Branded home with a live API check: specs/epics/E1-E10/E2-frontend-foundation/F2.7-connected-home.md
+              - F2.8 — Old apollo's look in the shell: specs/epics/E1-E10/E2-frontend-foundation/F2.8-old-apollo-look.md
           - E3 — ngkit primitives apollo needs:
               - specs/epics/E1-E10/E3-ngkit-primitives/index.md
               - 'F3.1 — Overlays: modal, side panel and confirm': specs/epics/E1-E10/E3-ngkit-primitives/F3.1-overlays.md
@@ -129,6 +130,7 @@ nav:
               - F4.6 — Facet view: specs/epics/E1-E10/E4-shared-domain-components/F4.6-facet-view.md
               - F4.7 — Bulk edit panel: specs/epics/E1-E10/E4-shared-domain-components/F4.7-bulk-edit-panel.md
               - F4.8 — Formatting: specs/epics/E1-E10/E4-shared-domain-components/F4.8-formatting.md
+              - F4.9 — Details panel: specs/epics/E1-E10/E4-shared-domain-components/F4.9-details-panel.md
           - E5 — Library browse:
               - specs/epics/E1-E10/E5-library-browse/index.md
               - F5.1 — Songs grid: specs/epics/E1-E10/E5-library-browse/F5.1-songs-grid.md
@@ -147,12 +149,13 @@ nav:
               - F6.6 — Album edit: specs/epics/E1-E10/E6-tag-editing/F6.6-album-edit.md
           - E7 — Artwork and annotations:
               - specs/epics/E1-E10/E7-artwork-and-annotations/index.md
-              - F7.1 — Track artwork: specs/epics/E1-E10/E7-artwork-and-annotations/F7.1-track-artwork.md
+              - F7.1 — Track artwork editing: specs/epics/E1-E10/E7-artwork-and-annotations/F7.1-track-artwork.md
               - F7.2 — Album artwork: specs/epics/E1-E10/E7-artwork-and-annotations/F7.2-album-artwork.md
-              - F7.3 — Inbox artwork: specs/epics/E1-E10/E7-artwork-and-annotations/F7.3-inbox-artwork.md
+              - F7.3 — Inbox artwork editing: specs/epics/E1-E10/E7-artwork-and-annotations/F7.3-inbox-artwork.md
               - F7.4 — Artist annotations: specs/epics/E1-E10/E7-artwork-and-annotations/F7.4-artist-annotations.md
               - F7.5 — Album annotations: specs/epics/E1-E10/E7-artwork-and-annotations/F7.5-album-annotations.md
               - F7.6 — Orphans and relink: specs/epics/E1-E10/E7-artwork-and-annotations/F7.6-orphans-and-relink.md
+              - F7.7 — Showing track artwork: specs/epics/E1-E10/E7-artwork-and-annotations/F7.7-showing-artwork.md
           - E8 — Inbox and intake:
               - specs/epics/E1-E10/E8-inbox-and-intake/index.md
               - F8.1 — Inbox listing: specs/epics/E1-E10/E8-inbox-and-intake/F8.1-inbox-listing.md
