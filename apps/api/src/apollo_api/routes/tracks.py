@@ -40,6 +40,7 @@ from apollo_api.platform.errors import FileMissingError, WriteFailedError
 from apollo_api.platform.models import AuditOp
 from apollo_api.platform.settings import get_settings
 from apollo_api.routes.artwork import artwork_response
+from apollo_api.routes.audio import audio_response
 from apollo_api.routes.jobs import JobSubmitted
 from apollo_api.routes.status import require_capability
 from apollo_api.workflows.audit import AuditBatch
@@ -63,8 +64,6 @@ from apollo_api.workflows.tracks import (
 router = APIRouter(prefix="/v1/tracks", tags=["tracks"])
 
 PREVIEW_LIMIT: Final = 200
-
-AUDIO_TYPES: Final = {".mp3": "audio/mpeg", ".m4a": "audio/mp4", ".flac": "audio/flac"}
 
 
 @router.get("")
@@ -197,10 +196,7 @@ async def get_track_audio(request: Request, track_id: int) -> FileResponse:
     if track is None:
         raise NotFound("track {} not found", track_id)
     path = await asyncio.to_thread(_media_path, track_id, track.path)
-    return FileResponse(
-        path,
-        media_type=AUDIO_TYPES.get(path.suffix.lower(), "application/octet-stream"),
-    )
+    return audio_response(path)
 
 
 @router.get(

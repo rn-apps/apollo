@@ -94,7 +94,7 @@ def test_s5_6_1_4_outside_root(
         def boom(*args: object, **kwargs: object) -> None:
             raise AssertionError("file was served")
 
-        monkeypatch.setattr("apollo_api.routes.tracks.FileResponse", boom)
+        monkeypatch.setattr("apollo_api.routes.audio.FileResponse", boom)
         response = client.get(f"/v1/tracks/{outside['id']}/audio")
         assert response.status_code == 404
         assert response.json()["type"] == "/problems/not-found"

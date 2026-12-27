@@ -5,14 +5,18 @@ from __future__ import annotations
 import asyncio
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, Query, Request
-from rn_forge.web import Page
+from fastapi import APIRouter, Depends, Query, Request, Response
+from fastapi.responses import FileResponse
+from rn_forge.web import NotFound, Page
 
 from apollo_api.index.paging import (
     BeetsPageRequest,
     beets_page_params,
     encode_page_token,
 )
+from apollo_api.media.artwork import ArtworkSize
+from apollo_api.routes.artwork import artwork_response
+from apollo_api.routes.audio import audio_response
 from apollo_api.workflows.inbox import (
     InboxDetailOut,
     InboxFileOut,
@@ -49,3 +53,29 @@ async def probe_inbox_file(request: Request, path: str = Query()) -> InboxDetail
     """Return one staged file with all its tags."""
     inbox: InboxFiles = request.app.state.inbox
     return await asyncio.to_thread(inbox.get, path)
+
+
+@router.get("/audio", operation_id="inboxAudio")
+async def get_inbox_audio(request: Request, path: str = Query()) -> FileResponse:
+    """Stream a staged file; `Range` is answered with 206."""
+    inbox: InboxFiles = request.app.state.inbox
+    file = await asyncio.to_thread(inbox.resolve, path)
+    return audio_response(file)
+
+
+@router.get(
+    "/artwork",
+    operation_id="inboxArtwork",
+    response_class=Response,
+    responses={304: {"description": "Not modified"}},
+)
+async def get_inbox_artwork(
+    request: Request, path: str = Query(), size: ArtworkSize | None = None
+) -> Response:
+    """Answer a staged file's embedded picture, or a thumbnail of it."""
+    inbox: InboxFiles = request.app.state.inbox
+    file = await asyncio.to_thread(inbox.resolve, path)
+    response = await artwork_response(request, file, size)
+    if response is None:
+        raise NotFound("inbox file {} has no artwork", path)
+    return response
