@@ -211,5 +211,6 @@ nav:
               - F15.3 — Daily use and retiring the old repo: specs/epics/E11-E20/E15-acceptance-and-cutover/F15.3-daily-use-and-retire.md
       - Ideas:
           - specs/ideas/index.md
+          - Browser tests: specs/ideas/browser-tests.md
   - Decisions: adr/index.md
 # END derived nav

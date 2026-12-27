@@ -14,3 +14,4 @@ epic or feature and deletes both; a dropped idea's row and page are deleted too.
 | Network metadata | MusicBrainz or AcoustID lookup and LLM tag suggestions as proposal sources. Deferred in the old app too. | old apollo README |
 | `track_read` table | Mirror the index in `apollo.db` for list, sort and filter reads off the actor, only if acceptance measures a need ([ADR-0006](../../adr/ADR-0006.md)). | old ADR-0009 |
 | Editable settings | Choose which settings the Settings page may change, for safety: candidates are the job history limit, beets path formats (every relocation reads them) and an iCloud Sync Library acknowledgement that re-enables writes. Until then settings are edited by hand in `.env`. | owner, 2026-12-21 |
+| [Browser tests](browser-tests.md) | A small Playwright suite over the main flows, against the real API and a throwaway copy of a fixture library, once the core screens settle. | owner, 2026-12-27 |
