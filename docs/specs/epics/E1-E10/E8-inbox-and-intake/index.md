@@ -8,11 +8,11 @@
 
 | Feature | State | Iteration | Stories |
 | -- | -- | -- | -- |
-| [F8.1 — Inbox listing](F8.1-inbox-listing.md) | New | — | 4 New |
-| [F8.2 — Staged edits](F8.2-staged-edits.md) | New | — | 4 New |
-| [F8.3 — Tag check gates](F8.3-tag-check-gates.md) | New | — | 2 New |
-| [F8.4 — Promotion](F8.4-promotion.md) | New | — | 4 New |
-| [F8.5 — External folder onboarding](F8.5-external-onboarding.md) | New | — | 2 New |
+| [F8.1 — Inbox listing](F8.1-inbox-listing.md) | New | release-1 | 4 New |
+| [F8.2 — Staged edits](F8.2-staged-edits.md) | New | release-1 | 4 New |
+| [F8.3 — Tag check gates](F8.3-tag-check-gates.md) | New | release-1 | 2 New |
+| [F8.4 — Promotion](F8.4-promotion.md) | New | release-1 | 4 New |
+| [F8.5 — External folder onboarding](F8.5-external-onboarding.md) | New | release-1 | 2 New |
 
 <!-- END derived features -->
 

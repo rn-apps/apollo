@@ -31,7 +31,7 @@ Jump to:
 
 | Epic | State | Features | Iterations |
 | -- | -- | -- | -- |
-| [E8 — Inbox and intake](E1-E10/E8-inbox-and-intake/index.md) | New | 5 New | — |
+| [E8 — Inbox and intake](E1-E10/E8-inbox-and-intake/index.md) | New | 5 New | release-1 |
 | [E9 — Downloads and proposals](E1-E10/E9-downloads-and-proposals/index.md) | New | 5 New | — |
 | [E10 — Trim and replace](E1-E10/E10-trim-and-replace/index.md) | New | 2 New | — |
 | [E11 — Checks and relocation](E11-E20/E11-checks-and-relocation/index.md) | New | 5 New | — |
@@ -51,7 +51,7 @@ Jump to:
 | [E5 — Library browse](E1-E10/E5-library-browse/index.md) | Active | 6 Active | release-1 |
 | [E6 — Tag editing](E1-E10/E6-tag-editing/index.md) | Active | 5 Active · 1 Closed | release-1 |
 | [E7 — Artwork and annotations](E1-E10/E7-artwork-and-annotations/index.md) | Active | 1 Active · 6 New | release-1 |
-| [E8 — Inbox and intake](E1-E10/E8-inbox-and-intake/index.md) | New | 5 New | — |
+| [E8 — Inbox and intake](E1-E10/E8-inbox-and-intake/index.md) | New | 5 New | release-1 |
 | [E9 — Downloads and proposals](E1-E10/E9-downloads-and-proposals/index.md) | New | 5 New | — |
 | [E10 — Trim and replace](E1-E10/E10-trim-and-replace/index.md) | New | 2 New | — |
 

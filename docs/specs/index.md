@@ -27,7 +27,7 @@ the first checkpoint is assigned to a release.
 
 | Release | Status | Features |
 | -- | -- | -- |
-| [Release 1 — Connected home and backend runtime](../releases/release-1/index.md) | in progress | 23 Active · 31 Closed |
+| [Release 1 — Connected home and backend runtime](../releases/release-1/index.md) | in progress | 23 Active · 5 New · 31 Closed |
 
 ## Backlog
 
@@ -40,7 +40,6 @@ Features with no Iteration, by State and epic.
 | [E3 — ngkit primitives apollo needs](epics/E1-E10/E3-ngkit-primitives/index.md) | [F3.7](epics/E1-E10/E3-ngkit-primitives/F3.7-file-drop.md) |
 | [E4 — Shared domain components](epics/E1-E10/E4-shared-domain-components/index.md) | [F4.5](epics/E1-E10/E4-shared-domain-components/F4.5-artwork-picker.md) |
 | [E7 — Artwork and annotations](epics/E1-E10/E7-artwork-and-annotations/index.md) | [F7.1](epics/E1-E10/E7-artwork-and-annotations/F7.1-track-artwork.md), [F7.2](epics/E1-E10/E7-artwork-and-annotations/F7.2-album-artwork.md), [F7.3](epics/E1-E10/E7-artwork-and-annotations/F7.3-inbox-artwork.md), [F7.4](epics/E1-E10/E7-artwork-and-annotations/F7.4-artist-annotations.md), [F7.5](epics/E1-E10/E7-artwork-and-annotations/F7.5-album-annotations.md), [F7.6](epics/E1-E10/E7-artwork-and-annotations/F7.6-orphans-and-relink.md) |
-| [E8 — Inbox and intake](epics/E1-E10/E8-inbox-and-intake/index.md) | [F8.1](epics/E1-E10/E8-inbox-and-intake/F8.1-inbox-listing.md), [F8.2](epics/E1-E10/E8-inbox-and-intake/F8.2-staged-edits.md), [F8.3](epics/E1-E10/E8-inbox-and-intake/F8.3-tag-check-gates.md), [F8.4](epics/E1-E10/E8-inbox-and-intake/F8.4-promotion.md), [F8.5](epics/E1-E10/E8-inbox-and-intake/F8.5-external-onboarding.md) |
 | [E9 — Downloads and proposals](epics/E1-E10/E9-downloads-and-proposals/index.md) | [F9.1](epics/E1-E10/E9-downloads-and-proposals/F9.1-single-download.md), [F9.2](epics/E1-E10/E9-downloads-and-proposals/F9.2-playlist-download.md), [F9.3](epics/E1-E10/E9-downloads-and-proposals/F9.3-url-list-builder.md), [F9.4](epics/E1-E10/E9-downloads-and-proposals/F9.4-tag-proposals.md), [F9.5](epics/E1-E10/E9-downloads-and-proposals/F9.5-accept-proposals.md) |
 | [E10 — Trim and replace](epics/E1-E10/E10-trim-and-replace/index.md) | [F10.1](epics/E1-E10/E10-trim-and-replace/F10.1-trim.md), [F10.2](epics/E1-E10/E10-trim-and-replace/F10.2-replace.md) |
 | [E11 — Checks and relocation](epics/E11-E20/E11-checks-and-relocation/index.md) | [F11.1](epics/E11-E20/E11-checks-and-relocation/F11.1-track-checks-cache.md), [F11.2](epics/E11-E20/E11-checks-and-relocation/F11.2-errors-page.md), [F11.3](epics/E11-E20/E11-checks-and-relocation/F11.3-recheck.md), [F11.4](epics/E11-E20/E11-checks-and-relocation/F11.4-update-tags-from-path.md), [F11.5](epics/E11-E20/E11-checks-and-relocation/F11.5-relocate-plan-apply.md) |
