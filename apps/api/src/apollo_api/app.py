@@ -38,6 +38,7 @@ from apollo_api.routes.events import router as events_router
 from apollo_api.routes.facets import router as facets_router
 from apollo_api.routes.fields import router as fields_router
 from apollo_api.routes.inbox import router as inbox_router
+from apollo_api.routes.intake import router as intake_router
 from apollo_api.routes.jobs import router as jobs_router
 from apollo_api.routes.settings import router as settings_router
 from apollo_api.routes.status import router as status_router
@@ -118,6 +119,7 @@ def create_app(runner: CommandRunner | None = None) -> FastApiApp:
             status_router,
             tracks_router,
             inbox_router,
+            intake_router,
             fields_router,
             albums_router,
             facets_router,

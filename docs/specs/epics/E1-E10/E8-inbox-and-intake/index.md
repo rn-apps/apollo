@@ -13,7 +13,7 @@
 | [F8.2 — Staged edits](F8.2-staged-edits.md) | New | release-1 | 4 New |
 | [F8.3 — Tag check gates](F8.3-tag-check-gates.md) | New | release-1 | 2 New |
 | [F8.4 — Promotion](F8.4-promotion.md) | New | release-1 | 4 New |
-| [F8.5 — External folder onboarding](F8.5-external-onboarding.md) | New | release-1 | 2 New |
+| [F8.5 — External folder onboarding](F8.5-external-onboarding.md) | Active | release-1 | 1 New · 1 Closed |
 
 <!-- END derived features -->
 

@@ -598,6 +598,70 @@ export type InboxFileOut = {
 };
 
 /**
+ * IntakeFileOut
+ *
+ * One file an import would copy.
+ */
+export type IntakeFileOut = {
+    /**
+     * Path
+     */
+    path: string;
+    /**
+     * Size
+     */
+    size: number;
+};
+
+/**
+ * IntakeIn
+ *
+ * Paths to import, previewed unless `dryRun` is false.
+ */
+export type IntakeIn = {
+    /**
+     * Dryrun
+     */
+    dryRun?: boolean;
+    /**
+     * Paths
+     */
+    paths: Array<string>;
+    /**
+     * Plantoken
+     */
+    planToken?: string | null;
+};
+
+/**
+ * IntakePlanOut
+ *
+ * An import's preview: its first files and its totals.
+ */
+export type IntakePlanOut = {
+    /**
+     * Filecount
+     */
+    fileCount: number;
+    /**
+     * Files
+     */
+    files: Array<IntakeFileOut>;
+    /**
+     * Plantoken
+     */
+    planToken: string;
+    /**
+     * Totalsize
+     */
+    totalSize: number;
+    /**
+     * Truncated
+     */
+    truncated: boolean;
+};
+
+/**
  * JobDetail
  *
  * A job with its log, oldest line first.
@@ -2810,6 +2874,89 @@ export type InboxProbeResponses = {
 };
 
 export type InboxProbeResponse = InboxProbeResponses[keyof InboxProbeResponses];
+
+export type IntakeCreateData = {
+    body: IntakeIn;
+    path?: never;
+    query?: never;
+    url: '/v1/intake/onboard';
+};
+
+export type IntakeCreateErrors = {
+    /**
+     * Bad Request
+     */
+    400: ProblemDetail;
+    /**
+     * Unauthorized
+     */
+    401: ProblemDetail;
+    /**
+     * Forbidden
+     */
+    403: ProblemDetail;
+    /**
+     * Not Found
+     */
+    404: ProblemDetail;
+    /**
+     * Conflict
+     */
+    409: ProblemDetail;
+    /**
+     * Precondition Failed
+     */
+    412: ProblemDetail;
+    /**
+     * Content Too Large
+     */
+    413: ProblemDetail;
+    /**
+     * Unsupported Media Type
+     */
+    415: ProblemDetail;
+    /**
+     * Unprocessable Content
+     */
+    422: ProblemDetail;
+    /**
+     * Precondition Required
+     */
+    428: ProblemDetail;
+    /**
+     * Too Many Requests
+     */
+    429: ProblemDetail;
+    /**
+     * Internal Server Error
+     */
+    500: ProblemDetail;
+    /**
+     * Bad Gateway
+     */
+    502: ProblemDetail;
+    /**
+     * Service Unavailable
+     */
+    503: ProblemDetail;
+};
+
+export type IntakeCreateError = IntakeCreateErrors[keyof IntakeCreateErrors];
+
+export type IntakeCreateResponses = {
+    /**
+     * Response Intakecreate
+     *
+     * Successful Response
+     */
+    200: IntakePlanOut | JobSubmitted;
+    /**
+     * The intake job is queued.
+     */
+    202: JobSubmitted;
+};
+
+export type IntakeCreateResponse = IntakeCreateResponses[keyof IntakeCreateResponses];
 
 export type JobsListData = {
     body?: never;

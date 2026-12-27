@@ -2,7 +2,7 @@
 
 import type { Client, ClientMeta, Options as Options2, RequestResult, TDataShape } from './client';
 import { client } from './client.gen';
-import type { AlbumsGetData, AlbumsGetErrors, AlbumsGetResponses, AlbumsListData, AlbumsListErrors, AlbumsListResponses, AlbumTracksListData, AlbumTracksListErrors, AlbumTracksListResponses, ArtworkGetData, ArtworkGetErrors, ArtworkGetResponses, AudioListData, AudioListErrors, AudioListResponses, BulkEditCreateData, BulkEditCreateErrors, BulkEditCreateResponses, CancelCreateData, CancelCreateErrors, CancelCreateResponses, CleanTagsCreateData, CleanTagsCreateErrors, CleanTagsCreateResponses, CommonTagsCreateData, CommonTagsCreateErrors, CommonTagsCreateResponses, EventsListData, EventsListErrors, EventsListResponses, FacetsGetData, FacetsGetErrors, FacetsGetResponses, FacetSummaryGetData, FacetSummaryGetErrors, FacetSummaryGetResponses, FacetTracksListData, FacetTracksListErrors, FacetTracksListResponses, FieldsListData, FieldsListErrors, FieldsListResponses, HealthzListData, HealthzListErrors, HealthzListResponses, InboxArtworkData, InboxArtworkErrors, InboxArtworkResponses, InboxAudioData, InboxAudioErrors, InboxAudioResponses, InboxListData, InboxListErrors, InboxListResponses, InboxProbeData, InboxProbeErrors, InboxProbeResponses, JobsCreateData, JobsCreateErrors, JobsCreateResponses, JobsGetData, JobsGetErrors, JobsGetResponses, JobsListData, JobsListErrors, JobsListResponses, LivezListData, LivezListErrors, LivezListResponses, PauseCreateData, PauseCreateErrors, PauseCreateResponses, ReadyzListData, ReadyzListErrors, ReadyzListResponses, RefreshCreateData, RefreshCreateErrors, RefreshCreateResponses, ResumeCreateData, ResumeCreateErrors, ResumeCreateResponses, SettingsGetData, SettingsGetErrors, SettingsGetResponses, StatusListData, StatusListErrors, StatusListResponses, TracksGetData, TracksGetErrors, TracksGetResponses, TracksListData, TracksListErrors, TracksListResponses, TracksPatchData, TracksPatchErrors, TracksPatchResponses, UndoCreateData, UndoCreateErrors, UndoCreateResponses, WorkerListData, WorkerListErrors, WorkerListResponses } from './types.gen';
+import type { AlbumsGetData, AlbumsGetErrors, AlbumsGetResponses, AlbumsListData, AlbumsListErrors, AlbumsListResponses, AlbumTracksListData, AlbumTracksListErrors, AlbumTracksListResponses, ArtworkGetData, ArtworkGetErrors, ArtworkGetResponses, AudioListData, AudioListErrors, AudioListResponses, BulkEditCreateData, BulkEditCreateErrors, BulkEditCreateResponses, CancelCreateData, CancelCreateErrors, CancelCreateResponses, CleanTagsCreateData, CleanTagsCreateErrors, CleanTagsCreateResponses, CommonTagsCreateData, CommonTagsCreateErrors, CommonTagsCreateResponses, EventsListData, EventsListErrors, EventsListResponses, FacetsGetData, FacetsGetErrors, FacetsGetResponses, FacetSummaryGetData, FacetSummaryGetErrors, FacetSummaryGetResponses, FacetTracksListData, FacetTracksListErrors, FacetTracksListResponses, FieldsListData, FieldsListErrors, FieldsListResponses, HealthzListData, HealthzListErrors, HealthzListResponses, InboxArtworkData, InboxArtworkErrors, InboxArtworkResponses, InboxAudioData, InboxAudioErrors, InboxAudioResponses, InboxListData, InboxListErrors, InboxListResponses, InboxProbeData, InboxProbeErrors, InboxProbeResponses, IntakeCreateData, IntakeCreateErrors, IntakeCreateResponses, JobsCreateData, JobsCreateErrors, JobsCreateResponses, JobsGetData, JobsGetErrors, JobsGetResponses, JobsListData, JobsListErrors, JobsListResponses, LivezListData, LivezListErrors, LivezListResponses, PauseCreateData, PauseCreateErrors, PauseCreateResponses, ReadyzListData, ReadyzListErrors, ReadyzListResponses, RefreshCreateData, RefreshCreateErrors, RefreshCreateResponses, ResumeCreateData, ResumeCreateErrors, ResumeCreateResponses, SettingsGetData, SettingsGetErrors, SettingsGetResponses, StatusListData, StatusListErrors, StatusListResponses, TracksGetData, TracksGetErrors, TracksGetResponses, TracksListData, TracksListErrors, TracksListResponses, TracksPatchData, TracksPatchErrors, TracksPatchResponses, UndoCreateData, UndoCreateErrors, UndoCreateResponses, WorkerListData, WorkerListErrors, WorkerListResponses } from './types.gen';
 
 export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends boolean = boolean, TResponse = unknown> = Options2<TData, ThrowOnError, TResponse> & {
     /**
@@ -132,6 +132,20 @@ export const inboxAudio = <ThrowOnError extends boolean = false>(options: Option
  * Return one staged file with all its tags.
  */
 export const inboxProbe = <ThrowOnError extends boolean = false>(options: Options<InboxProbeData, ThrowOnError>): RequestResult<InboxProbeResponses, InboxProbeErrors, ThrowOnError> => (options.client ?? client).get<InboxProbeResponses, InboxProbeErrors, ThrowOnError>({ url: '/v1/inbox/probe', ...options });
+
+/**
+ * Create Intake
+ *
+ * Preview the audio files under the paths, or queue their copy against the plan's token.
+ */
+export const intakeCreate = <ThrowOnError extends boolean = false>(options: Options<IntakeCreateData, ThrowOnError>): RequestResult<IntakeCreateResponses, IntakeCreateErrors, ThrowOnError> => (options.client ?? client).post<IntakeCreateResponses, IntakeCreateErrors, ThrowOnError>({
+    url: '/v1/intake/onboard',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
 
 /**
  * List Jobs
