@@ -2,6 +2,7 @@ import {
   afterNextRender,
   ChangeDetectionStrategy,
   Component,
+  computed,
   DestroyRef,
   ElementRef,
   inject,
@@ -15,6 +16,7 @@ import {
   RnfSlider,
 } from '@rn-forge/ng-tailwind';
 import { duration } from '../../core/format/format';
+import { Viewport } from '../../core/viewport';
 import { Player } from './player';
 
 /**
@@ -25,22 +27,14 @@ import { Player } from './player';
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [RnfButton, RnfMenu, RnfMenuItem, RnfMenuTrigger, RnfSlider],
   selector: 'app-player-bar',
-  host: { class: 'flex min-w-0 flex-1 basis-80 flex-wrap items-center gap-2' },
+  host: { class: 'flex min-w-0 flex-1 items-center gap-2' },
   template: `
     <audio #audio preload="metadata"></audio>
     <span
       aria-hidden="true"
-      class="grid size-8 flex-none place-items-center rounded bg-surface-2 text-muted">
+      class="grid size-[38px] flex-none place-items-center rounded bg-surface-2 text-muted">
       ♫
     </span>
-    <div class="min-w-0 flex-1">
-      @if (player.current(); as item) {
-        <div class="truncate">{{ item.title }}</div>
-        <div class="truncate text-muted">{{ item.artist }}</div>
-      } @else {
-        <div class="truncate text-muted">No preview selected</div>
-      }
-    </div>
     <button
       type="button"
       rnfButton
@@ -71,21 +65,16 @@ import { Player } from './player';
       (click)="player.next()">
       <span aria-hidden="true">⏭</span>
     </button>
-    @if (player.current()) {
-      <span class="flex-none tabular-nums">
-        {{ duration(player.position()) }} / {{ duration(player.duration()) }}
-      </span>
-    }
-    @if (player.duration() > 0) {
-      <rnf-slider
-        class="min-w-32 flex-1"
-        label="Preview position"
-        [max]="player.duration()"
-        [value]="player.position()"
-        [valueText]="valueText"
-        (committed)="player.seek($event)" />
-    }
-    @if (player.queue().length > 1) {
+    <div [class]="narrow() ? 'min-w-0 flex-1' : 'w-48 flex-none'">
+      @if (player.current(); as item) {
+        <div class="truncate">{{ item.title }}</div>
+        <div class="truncate text-muted">{{ item.artist }}</div>
+      } @else {
+        <div class="truncate text-muted">No preview selected</div>
+        <div class="truncate text-muted">Play a track to preview it</div>
+      }
+    </div>
+    @if (!narrow() && player.queue().length > 1) {
       <button
         type="button"
         rnfButton
@@ -97,6 +86,21 @@ import { Player } from './player';
         [rnfMenuTriggerFor]="queueMenu">
         {{ player.index() + 1 }}/{{ player.queue().length }}
       </button>
+    }
+    @if (!narrow()) {
+      <rnf-slider
+        class="min-w-32 flex-1"
+        label="Preview position"
+        [disabled]="player.duration() <= 0"
+        [max]="player.duration() || 1"
+        [value]="player.position()"
+        [valueText]="valueText"
+        (committed)="player.seek($event)" />
+      <span class="w-24 flex-none tabular-nums">
+        @if (player.current()) {
+          {{ duration(player.position()) }} / {{ duration(player.duration()) }}
+        }
+      </span>
     }
     <ng-template #queueMenu>
       <rnf-menu label="Queue">
@@ -126,8 +130,12 @@ import { Player } from './player';
 export class PlayerBar {
   protected readonly player = inject(Player);
   protected readonly duration = duration;
+  private readonly viewport = inject(Viewport);
+  protected readonly narrow = computed(() => this.viewport.layout() === 'tabs');
   protected readonly valueText = (seconds: number) =>
-    `${duration(seconds)} of ${duration(this.player.duration())}`;
+    this.player.current()
+      ? `${duration(seconds)} of ${duration(this.player.duration())}`
+      : 'Nothing playing';
   private readonly audio =
     viewChild.required<ElementRef<HTMLAudioElement>>('audio');
 

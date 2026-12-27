@@ -24,6 +24,14 @@ describe('shell', () => {
     }),
   );
 
+  // Spec files share one window.
+  afterEach(() => {
+    Object.defineProperty(window, 'innerWidth', {
+      configurable: true,
+      value: 1024,
+    });
+  });
+
   it('S2.5.2: breakpoints', () => {
     let el = render(1280);
     expect(el.querySelector('[data-layout]')?.getAttribute('data-layout')).toBe(

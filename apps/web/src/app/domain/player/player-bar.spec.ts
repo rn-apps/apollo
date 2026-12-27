@@ -3,6 +3,14 @@ import { Player } from './player';
 import { PlayerBar } from './player-bar';
 import type { PlayerItem } from './queue';
 
+const setWidth = (width: number) => {
+  Object.defineProperty(window, 'innerWidth', {
+    configurable: true,
+    value: width,
+  });
+  window.dispatchEvent(new Event('resize'));
+};
+
 const item = (id: number): PlayerItem => ({
   key: `track:${id}`,
   title: `Title ${id}`,
@@ -20,7 +28,34 @@ describe('player bar', () => {
       () => undefined,
     );
   });
-  afterEach(() => vi.restoreAllMocks());
+  afterEach(() => {
+    vi.restoreAllMocks();
+    setWidth(1024);
+  });
+
+  const create = async () => {
+    const fixture = TestBed.createComponent(PlayerBar);
+    await fixture.whenStable();
+    return {
+      fixture,
+      el: fixture.nativeElement as HTMLElement,
+      player: TestBed.inject(Player),
+    };
+  };
+  const named = (el: HTMLElement, name: string) =>
+    el.querySelector<HTMLButtonElement>(`button[aria-label="${name}"]`);
+  const leaf = (el: HTMLElement, text: string) =>
+    [...el.querySelectorAll('div, span')].find(
+      (e) => e.textContent?.trim() === text,
+    );
+  const setDuration = (el: HTMLElement, seconds: number) => {
+    const audio = el.querySelector('audio') as HTMLAudioElement;
+    Object.defineProperty(audio, 'duration', {
+      configurable: true,
+      value: seconds,
+    });
+    audio.dispatchEvent(new Event('durationchange'));
+  };
 
   it('S5.6.2: bar', async () => {
     const fixture = TestBed.createComponent(PlayerBar);
@@ -93,7 +128,7 @@ describe('player bar', () => {
 
     player.play([item(1)]);
     await fixture.whenStable();
-    expect(slider()).toBeNull();
+    expect(slider()?.getAttribute('aria-disabled')).toBe('true');
 
     const audio = el.querySelector('audio') as HTMLAudioElement;
     Object.defineProperty(audio, 'currentTime', {
@@ -121,5 +156,77 @@ describe('player bar', () => {
     await fixture.whenStable();
     expect(seek).toHaveBeenCalledTimes(1);
     expect(seek).toHaveBeenCalledWith(84);
+  });
+
+  it('S2.8.4: order', async () => {
+    const { fixture, el, player } = await create();
+    player.play([item(1), item(2)]);
+    setDuration(el, 225);
+    await fixture.whenStable();
+
+    const order = [
+      leaf(el, '♫'),
+      named(el, 'Previous'),
+      named(el, 'Play'),
+      named(el, 'Next'),
+      leaf(el, 'Title 1')?.parentElement,
+      named(el, 'Queue, 1 of 2'),
+      el.querySelector('rnf-slider'),
+      leaf(el, '0:00 / 3:45'),
+    ];
+    for (const [i, next] of order.slice(1).entries()) {
+      expect(
+        order[i]!.compareDocumentPosition(next!) &
+          Node.DOCUMENT_POSITION_FOLLOWING,
+        `element ${i + 1} follows element ${i}`,
+      ).toBeTruthy();
+    }
+  });
+
+  it('S2.8.4: always a seek bar', async () => {
+    const { fixture, el, player } = await create();
+    const slider = () => el.querySelector<HTMLElement>('[role="slider"]');
+    const places = () =>
+      ['Previous', 'Play', 'Next'].map((name) => {
+        const button = named(el, name)!;
+        return {
+          button,
+          at: [...button.parentElement!.children].indexOf(button),
+        };
+      });
+
+    expect(slider()?.getAttribute('aria-disabled')).toBe('true');
+    expect(slider()?.getAttribute('aria-valuetext')).toBe('Nothing playing');
+    expect(el.textContent).toContain('No preview selected');
+    expect(el.textContent).toContain('Play a track to preview it');
+    const before = places();
+
+    player.play([item(1), item(2)]);
+    setDuration(el, 225);
+    await fixture.whenStable();
+
+    expect(slider()?.getAttribute('aria-disabled')).toBeNull();
+    const after = places();
+    for (const [i, { button, at }] of after.entries()) {
+      expect(button).toBe(before[i].button);
+      expect(at).toBe(before[i].at);
+    }
+  });
+
+  it('S2.8.4: narrow (player)', async () => {
+    setWidth(390);
+    const { fixture, el, player } = await create();
+    player.play([item(1), item(2)]);
+    setDuration(el, 225);
+    await fixture.whenStable();
+
+    expect(el.querySelector('button[aria-label^="Queue"]')).toBeNull();
+    expect(el.querySelector('[role="slider"]')).toBeNull();
+    expect(el.textContent).not.toContain('3:45');
+    for (const name of ['Previous', 'Play', 'Next']) {
+      expect(named(el, name)).not.toBeNull();
+    }
+    expect(el.textContent).toContain('Title 1');
+    expect(el.querySelectorAll('audio').length).toBe(1);
   });
 });
