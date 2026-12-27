@@ -2,13 +2,14 @@
 
 |  |  |
 | -- | -- |
-| **State** | New |
+| **State** | Active |
+| **Start Date** | 2026-12-27 |
 
 <!-- BEGIN derived features -->
 
 | Feature | State | Iteration | Stories |
 | -- | -- | -- | -- |
-| [F8.1 — Inbox listing](F8.1-inbox-listing.md) | New | release-1 | 4 New |
+| [F8.1 — Inbox listing](F8.1-inbox-listing.md) | Active | release-1 | 3 New · 1 Closed |
 | [F8.2 — Staged edits](F8.2-staged-edits.md) | New | release-1 | 4 New |
 | [F8.3 — Tag check gates](F8.3-tag-check-gates.md) | New | release-1 | 2 New |
 | [F8.4 — Promotion](F8.4-promotion.md) | New | release-1 | 4 New |

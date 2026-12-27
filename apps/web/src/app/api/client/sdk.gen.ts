@@ -2,7 +2,7 @@
 
 import type { Client, ClientMeta, Options as Options2, RequestResult, TDataShape } from './client';
 import { client } from './client.gen';
-import type { AlbumsGetData, AlbumsGetErrors, AlbumsGetResponses, AlbumsListData, AlbumsListErrors, AlbumsListResponses, AlbumTracksListData, AlbumTracksListErrors, AlbumTracksListResponses, ArtworkGetData, ArtworkGetErrors, ArtworkGetResponses, AudioListData, AudioListErrors, AudioListResponses, BulkEditCreateData, BulkEditCreateErrors, BulkEditCreateResponses, CancelCreateData, CancelCreateErrors, CancelCreateResponses, CleanTagsCreateData, CleanTagsCreateErrors, CleanTagsCreateResponses, CommonTagsCreateData, CommonTagsCreateErrors, CommonTagsCreateResponses, EventsListData, EventsListErrors, EventsListResponses, FacetsGetData, FacetsGetErrors, FacetsGetResponses, FacetSummaryGetData, FacetSummaryGetErrors, FacetSummaryGetResponses, FacetTracksListData, FacetTracksListErrors, FacetTracksListResponses, FieldsListData, FieldsListErrors, FieldsListResponses, HealthzListData, HealthzListErrors, HealthzListResponses, JobsCreateData, JobsCreateErrors, JobsCreateResponses, JobsGetData, JobsGetErrors, JobsGetResponses, JobsListData, JobsListErrors, JobsListResponses, LivezListData, LivezListErrors, LivezListResponses, PauseCreateData, PauseCreateErrors, PauseCreateResponses, ReadyzListData, ReadyzListErrors, ReadyzListResponses, RefreshCreateData, RefreshCreateErrors, RefreshCreateResponses, ResumeCreateData, ResumeCreateErrors, ResumeCreateResponses, SettingsGetData, SettingsGetErrors, SettingsGetResponses, StatusListData, StatusListErrors, StatusListResponses, TracksGetData, TracksGetErrors, TracksGetResponses, TracksListData, TracksListErrors, TracksListResponses, TracksPatchData, TracksPatchErrors, TracksPatchResponses, UndoCreateData, UndoCreateErrors, UndoCreateResponses, WorkerListData, WorkerListErrors, WorkerListResponses } from './types.gen';
+import type { AlbumsGetData, AlbumsGetErrors, AlbumsGetResponses, AlbumsListData, AlbumsListErrors, AlbumsListResponses, AlbumTracksListData, AlbumTracksListErrors, AlbumTracksListResponses, ArtworkGetData, ArtworkGetErrors, ArtworkGetResponses, AudioListData, AudioListErrors, AudioListResponses, BulkEditCreateData, BulkEditCreateErrors, BulkEditCreateResponses, CancelCreateData, CancelCreateErrors, CancelCreateResponses, CleanTagsCreateData, CleanTagsCreateErrors, CleanTagsCreateResponses, CommonTagsCreateData, CommonTagsCreateErrors, CommonTagsCreateResponses, EventsListData, EventsListErrors, EventsListResponses, FacetsGetData, FacetsGetErrors, FacetsGetResponses, FacetSummaryGetData, FacetSummaryGetErrors, FacetSummaryGetResponses, FacetTracksListData, FacetTracksListErrors, FacetTracksListResponses, FieldsListData, FieldsListErrors, FieldsListResponses, HealthzListData, HealthzListErrors, HealthzListResponses, InboxListData, InboxListErrors, InboxListResponses, InboxProbeData, InboxProbeErrors, InboxProbeResponses, JobsCreateData, JobsCreateErrors, JobsCreateResponses, JobsGetData, JobsGetErrors, JobsGetResponses, JobsListData, JobsListErrors, JobsListResponses, LivezListData, LivezListErrors, LivezListResponses, PauseCreateData, PauseCreateErrors, PauseCreateResponses, ReadyzListData, ReadyzListErrors, ReadyzListResponses, RefreshCreateData, RefreshCreateErrors, RefreshCreateResponses, ResumeCreateData, ResumeCreateErrors, ResumeCreateResponses, SettingsGetData, SettingsGetErrors, SettingsGetResponses, StatusListData, StatusListErrors, StatusListResponses, TracksGetData, TracksGetErrors, TracksGetResponses, TracksListData, TracksListErrors, TracksListResponses, TracksPatchData, TracksPatchErrors, TracksPatchResponses, UndoCreateData, UndoCreateErrors, UndoCreateResponses, WorkerListData, WorkerListErrors, WorkerListResponses } from './types.gen';
 
 export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends boolean = boolean, TResponse = unknown> = Options2<TData, ThrowOnError, TResponse> & {
     /**
@@ -104,6 +104,20 @@ export const facetTracksList = <ThrowOnError extends boolean = false>(options: O
  * List every editable track field, in display order.
  */
 export const fieldsList = <ThrowOnError extends boolean = false>(options?: Options<FieldsListData, ThrowOnError>): RequestResult<FieldsListResponses, FieldsListErrors, ThrowOnError> => (options?.client ?? client).get<FieldsListResponses, FieldsListErrors, ThrowOnError>({ url: '/v1/fields', ...options });
+
+/**
+ * Get Inbox
+ *
+ * List staged files, optionally filtered by words and sorted by one field.
+ */
+export const inboxList = <ThrowOnError extends boolean = false>(options?: Options<InboxListData, ThrowOnError>): RequestResult<InboxListResponses, InboxListErrors, ThrowOnError> => (options?.client ?? client).get<InboxListResponses, InboxListErrors, ThrowOnError>({ url: '/v1/inbox', ...options });
+
+/**
+ * Probe Inbox File
+ *
+ * Return one staged file with all its tags.
+ */
+export const inboxProbe = <ThrowOnError extends boolean = false>(options: Options<InboxProbeData, ThrowOnError>): RequestResult<InboxProbeResponses, InboxProbeErrors, ThrowOnError> => (options.client ?? client).get<InboxProbeResponses, InboxProbeErrors, ThrowOnError>({ url: '/v1/inbox/probe', ...options });
 
 /**
  * List Jobs

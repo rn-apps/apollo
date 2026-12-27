@@ -406,6 +406,198 @@ export type HealthReport = {
 };
 
 /**
+ * InboxDetailOut
+ *
+ * One staged file with every editable tag.
+ */
+export type InboxDetailOut = {
+    /**
+     * Album
+     */
+    album?: string | null;
+    /**
+     * Albumartist
+     */
+    albumartist?: string | null;
+    /**
+     * Artist
+     */
+    artist?: string | null;
+    /**
+     * Bitrate
+     */
+    bitrate?: number | null;
+    /**
+     * Comp
+     */
+    comp?: boolean;
+    /**
+     * Composers
+     */
+    composers?: Array<string>;
+    /**
+     * Disc
+     */
+    disc?: number | null;
+    /**
+     * Disctotal
+     */
+    disctotal?: number | null;
+    /**
+     * Error
+     */
+    error?: string | null;
+    /**
+     * Filesize
+     */
+    filesize: number;
+    /**
+     * Format
+     */
+    format?: string | null;
+    /**
+     * Genres
+     */
+    genres?: Array<string>;
+    /**
+     * Grouping
+     */
+    grouping?: string | null;
+    /**
+     * Hasartwork
+     */
+    hasArtwork?: boolean;
+    /**
+     * Labels
+     */
+    labels?: Array<string>;
+    /**
+     * Language
+     */
+    language?: string | null;
+    /**
+     * Legacyid
+     */
+    legacyId?: string | null;
+    /**
+     * Length
+     */
+    length?: number | null;
+    /**
+     * Lyricists
+     */
+    lyricists?: Array<string>;
+    /**
+     * Mood
+     */
+    mood?: string | null;
+    /**
+     * Mtime
+     */
+    mtime: number;
+    /**
+     * Name
+     */
+    name: string;
+    /**
+     * Path
+     */
+    path: string;
+    /**
+     * Title
+     */
+    title?: string | null;
+    /**
+     * Track
+     */
+    track?: number | null;
+    /**
+     * Tracktotal
+     */
+    tracktotal?: number | null;
+    /**
+     * Year
+     */
+    year?: number | null;
+};
+
+/**
+ * InboxFileOut
+ *
+ * One staged file as the inbox list shows it.
+ */
+export type InboxFileOut = {
+    /**
+     * Album
+     */
+    album?: string | null;
+    /**
+     * Albumartist
+     */
+    albumartist?: string | null;
+    /**
+     * Artist
+     */
+    artist?: string | null;
+    /**
+     * Bitrate
+     */
+    bitrate?: number | null;
+    /**
+     * Composers
+     */
+    composers?: Array<string>;
+    /**
+     * Error
+     */
+    error?: string | null;
+    /**
+     * Filesize
+     */
+    filesize: number;
+    /**
+     * Format
+     */
+    format?: string | null;
+    /**
+     * Genres
+     */
+    genres?: Array<string>;
+    /**
+     * Hasartwork
+     */
+    hasArtwork?: boolean;
+    /**
+     * Language
+     */
+    language?: string | null;
+    /**
+     * Length
+     */
+    length?: number | null;
+    /**
+     * Mtime
+     */
+    mtime: number;
+    /**
+     * Name
+     */
+    name: string;
+    /**
+     * Path
+     */
+    path: string;
+    /**
+     * Title
+     */
+    title?: string | null;
+    /**
+     * Year
+     */
+    year?: number | null;
+};
+
+/**
  * JobDetail
  *
  * A job with its log, oldest line first.
@@ -584,6 +776,24 @@ export type PageAlbumOut = {
      * Items
      */
     items: Array<AlbumOut>;
+    /**
+     * Nextpagetoken
+     */
+    nextPageToken: string | null;
+    /**
+     * Totalsize
+     */
+    totalSize?: number | null;
+};
+
+/**
+ * Page[InboxFileOut]
+ */
+export type PageInboxFileOut = {
+    /**
+     * Items
+     */
+    items: Array<InboxFileOut>;
     /**
      * Nextpagetoken
      */
@@ -2256,6 +2466,186 @@ export type FieldsListResponses = {
 };
 
 export type FieldsListResponse = FieldsListResponses[keyof FieldsListResponses];
+
+export type InboxListData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * Pagesize
+         *
+         * Requested page size. Above 500 it is clamped to 500.
+         */
+        pageSize?: number | null;
+        /**
+         * Pagetoken
+         *
+         * The previous page's `nextPageToken`. Absent for the first page.
+         */
+        pageToken?: string | null;
+        /**
+         * Q
+         */
+        q?: string;
+        /**
+         * Sort
+         */
+        sort?: string | null;
+    };
+    url: '/v1/inbox';
+};
+
+export type InboxListErrors = {
+    /**
+     * Bad Request
+     */
+    400: ProblemDetail;
+    /**
+     * Unauthorized
+     */
+    401: ProblemDetail;
+    /**
+     * Forbidden
+     */
+    403: ProblemDetail;
+    /**
+     * Not Found
+     */
+    404: ProblemDetail;
+    /**
+     * Conflict
+     */
+    409: ProblemDetail;
+    /**
+     * Precondition Failed
+     */
+    412: ProblemDetail;
+    /**
+     * Content Too Large
+     */
+    413: ProblemDetail;
+    /**
+     * Unsupported Media Type
+     */
+    415: ProblemDetail;
+    /**
+     * Unprocessable Content
+     */
+    422: ProblemDetail;
+    /**
+     * Precondition Required
+     */
+    428: ProblemDetail;
+    /**
+     * Too Many Requests
+     */
+    429: ProblemDetail;
+    /**
+     * Internal Server Error
+     */
+    500: ProblemDetail;
+    /**
+     * Bad Gateway
+     */
+    502: ProblemDetail;
+    /**
+     * Service Unavailable
+     */
+    503: ProblemDetail;
+};
+
+export type InboxListError = InboxListErrors[keyof InboxListErrors];
+
+export type InboxListResponses = {
+    /**
+     * Successful Response
+     */
+    200: PageInboxFileOut;
+};
+
+export type InboxListResponse = InboxListResponses[keyof InboxListResponses];
+
+export type InboxProbeData = {
+    body?: never;
+    path?: never;
+    query: {
+        /**
+         * Path
+         */
+        path: string;
+    };
+    url: '/v1/inbox/probe';
+};
+
+export type InboxProbeErrors = {
+    /**
+     * Bad Request
+     */
+    400: ProblemDetail;
+    /**
+     * Unauthorized
+     */
+    401: ProblemDetail;
+    /**
+     * Forbidden
+     */
+    403: ProblemDetail;
+    /**
+     * Not Found
+     */
+    404: ProblemDetail;
+    /**
+     * Conflict
+     */
+    409: ProblemDetail;
+    /**
+     * Precondition Failed
+     */
+    412: ProblemDetail;
+    /**
+     * Content Too Large
+     */
+    413: ProblemDetail;
+    /**
+     * Unsupported Media Type
+     */
+    415: ProblemDetail;
+    /**
+     * Unprocessable Content
+     */
+    422: ProblemDetail;
+    /**
+     * Precondition Required
+     */
+    428: ProblemDetail;
+    /**
+     * Too Many Requests
+     */
+    429: ProblemDetail;
+    /**
+     * Internal Server Error
+     */
+    500: ProblemDetail;
+    /**
+     * Bad Gateway
+     */
+    502: ProblemDetail;
+    /**
+     * Service Unavailable
+     */
+    503: ProblemDetail;
+};
+
+export type InboxProbeError = InboxProbeErrors[keyof InboxProbeErrors];
+
+export type InboxProbeResponses = {
+    /**
+     * Successful Response
+     */
+    200: InboxDetailOut;
+};
+
+export type InboxProbeResponse = InboxProbeResponses[keyof InboxProbeResponses];
 
 export type JobsListData = {
     body?: never;

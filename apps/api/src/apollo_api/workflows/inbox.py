@@ -1,0 +1,173 @@
+"""The staged files in the inbox, read from their tags (F8.1)."""
+
+from __future__ import annotations
+
+import os
+import threading
+import unicodedata
+from collections.abc import Sequence
+from pathlib import Path
+from typing import Any
+
+from beets.library import Item
+from beets.util import bytestring_path
+from mediafile import MediaFile
+from pydantic import Field
+from rn_forge.commons import AppException
+from rn_forge.commons.fs.paths import PathUtils
+from rn_forge.web import NotFound, ValidationFailed, WireModel
+
+from apollo_api.index.dto import read_values
+from apollo_api.index.fields import FIELD_DESCRIPTORS
+from apollo_api.index.scan import AUDIO_EXT, audio_paths
+
+
+class InboxFileOut(WireModel):
+    """One staged file as the inbox list shows it."""
+
+    path: str
+    name: str
+    title: str | None = None
+    artist: str | None = None
+    album: str | None = None
+    albumartist: str | None = None
+    genres: list[str] = Field(default_factory=list)
+    composers: list[str] = Field(default_factory=list)
+    language: str | None = None
+    year: int | None = None
+    format: str | None = None
+    length: float | None = None
+    bitrate: int | None = None
+    filesize: int
+    has_artwork: bool = False
+    mtime: float
+    error: str | None = None
+
+
+class InboxDetailOut(InboxFileOut):
+    """One staged file with every editable tag."""
+
+    lyricists: list[str] = Field(default_factory=list)
+    labels: list[str] = Field(default_factory=list)
+    track: int | None = None
+    tracktotal: int | None = None
+    disc: int | None = None
+    disctotal: int | None = None
+    comp: bool = False
+    grouping: str | None = None
+    mood: str | None = None
+    legacy_id: str | None = None
+
+
+def _read(path: Path, relative: str, stat: os.stat_result) -> InboxDetailOut:
+    """Project one file, or describe why it cannot be read."""
+    base: dict[str, Any] = {
+        "path": relative,
+        "name": path.name,
+        "filesize": stat.st_size,
+        "mtime": stat.st_mtime,
+    }
+    try:
+        item: Any = Item.from_path(bytestring_path(str(path)))
+        has_artwork = bool(MediaFile(str(path)).images)  # pyright: ignore[reportUnknownMemberType, reportUnknownArgumentType]
+    except Exception as exc:  # noqa: BLE001  # beets exposes codec-specific exception classes
+        reason = str(getattr(exc, "reason", exc))
+        error = reason.removeprefix(f"{path}: ").replace(str(path), relative)
+        return InboxDetailOut.model_validate({**base, "error": error})
+    values: dict[str, Any] = {}
+    for field in FIELD_DESCRIPTORS:
+        if field.kind == "list":
+            values[field.name] = read_values(item, field.name)
+        elif field.kind == "boolean":
+            values[field.name] = bool(item.get(field.name))
+        else:
+            values[field.name] = item.get(field.name) or None
+    for name in ("length", "bitrate", "format"):
+        values[name] = item.get(name) or None
+    return InboxDetailOut.model_validate({**base, **values, "has_artwork": has_artwork})
+
+
+class InboxFiles:
+    """The inbox's files, each read once until it changes."""
+
+    def __init__(self, root: Path) -> None:
+        """Keep the inbox root and an empty set of projections."""
+        self._root = root.resolve()
+        self._kept: dict[Path, tuple[int, int, InboxDetailOut]] = {}
+        self._lock = threading.Lock()
+
+    def _project(self, path: Path) -> InboxDetailOut:
+        stat = path.stat()
+        kept = self._kept.get(path)
+        if kept is not None and kept[:2] == (stat.st_mtime_ns, stat.st_size):
+            return kept[2]
+        out = _read(path, path.relative_to(self._root).as_posix(), stat)
+        self._kept[path] = (stat.st_mtime_ns, stat.st_size, out)
+        return out
+
+    def all(self) -> list[InboxDetailOut]:
+        """Return every audio file in the inbox, in path order."""
+        with self._lock:
+            files: dict[Path, InboxDetailOut] = {}
+            for path in audio_paths(self._root):
+                if not path.resolve().is_relative_to(self._root):
+                    continue
+                try:
+                    files[path] = self._project(path)
+                except FileNotFoundError:
+                    continue
+            self._kept = {path: self._kept[path] for path in files}
+            return list(files.values())
+
+    def resolve(self, path: str) -> Path:
+        """Return the audio file at `path` inside the inbox, or raise `NotFound`."""
+        try:
+            resolved = PathUtils.assert_within(self._root, self._root / path)
+        except (AppException, ValueError) as exc:
+            raise NotFound("inbox file {} not found", path) from exc
+        if not resolved.is_file() or resolved.suffix.lower() not in AUDIO_EXT:
+            raise NotFound("inbox file {} not found", path)
+        return resolved
+
+    def get(self, path: str) -> InboxDetailOut:
+        """Return the one file at `path` inside the inbox."""
+        with self._lock:
+            return self._project(self.resolve(path))
+
+
+def _fold(text: str) -> str:
+    return unicodedata.normalize("NFC", text).casefold()
+
+
+def _matches(row: InboxDetailOut, words: Sequence[str]) -> bool:
+    texts = [_fold(t) for t in (row.name, row.title, row.artist, row.album) if t]
+    return all(any(word in text for text in texts) for word in words)
+
+
+def _sort_value(value: Any) -> Any:
+    if isinstance(value, str):
+        return value.casefold()
+    if isinstance(value, list):
+        return tuple(str(entry).casefold() for entry in value)  # pyright: ignore[reportUnknownVariableType, reportUnknownArgumentType]
+    return value
+
+
+def list_inbox(
+    files: Sequence[InboxDetailOut], *, q: str, sort: str | None
+) -> list[InboxDetailOut]:
+    """Filter the files by plain words, then sort them by one field."""
+    words = _fold(q).split()
+    rows = [row for row in files if _matches(row, words)]
+    if sort is None:
+        return rows
+    wire = {f.alias or name: name for name, f in InboxFileOut.model_fields.items()}
+    field = wire.get(sort[:-1])
+    if field is None or sort[-1] not in "+-":
+        raise ValidationFailed("sort {} is not a field followed by + or -", sort)
+    present = [row for row in rows if getattr(row, field) not in (None, [])]
+    missing = [row for row in rows if getattr(row, field) in (None, [])]
+    present.sort(
+        key=lambda row: _sort_value(getattr(row, field)),
+        reverse=sort.endswith("-"),
+    )
+    return present + missing

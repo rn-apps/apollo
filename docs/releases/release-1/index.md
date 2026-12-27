@@ -69,7 +69,7 @@ contract and the test harness).
 | [F6.5 — Identity editor](../../specs/epics/E1-E10/E6-tag-editing/F6.5-identity-editor.md) | E6 | Active |
 | [F6.6 — Album edit](../../specs/epics/E1-E10/E6-tag-editing/F6.6-album-edit.md) | E6 | Active |
 | [F7.7 — Showing track artwork](../../specs/epics/E1-E10/E7-artwork-and-annotations/F7.7-showing-artwork.md) | E7 | Active |
-| [F8.1 — Inbox listing](../../specs/epics/E1-E10/E8-inbox-and-intake/F8.1-inbox-listing.md) | E8 | New |
+| [F8.1 — Inbox listing](../../specs/epics/E1-E10/E8-inbox-and-intake/F8.1-inbox-listing.md) | E8 | Active |
 | [F8.2 — Staged edits](../../specs/epics/E1-E10/E8-inbox-and-intake/F8.2-staged-edits.md) | E8 | New |
 | [F8.3 — Tag check gates](../../specs/epics/E1-E10/E8-inbox-and-intake/F8.3-tag-check-gates.md) | E8 | New |
 | [F8.4 — Promotion](../../specs/epics/E1-E10/E8-inbox-and-intake/F8.4-promotion.md) | E8 | New |

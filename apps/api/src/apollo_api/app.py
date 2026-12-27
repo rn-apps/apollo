@@ -37,10 +37,12 @@ from apollo_api.routes.audit import router as audit_router
 from apollo_api.routes.events import router as events_router
 from apollo_api.routes.facets import router as facets_router
 from apollo_api.routes.fields import router as fields_router
+from apollo_api.routes.inbox import router as inbox_router
 from apollo_api.routes.jobs import router as jobs_router
 from apollo_api.routes.settings import router as settings_router
 from apollo_api.routes.status import router as status_router
 from apollo_api.routes.tracks import router as tracks_router
+from apollo_api.workflows.inbox import InboxFiles
 
 MAX_BODY_BYTES: Final = 25 * 1024 * 1024
 
@@ -52,6 +54,7 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None]:
     """Prepare the runtime tree, start logging, migrate apollo.db, open it, the library actor, and start the job worker."""
     settings = get_settings()
     prepare(settings)
+    app.state.inbox = InboxFiles(settings.inbox_path)
     AppLogger.initialize(
         root_logger_name="apollo",
         level=logging.INFO,
@@ -114,6 +117,7 @@ def create_app(runner: CommandRunner | None = None) -> FastApiApp:
             events_router,
             status_router,
             tracks_router,
+            inbox_router,
             fields_router,
             albums_router,
             facets_router,
