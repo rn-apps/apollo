@@ -41,6 +41,7 @@ import {
   RnfGridColumnManager,
   RnfGridEmpty,
   RnfGridError,
+  RnfModals,
   RnfSelectionChip,
   RnfStateActions,
   RnfStateBlock,
@@ -49,7 +50,7 @@ import {
   RnfToolbar,
   RnfToolbarItem,
 } from '@rn-forge/ng-tailwind';
-import { skip } from 'rxjs';
+import { firstValueFrom, skip } from 'rxjs';
 import { fromCursorPages, refillPages } from '../../core/cursor-source';
 import type { ApolloKey } from '../../core/live/invalidation-keys';
 import { DurationPipe, MISSING } from '../../core/format';
@@ -64,7 +65,9 @@ import { Player } from '../player/player';
 import { trackPlayerItem } from '../player/track-item';
 import { loadColumns, saveColumns } from './column-store';
 import { COLUMN_SETS, ColumnSetName } from './columns';
+import { FilterPanel, FilterPanelData } from './filter-panel';
 import { MediaListSource, MediaRow } from './media-list';
+import { Filters, readFilters, writeFilters } from './query-filters';
 import { fromBeetsSort, toBeetsSort } from './sort';
 
 /** A link the empty state offers, such as where to fill the list. */
@@ -221,6 +224,18 @@ export const PLAY_ALL_LIMIT = 500;
           Copy link
         </button>
       }
+      @if (source().kind === 'track') {
+        <button
+          type="button"
+          rnfButton
+          variant="ghost"
+          class="flex-none"
+          [disabled]="filters() === null"
+          disabledReason="The query has an OR or an open quote"
+          (click)="filters() !== null && openFilters()">
+          {{ filtersLabel() }}
+        </button>
+      }
       <rnf-grid-column-manager
         class="flex-none"
         [grid]="grid"
@@ -319,6 +334,7 @@ export class Workspace implements OnInit {
   private readonly router = inject(Router);
   private readonly document = inject(DOCUMENT);
   private readonly toasts = inject(RnfToasts);
+  private readonly modals = inject(RnfModals);
   private readonly storage = inject(LocalStorageService);
   private readonly player = inject(Player);
   private readonly layout = inject(Viewport).layout;
@@ -351,6 +367,12 @@ export class Workspace implements OnInit {
       ? problemMessage(this.list.error())
       : null,
   );
+
+  protected readonly filters = computed(() => readFilters(this.url.q() ?? ''));
+  protected readonly filtersLabel = computed(() => {
+    const count = Object.keys(this.filters() ?? {}).length;
+    return count > 0 ? `Filters (${count})` : 'Filters';
+  });
 
   protected readonly columnSet = computed(() => COLUMN_SETS[this.columns()]);
   protected readonly columnState = linkedSignal(() =>
@@ -481,6 +503,18 @@ export class Workspace implements OnInit {
 
   protected clear(): void {
     this.url.q.set(null);
+  }
+
+  protected async openFilters(): Promise<void> {
+    const ref = this.modals.open<FilterPanel, FilterPanelData, Filters | null>(
+      FilterPanel,
+      { size: 'drawer', data: { filters: this.filters() ?? {} } },
+    );
+    const result = await firstValueFrom(ref.closed, {
+      defaultValue: undefined,
+    });
+    if (!result) return;
+    this.url.q.set(writeFilters(this.url.q() ?? '', result) || null);
   }
 
   /** Plays the list from the top, in its own order, up to the limit. */

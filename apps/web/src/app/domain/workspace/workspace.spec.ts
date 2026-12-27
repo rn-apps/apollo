@@ -1,3 +1,4 @@
+import { Dialog } from '@angular/cdk/dialog';
 import { CdkVirtualScrollViewport } from '@angular/cdk/scrolling';
 import { TestbedHarnessEnvironment } from '@angular/cdk/testing/testbed';
 import { HttpErrorResponse, HttpHeaders } from '@angular/common/http';
@@ -1188,6 +1189,182 @@ describe('workspace', () => {
           '[data-testid=workspace-empty]',
         ),
       ).toBeNull();
+    });
+  });
+
+  describe('filters', () => {
+    afterEach(async () => {
+      TestBed.inject(Dialog).closeAll();
+    });
+
+    const root = (fixture: ComponentFixture<unknown>) =>
+      fixture.nativeElement as HTMLElement;
+    const bar = (fixture: ComponentFixture<unknown>) =>
+      root(fixture).querySelector<HTMLElement>('[data-testid=workspace-bar]')!;
+    const filtersButton = (fixture: ComponentFixture<unknown>) =>
+      Array.from(bar(fixture).querySelectorAll('button')).find((b) =>
+        b.textContent?.trim().startsWith('Filters'),
+      );
+    const dialog = () =>
+      document.body.querySelector<HTMLElement>('[role=dialog]');
+    const labels = () =>
+      Array.from(dialog()!.querySelectorAll('.rnf-field-label')).map((l) =>
+        l.textContent?.trim(),
+      );
+    const input = (label: string) => {
+      const field = Array.from(dialog()!.querySelectorAll('rnf-field')).find(
+        (f) =>
+          f.querySelector('.rnf-field-label')?.textContent?.trim() === label,
+      )!;
+      return field.querySelector('input')!;
+    };
+    const values = () =>
+      ['Title', 'Artist', 'Album', 'Album artist', 'Genre', 'Year'].map(
+        (label) => input(label).value,
+      );
+    const q = () =>
+      TestBed.inject(Router).parseUrl(TestBed.inject(Router).url).queryParams[
+        'q'
+      ] as string | undefined;
+    const box = (fixture: ComponentFixture<unknown>) =>
+      root(fixture).querySelector<HTMLInputElement>('input[type=search]')!;
+
+    async function open(fixture: ComponentFixture<unknown>) {
+      filtersButton(fixture)!.click();
+      await settle(fixture);
+    }
+    async function type(
+      fixture: ComponentFixture<unknown>,
+      label: string,
+      value: string,
+    ) {
+      const el = input(label);
+      el.value = value;
+      el.dispatchEvent(new Event('input'));
+      await settle(fixture);
+    }
+    async function press(
+      fixture: ComponentFixture<unknown>,
+      text: 'Apply' | 'Cancel' | 'Clear filters',
+    ) {
+      Array.from(dialog()!.querySelectorAll('button'))
+        .find((b) => b.textContent?.trim() === text)!
+        .click();
+      await settle(fixture);
+    }
+
+    it('S4.2.9: opens', async () => {
+      const { fixture, grid } = await mount({});
+      await open(fixture);
+      expect(dialog()!.querySelector('h2')?.textContent?.trim()).toBe(
+        'Filters',
+      );
+      expect(labels()).toEqual([
+        'Title',
+        'Artist',
+        'Album',
+        'Album artist',
+        'Genre',
+        'Year',
+      ]);
+      expect((await grid.getRows()).length).toBe(3);
+    });
+
+    it('S4.2.9: writes q', async () => {
+      const source = createFakeMediaList();
+      const { fixture } = await mount({ source });
+      await open(fixture);
+      await type(fixture, 'Genre', 'Jazz');
+      await press(fixture, 'Apply');
+      expect(dialog()).toBeNull();
+      expect(q()).toBe("genres:'Jazz'");
+      expect(box(fixture).value).toBe("genres:'Jazz'");
+      expect(source.calls[source.calls.length - 1].query).toBe("genres:'Jazz'");
+
+      await open(fixture);
+      await type(fixture, 'Title', "it's 1:2");
+      await press(fixture, 'Apply');
+      await open(fixture);
+      expect(input('Title').value).toBe("it's 1:2");
+
+      await type(fixture, 'Year', '1959');
+      dialog()!
+        .querySelector('form')!
+        .dispatchEvent(new Event('submit', { cancelable: true }));
+      await settle(fixture);
+      expect(dialog()).toBeNull();
+      expect(q()).toBe(`genres:'Jazz' title:"it's 1:2" year:'1959'`);
+    });
+
+    it('S4.2.9: reads q', async () => {
+      const { fixture } = await mount(
+        {},
+        "/library?q=love genres:'Jazz' ^comp:1",
+      );
+      await open(fixture);
+      expect(values()).toEqual(['', '', '', '', 'Jazz', '']);
+      await type(fixture, 'Year', '1959');
+      await press(fixture, 'Apply');
+      expect(q()).toBe("love genres:'Jazz' ^comp:1 year:'1959'");
+    });
+
+    it('S4.2.9: count', async () => {
+      const { fixture } = await mount(
+        {},
+        "/library?q=love genres:'Jazz' ^comp:1",
+      );
+      expect(filtersButton(fixture)?.textContent?.trim()).toBe('Filters (1)');
+      await open(fixture);
+      await press(fixture, 'Clear filters');
+      expect(q()).toBe('love ^comp:1');
+      expect(filtersButton(fixture)?.textContent?.trim()).toBe('Filters');
+    });
+
+    it('S4.2.9: cancel', async () => {
+      const { fixture } = await mount({}, '/library?q=love');
+      await open(fixture);
+      await type(fixture, 'Genre', 'Jazz');
+      await press(fixture, 'Cancel');
+      expect(dialog()).toBeNull();
+      expect(q()).toBe('love');
+
+      await open(fixture);
+      await type(fixture, 'Genre', 'Jazz');
+      document.body.dispatchEvent(
+        new KeyboardEvent('keydown', {
+          key: 'Escape',
+          keyCode: 27,
+          bubbles: true,
+        }),
+      );
+      await settle(fixture);
+      expect(dialog()).toBeNull();
+      expect(q()).toBe('love');
+    });
+
+    it('S4.2.9: cannot filter', async () => {
+      const { fixture } = await mount({}, '/library?q=a , b');
+      const button = filtersButton(fixture)!;
+      expect(button.getAttribute('aria-disabled')).toBe('true');
+      button.focus();
+      const ids = (button.getAttribute('aria-describedby') ?? '').split(' ');
+      expect(
+        ids.some(
+          (id) =>
+            document.getElementById(id)?.textContent ===
+            'The query has an OR or an open quote',
+        ),
+      ).toBe(true);
+      button.click();
+      await settle(fixture);
+      expect(dialog()).toBeNull();
+
+      TestBed.resetTestingModule();
+      const inbox = await mount({
+        source: createFakeMediaList({ kind: 'inbox' }),
+        columns: 'inbox',
+      });
+      expect(filtersButton(inbox.fixture)).toBeUndefined();
     });
   });
 });
