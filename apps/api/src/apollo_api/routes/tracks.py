@@ -5,25 +5,34 @@ from __future__ import annotations
 import asyncio
 from functools import partial
 from pathlib import Path
-from typing import Annotated, Final
+from typing import Final
 
 from beets.library import Library
-from fastapi import APIRouter, Depends, Request, Response
+from fastapi import APIRouter, Depends, Query, Request, Response
 from fastapi.responses import FileResponse
 from rn_forge.commons import AppException
 from rn_forge.commons.fs.paths import PathUtils
 from rn_forge.sqlalchemy.jobs import JobWorker
-from rn_forge.web import DomainConflict, NotFound, Page, ValidationFailed
+from rn_forge.web import (
+    DEFAULT_PAGE_SIZE_PARAM,
+    DEFAULT_PAGE_TOKEN_PARAM,
+    DomainConflict,
+    NotFound,
+    Page,
+    ValidationFailed,
+    clamp_page_size,
+)
 
 from apollo_api.index.actor import LibraryActor
 from apollo_api.index.dto import TrackOut, track_out
+from apollo_api.index.facets import FACETS
 from apollo_api.index.fields import FIELD_DESCRIPTORS
 from apollo_api.index.paging import (
     BeetsPageRequest,
-    beets_page_params,
+    decode_page_token,
     encode_page_token,
 )
-from apollo_api.index.reads import get_track, list_tracks
+from apollo_api.index.reads import get_track, list_tracks, page_members
 from apollo_api.index.snapshot import invalidate_all
 from apollo_api.jobs.worker import JobType
 from apollo_api.media.artwork import ArtworkSize
@@ -53,8 +62,6 @@ from apollo_api.workflows.tracks import (
 
 router = APIRouter(prefix="/v1/tracks", tags=["tracks"])
 
-PAGE = beets_page_params()
-
 PREVIEW_LIMIT: Final = 200
 
 AUDIO_TYPES: Final = {".mp3": "audio/mpeg", ".m4a": "audio/mp4", ".flac": "audio/flac"}
@@ -62,13 +69,45 @@ AUDIO_TYPES: Final = {".mp3": "audio/mpeg", ".m4a": "audio/mp4", ".flac": "audio
 
 @router.get("")
 async def list_tracks_page(
-    request: Request, page: Annotated[BeetsPageRequest, Depends(PAGE)]
+    request: Request,
+    page_size: int | None = Query(
+        None,
+        alias=DEFAULT_PAGE_SIZE_PARAM,
+        description="Requested page size. Above 500 it is clamped to 500.",
+    ),
+    page_token: str | None = Query(
+        None,
+        alias=DEFAULT_PAGE_TOKEN_PARAM,
+        description="The previous page's `nextPageToken`. Absent for the first page.",
+    ),
+    q: str = Query(""),
+    sort: str | None = Query(None),
+    genre: str | None = Query(None),
+    artist: str | None = Query(None),
 ) -> Page[TrackOut]:
-    """List tracks matching a beets query, in beets sort order."""
+    """List tracks matching a beets query and an exact genre and album artist."""
     library: LibraryActor = request.app.state.library
-    items, total = await library.run(lambda lib: list_tracks(lib, page))
-    end = page.offset + len(items)
-    token = encode_page_token(end, page.query, page.sort) if end < total else None
+    genre = genre if genre and genre.strip() else ""
+    artist = artist if artist and artist.strip() else ""
+    # Unfiltered tokens stay bound to `q` alone.
+    bound = f"genre={genre}\0artist={artist}\0{q}" if genre or artist else q
+    size = clamp_page_size(page_size, default=100, cap=500)
+    offset = decode_page_token(page_token, bound, sort) if page_token is not None else 0
+    page = BeetsPageRequest(size=size, offset=offset, query=q, sort=sort)
+    selected = [
+        (await FACETS[field].get(library)).members.get(value, ())
+        for field, value in (("genres", genre), ("albumartist", artist))
+        if value
+    ]
+    if selected:
+        first, *rest = selected
+        allowed = [set(ids) for ids in rest]
+        members = [i for i in first if all(i in ids for ids in allowed)]
+        items, total = await library.run(lambda lib: page_members(lib, members, page))
+    else:
+        items, total = await library.run(lambda lib: list_tracks(lib, page))
+    end = offset + len(items)
+    token = encode_page_token(end, bound, sort) if end < total else None
     return Page(items=items, next_page_token=token, total_size=total)
 
 

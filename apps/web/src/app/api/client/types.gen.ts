@@ -2953,6 +2953,14 @@ export type TracksListData = {
          * Sort
          */
         sort?: string | null;
+        /**
+         * Genre
+         */
+        genre?: string | null;
+        /**
+         * Artist
+         */
+        artist?: string | null;
     };
     url: '/v1/tracks';
 };

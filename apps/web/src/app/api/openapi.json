@@ -5752,7 +5752,7 @@
     },
     "/v1/tracks": {
       "get": {
-        "description": "List tracks matching a beets query, in beets sort order.",
+        "description": "List tracks matching a beets query and an exact genre and album artist.",
         "operationId": "tracksList",
         "parameters": [
           {
@@ -5815,6 +5815,38 @@
                 }
               ],
               "title": "Sort"
+            }
+          },
+          {
+            "in": "query",
+            "name": "genre",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Genre"
+            }
+          },
+          {
+            "in": "query",
+            "name": "artist",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Artist"
             }
           }
         ],

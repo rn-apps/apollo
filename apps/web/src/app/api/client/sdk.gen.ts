@@ -178,7 +178,7 @@ export const refreshCreate = <ThrowOnError extends boolean = false>(options?: Op
 /**
  * List Tracks Page
  *
- * List tracks matching a beets query, in beets sort order.
+ * List tracks matching a beets query and an exact genre and album artist.
  */
 export const tracksList = <ThrowOnError extends boolean = false>(options?: Options<TracksListData, ThrowOnError>): RequestResult<TracksListResponses, TracksListErrors, ThrowOnError> => (options?.client ?? client).get<TracksListResponses, TracksListErrors, ThrowOnError>({ url: '/v1/tracks', ...options });
 
