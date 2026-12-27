@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import asyncio
-from typing import Annotated
+from typing import Annotated, Final
 
 from fastapi import APIRouter, Query, Request, Response
 from fastapi.responses import FileResponse
@@ -13,6 +13,7 @@ from rn_forge.web import (
     NotFound,
     ValidationFailed,
     clamp_page_size,
+    field_error,
 )
 
 from apollo_api.index.paging import decode_page_token, encode_page_token
@@ -24,6 +25,8 @@ from apollo_api.routes.artwork import artwork_response
 from apollo_api.routes.audio import audio_response
 from apollo_api.validation.check import CheckState, RequiredTag
 from apollo_api.workflows.audit import AuditBatch
+from apollo_api.workflows.bulk_edit import Operation, validate_operations
+from apollo_api.workflows.common_tags import CommonTagsOut, common_tags
 from apollo_api.workflows.inbox import (
     InboxDetailOut,
     InboxFileOut,
@@ -35,18 +38,26 @@ from apollo_api.workflows.inbox import (
 from apollo_api.workflows.inbox_edit import (
     STAGED_FIELDS,
     InboxApplyOut,
+    InboxBulkApplyOut,
+    InboxBulkEditIn,
     InboxChange,
     InboxCleanIn,
     InboxEditIn,
+    InboxFailureOut,
     InboxPlanOut,
+    InboxScope,
     apply_change,
+    plan_inbox_bulk_edit,
     plan_inbox_clean,
     plan_inbox_edit,
+    scope_files,
 )
 from apollo_api.workflows.plans import plan_token, require_plan_token
 from apollo_api.workflows.tracks import validate_changes
 
 router = APIRouter(prefix="/v1/inbox", tags=["inbox"])
+
+PREVIEW_LIMIT: Final = 200
 
 
 @router.get("", operation_id="inboxList")
@@ -180,3 +191,69 @@ async def clean_inbox_file(
         return _preview(change, len(change.item.after) if change.item else 0, token)
     require_plan_token(token, body.plan_token)
     return await _apply(request, AuditOp.FILE_REPLACE, change, body.path)
+
+
+@router.post("/common-tags", operation_id="inboxCommonTags")
+async def get_inbox_common_tags(request: Request, body: InboxScope) -> CommonTagsOut:
+    """Say which tag values the selected staged files share, mix or lack."""
+    inbox: InboxFiles = request.app.state.inbox
+    files = await asyncio.to_thread(scope_files, inbox, body.paths)
+    tags = [f.model_dump(by_alias=False) for f in files if f.error is None]
+    return common_tags(tags, STAGED_FIELDS)
+
+
+def _validate_staged_operations(operations: list[Operation]) -> None:
+    """Raise `ValidationFailed` for operations a staged file cannot take."""
+    errors = validate_operations(operations)
+    staged = {d.name for d in STAGED_FIELDS}
+    errors += [
+        field_error(("operations", index, "field"), "is not an editable field")
+        for index, operation in enumerate(operations)
+        # Only one the shared check accepts: the others already have an error.
+        if operation.field not in staged and not validate_operations([operation])
+    ]
+    if errors:
+        raise ValidationFailed("{} invalid field(s)", len(errors), errors=errors)
+
+
+@router.post("/bulk-edit", operation_id="inboxBulkEdit")
+async def bulk_edit_inbox_files(
+    request: Request, body: InboxBulkEditIn
+) -> InboxPlanOut | InboxBulkApplyOut:
+    """Dry-run tag operations over staged files into a plan, or apply it."""
+    _validate_staged_operations(body.operations)
+    inbox: InboxFiles = request.app.state.inbox
+    plan = await asyncio.to_thread(
+        plan_inbox_bulk_edit, inbox, body.paths, body.operations
+    )
+    token = plan_token(
+        "inbox.bulk-edit",
+        body.model_dump(by_alias=True),
+        [change.state for change in plan.changes],
+    )
+    if body.dry_run:
+        items = [change.item for change in plan.changes if change.item]
+        return InboxPlanOut(
+            items=items[:PREVIEW_LIMIT],
+            refusals=plan.refusals,
+            affected=len(items),
+            truncated=len(items) > PREVIEW_LIMIT,
+            plan_token=token,
+        )
+    require_plan_token(token, body.plan_token)
+    failed = [
+        InboxFailureOut(path=r.target.removeprefix("inbox:"), reason=r.message)
+        for r in plan.refusals
+    ]
+    changed = 0
+    async with AuditBatch(request.app.state.sessions) as batch:
+        for change in plan.changes:
+            error = await apply_change(
+                batch, AuditOp.TAG_WRITE, change, settings=get_settings()
+            )
+            if error is None:
+                changed += 1
+            else:
+                assert change.item is not None
+                failed.append(InboxFailureOut(path=change.item.path, reason=error))
+    return InboxBulkApplyOut(batch_id=batch.id, changed=changed, failed=failed)

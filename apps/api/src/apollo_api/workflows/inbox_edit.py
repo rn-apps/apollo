@@ -1,15 +1,16 @@
-"""Edit and clean one staged file: the bodies, the plans and the audited write."""
+"""Edit and clean staged files: the bodies, the plans and the audited write."""
 
 from __future__ import annotations
 
 import asyncio
 import os
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Final
 
-from rn_forge.web import DomainConflict, WireModel
+from pydantic import Field
+from rn_forge.web import DomainConflict, NotFound, WireModel
 
 from apollo_api.index.fields import FIELD_DESCRIPTORS
 from apollo_api.index.mutations import write_file_tags
@@ -17,6 +18,7 @@ from apollo_api.media.clean import inspect_tags
 from apollo_api.platform.models import AuditOp
 from apollo_api.platform.settings import Settings
 from apollo_api.workflows.audit import AuditBatch
+from apollo_api.workflows.bulk_edit import Operation, apply_operations
 from apollo_api.workflows.clean_tags import clean_changes, clean_file
 from apollo_api.workflows.inbox import InboxDetailOut, InboxFiles
 from apollo_api.workflows.plans import TagValue, TargetState
@@ -38,6 +40,20 @@ class InboxCleanIn(WireModel):
     """A clean of one staged file's native tags; a dry run unless `dry_run` is false."""
 
     path: str
+    dry_run: bool = True
+    plan_token: str | None = None
+
+
+class InboxScope(WireModel):
+    """A selection of staged files by inbox path."""
+
+    paths: list[str] = Field(min_length=1, max_length=1000)
+
+
+class InboxBulkEditIn(InboxScope):
+    """Tag operations over staged files; a dry run unless `dry_run` is false."""
+
+    operations: list[Operation] = Field(min_length=1, max_length=50)
     dry_run: bool = True
     plan_token: str | None = None
 
@@ -76,6 +92,21 @@ class InboxApplyOut(WireModel):
     file: InboxDetailOut
 
 
+class InboxFailureOut(WireModel):
+    """A staged file a bulk edit did not change, and why."""
+
+    path: str
+    reason: str
+
+
+class InboxBulkApplyOut(WireModel):
+    """What a bulk apply did: its audit batch, the count changed and the failures."""
+
+    batch_id: str
+    changed: int
+    failed: list[InboxFailureOut]
+
+
 @dataclass(frozen=True, slots=True)
 class InboxChange:
     """A staged file's plan: its item (None when empty), absolute path and state."""
@@ -83,6 +114,31 @@ class InboxChange:
     item: InboxPlanItemOut | None
     path: Path
     state: TargetState
+
+
+@dataclass(frozen=True, slots=True)
+class InboxBulkPlan:
+    """The changes of the files that would change, and the refused files."""
+
+    changes: list[InboxChange]
+    refusals: list[InboxRefusalOut]
+
+
+def _unreadable(path: str) -> str:
+    """Return why the file at `path` is refused."""
+    return f"inbox file {path} cannot be read"
+
+
+def scope_files(inbox: InboxFiles, paths: Sequence[str]) -> list[InboxDetailOut]:
+    """Return the paths' staged files, each once; unknown paths are dropped."""
+    files: dict[str, InboxDetailOut] = {}
+    for path in paths:
+        try:
+            file = inbox.get(path)
+        except NotFound:
+            continue
+        files.setdefault(file.path, file)
+    return list(files.values())
 
 
 def _open(inbox: InboxFiles, path: str) -> tuple[InboxDetailOut, Path, TargetState]:
@@ -127,6 +183,28 @@ def plan_inbox_edit(
     after = {k: v for k, v in wanted.items() if v != current.get(k)}
     before = {k: current.get(k) for k in after}
     return InboxChange(_item(file, before, after), absolute, state)
+
+
+def plan_inbox_bulk_edit(
+    inbox: InboxFiles, paths: Sequence[str], operations: Sequence[Operation]
+) -> InboxBulkPlan:
+    """Plan the valid operations over the staged files at `paths`."""
+    plan = InboxBulkPlan([], [])
+    for file in scope_files(inbox, paths):
+        if file.error is not None:
+            plan.refusals.append(
+                InboxRefusalOut(
+                    target=f"inbox:{file.path}",
+                    code="unreadable",
+                    message=_unreadable(file.path),
+                )
+            )
+            continue
+        changes = apply_operations(file.model_dump(by_alias=False), operations)
+        change = plan_inbox_edit(inbox, file.path, changes)
+        if change.item is not None:
+            plan.changes.append(change)
+    return plan
 
 
 def plan_inbox_clean(inbox: InboxFiles, path: str) -> InboxChange:

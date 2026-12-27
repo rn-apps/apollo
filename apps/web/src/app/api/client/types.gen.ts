@@ -439,6 +439,50 @@ export type InboxApplyOut = {
 };
 
 /**
+ * InboxBulkApplyOut
+ *
+ * What a bulk apply did: its audit batch, the count changed and the failures.
+ */
+export type InboxBulkApplyOut = {
+    /**
+     * Batchid
+     */
+    batchId: string;
+    /**
+     * Changed
+     */
+    changed: number;
+    /**
+     * Failed
+     */
+    failed: Array<InboxFailureOut>;
+};
+
+/**
+ * InboxBulkEditIn
+ *
+ * Tag operations over staged files; a dry run unless `dry_run` is false.
+ */
+export type InboxBulkEditIn = {
+    /**
+     * Dryrun
+     */
+    dryRun?: boolean;
+    /**
+     * Operations
+     */
+    operations: Array<Operation>;
+    /**
+     * Paths
+     */
+    paths: Array<string>;
+    /**
+     * Plantoken
+     */
+    planToken?: string | null;
+};
+
+/**
  * InboxCleanIn
  *
  * A clean of one staged file's native tags; a dry run unless `dry_run` is false.
@@ -599,6 +643,22 @@ export type InboxEditIn = {
      * Plantoken
      */
     planToken?: string | null;
+};
+
+/**
+ * InboxFailureOut
+ *
+ * A staged file a bulk edit did not change, and why.
+ */
+export type InboxFailureOut = {
+    /**
+     * Path
+     */
+    path: string;
+    /**
+     * Reason
+     */
+    reason: string;
 };
 
 /**
@@ -784,6 +844,18 @@ export type InboxRefusalOut = {
      * Target
      */
     target: string;
+};
+
+/**
+ * InboxScope
+ *
+ * A selection of staged files by inbox path.
+ */
+export type InboxScope = {
+    /**
+     * Paths
+     */
+    paths: Array<string>;
 };
 
 /**
@@ -2972,6 +3044,85 @@ export type InboxAudioResponses = {
     200: unknown;
 };
 
+export type InboxBulkEditData = {
+    body: InboxBulkEditIn;
+    path?: never;
+    query?: never;
+    url: '/v1/inbox/bulk-edit';
+};
+
+export type InboxBulkEditErrors = {
+    /**
+     * Bad Request
+     */
+    400: ProblemDetail;
+    /**
+     * Unauthorized
+     */
+    401: ProblemDetail;
+    /**
+     * Forbidden
+     */
+    403: ProblemDetail;
+    /**
+     * Not Found
+     */
+    404: ProblemDetail;
+    /**
+     * Conflict
+     */
+    409: ProblemDetail;
+    /**
+     * Precondition Failed
+     */
+    412: ProblemDetail;
+    /**
+     * Content Too Large
+     */
+    413: ProblemDetail;
+    /**
+     * Unsupported Media Type
+     */
+    415: ProblemDetail;
+    /**
+     * Unprocessable Content
+     */
+    422: ProblemDetail;
+    /**
+     * Precondition Required
+     */
+    428: ProblemDetail;
+    /**
+     * Too Many Requests
+     */
+    429: ProblemDetail;
+    /**
+     * Internal Server Error
+     */
+    500: ProblemDetail;
+    /**
+     * Bad Gateway
+     */
+    502: ProblemDetail;
+    /**
+     * Service Unavailable
+     */
+    503: ProblemDetail;
+};
+
+export type InboxBulkEditError = InboxBulkEditErrors[keyof InboxBulkEditErrors];
+
+export type InboxBulkEditResponses = {
+    /**
+     * Response Inboxbulkedit
+     *
+     * Successful Response
+     */
+    200: InboxPlanOut | InboxBulkApplyOut;
+};
+
+export type InboxBulkEditResponse = InboxBulkEditResponses[keyof InboxBulkEditResponses];
+
 export type InboxCleanTagsData = {
     body: InboxCleanIn;
     path?: never;
@@ -3050,6 +3201,83 @@ export type InboxCleanTagsResponses = {
 };
 
 export type InboxCleanTagsResponse = InboxCleanTagsResponses[keyof InboxCleanTagsResponses];
+
+export type InboxCommonTagsData = {
+    body: InboxScope;
+    path?: never;
+    query?: never;
+    url: '/v1/inbox/common-tags';
+};
+
+export type InboxCommonTagsErrors = {
+    /**
+     * Bad Request
+     */
+    400: ProblemDetail;
+    /**
+     * Unauthorized
+     */
+    401: ProblemDetail;
+    /**
+     * Forbidden
+     */
+    403: ProblemDetail;
+    /**
+     * Not Found
+     */
+    404: ProblemDetail;
+    /**
+     * Conflict
+     */
+    409: ProblemDetail;
+    /**
+     * Precondition Failed
+     */
+    412: ProblemDetail;
+    /**
+     * Content Too Large
+     */
+    413: ProblemDetail;
+    /**
+     * Unsupported Media Type
+     */
+    415: ProblemDetail;
+    /**
+     * Unprocessable Content
+     */
+    422: ProblemDetail;
+    /**
+     * Precondition Required
+     */
+    428: ProblemDetail;
+    /**
+     * Too Many Requests
+     */
+    429: ProblemDetail;
+    /**
+     * Internal Server Error
+     */
+    500: ProblemDetail;
+    /**
+     * Bad Gateway
+     */
+    502: ProblemDetail;
+    /**
+     * Service Unavailable
+     */
+    503: ProblemDetail;
+};
+
+export type InboxCommonTagsError = InboxCommonTagsErrors[keyof InboxCommonTagsErrors];
+
+export type InboxCommonTagsResponses = {
+    /**
+     * Successful Response
+     */
+    200: CommonTagsOut;
+};
+
+export type InboxCommonTagsResponse = InboxCommonTagsResponses[keyof InboxCommonTagsResponses];
 
 export type InboxEditData = {
     body: InboxEditIn;

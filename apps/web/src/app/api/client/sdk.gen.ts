@@ -2,7 +2,7 @@
 
 import type { Client, ClientMeta, Options as Options2, RequestResult, TDataShape } from './client';
 import { client } from './client.gen';
-import type { AlbumsGetData, AlbumsGetErrors, AlbumsGetResponses, AlbumsListData, AlbumsListErrors, AlbumsListResponses, AlbumTracksListData, AlbumTracksListErrors, AlbumTracksListResponses, ArtworkGetData, ArtworkGetErrors, ArtworkGetResponses, AudioListData, AudioListErrors, AudioListResponses, BulkEditCreateData, BulkEditCreateErrors, BulkEditCreateResponses, CancelCreateData, CancelCreateErrors, CancelCreateResponses, CleanTagsCreateData, CleanTagsCreateErrors, CleanTagsCreateResponses, CommonTagsCreateData, CommonTagsCreateErrors, CommonTagsCreateResponses, EventsListData, EventsListErrors, EventsListResponses, FacetsGetData, FacetsGetErrors, FacetsGetResponses, FacetSummaryGetData, FacetSummaryGetErrors, FacetSummaryGetResponses, FacetTracksListData, FacetTracksListErrors, FacetTracksListResponses, FieldsListData, FieldsListErrors, FieldsListResponses, HealthzListData, HealthzListErrors, HealthzListResponses, InboxArtworkData, InboxArtworkErrors, InboxArtworkResponses, InboxAudioData, InboxAudioErrors, InboxAudioResponses, InboxCleanTagsData, InboxCleanTagsErrors, InboxCleanTagsResponses, InboxEditData, InboxEditErrors, InboxEditResponses, InboxListData, InboxListErrors, InboxListResponses, InboxProbeData, InboxProbeErrors, InboxProbeResponses, IntakeCreateData, IntakeCreateErrors, IntakeCreateResponses, JobsCreateData, JobsCreateErrors, JobsCreateResponses, JobsGetData, JobsGetErrors, JobsGetResponses, JobsListData, JobsListErrors, JobsListResponses, LivezListData, LivezListErrors, LivezListResponses, PauseCreateData, PauseCreateErrors, PauseCreateResponses, ReadyzListData, ReadyzListErrors, ReadyzListResponses, RefreshCreateData, RefreshCreateErrors, RefreshCreateResponses, ResumeCreateData, ResumeCreateErrors, ResumeCreateResponses, SettingsGetData, SettingsGetErrors, SettingsGetResponses, StatusListData, StatusListErrors, StatusListResponses, TracksGetData, TracksGetErrors, TracksGetResponses, TracksListData, TracksListErrors, TracksListResponses, TracksPatchData, TracksPatchErrors, TracksPatchResponses, UndoCreateData, UndoCreateErrors, UndoCreateResponses, WorkerListData, WorkerListErrors, WorkerListResponses } from './types.gen';
+import type { AlbumsGetData, AlbumsGetErrors, AlbumsGetResponses, AlbumsListData, AlbumsListErrors, AlbumsListResponses, AlbumTracksListData, AlbumTracksListErrors, AlbumTracksListResponses, ArtworkGetData, ArtworkGetErrors, ArtworkGetResponses, AudioListData, AudioListErrors, AudioListResponses, BulkEditCreateData, BulkEditCreateErrors, BulkEditCreateResponses, CancelCreateData, CancelCreateErrors, CancelCreateResponses, CleanTagsCreateData, CleanTagsCreateErrors, CleanTagsCreateResponses, CommonTagsCreateData, CommonTagsCreateErrors, CommonTagsCreateResponses, EventsListData, EventsListErrors, EventsListResponses, FacetsGetData, FacetsGetErrors, FacetsGetResponses, FacetSummaryGetData, FacetSummaryGetErrors, FacetSummaryGetResponses, FacetTracksListData, FacetTracksListErrors, FacetTracksListResponses, FieldsListData, FieldsListErrors, FieldsListResponses, HealthzListData, HealthzListErrors, HealthzListResponses, InboxArtworkData, InboxArtworkErrors, InboxArtworkResponses, InboxAudioData, InboxAudioErrors, InboxAudioResponses, InboxBulkEditData, InboxBulkEditErrors, InboxBulkEditResponses, InboxCleanTagsData, InboxCleanTagsErrors, InboxCleanTagsResponses, InboxCommonTagsData, InboxCommonTagsErrors, InboxCommonTagsResponses, InboxEditData, InboxEditErrors, InboxEditResponses, InboxListData, InboxListErrors, InboxListResponses, InboxProbeData, InboxProbeErrors, InboxProbeResponses, IntakeCreateData, IntakeCreateErrors, IntakeCreateResponses, JobsCreateData, JobsCreateErrors, JobsCreateResponses, JobsGetData, JobsGetErrors, JobsGetResponses, JobsListData, JobsListErrors, JobsListResponses, LivezListData, LivezListErrors, LivezListResponses, PauseCreateData, PauseCreateErrors, PauseCreateResponses, ReadyzListData, ReadyzListErrors, ReadyzListResponses, RefreshCreateData, RefreshCreateErrors, RefreshCreateResponses, ResumeCreateData, ResumeCreateErrors, ResumeCreateResponses, SettingsGetData, SettingsGetErrors, SettingsGetResponses, StatusListData, StatusListErrors, StatusListResponses, TracksGetData, TracksGetErrors, TracksGetResponses, TracksListData, TracksListErrors, TracksListResponses, TracksPatchData, TracksPatchErrors, TracksPatchResponses, UndoCreateData, UndoCreateErrors, UndoCreateResponses, WorkerListData, WorkerListErrors, WorkerListResponses } from './types.gen';
 
 export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends boolean = boolean, TResponse = unknown> = Options2<TData, ThrowOnError, TResponse> & {
     /**
@@ -127,12 +127,40 @@ export const inboxArtwork = <ThrowOnError extends boolean = false>(options: Opti
 export const inboxAudio = <ThrowOnError extends boolean = false>(options: Options<InboxAudioData, ThrowOnError>): RequestResult<InboxAudioResponses, InboxAudioErrors, ThrowOnError> => (options.client ?? client).get<InboxAudioResponses, InboxAudioErrors, ThrowOnError>({ url: '/v1/inbox/audio', ...options });
 
 /**
+ * Bulk Edit Inbox Files
+ *
+ * Dry-run tag operations over staged files into a plan, or apply it.
+ */
+export const inboxBulkEdit = <ThrowOnError extends boolean = false>(options: Options<InboxBulkEditData, ThrowOnError>): RequestResult<InboxBulkEditResponses, InboxBulkEditErrors, ThrowOnError> => (options.client ?? client).post<InboxBulkEditResponses, InboxBulkEditErrors, ThrowOnError>({
+    url: '/v1/inbox/bulk-edit',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
  * Clean Inbox File
  *
  * Dry-run a staged file's native tag clean into a plan, or apply it.
  */
 export const inboxCleanTags = <ThrowOnError extends boolean = false>(options: Options<InboxCleanTagsData, ThrowOnError>): RequestResult<InboxCleanTagsResponses, InboxCleanTagsErrors, ThrowOnError> => (options.client ?? client).post<InboxCleanTagsResponses, InboxCleanTagsErrors, ThrowOnError>({
     url: '/v1/inbox/clean-tags',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Get Inbox Common Tags
+ *
+ * Say which tag values the selected staged files share, mix or lack.
+ */
+export const inboxCommonTags = <ThrowOnError extends boolean = false>(options: Options<InboxCommonTagsData, ThrowOnError>): RequestResult<InboxCommonTagsResponses, InboxCommonTagsErrors, ThrowOnError> => (options.client ?? client).post<InboxCommonTagsResponses, InboxCommonTagsErrors, ThrowOnError>({
+    url: '/v1/inbox/common-tags',
     ...options,
     headers: {
         'Content-Type': 'application/json',
