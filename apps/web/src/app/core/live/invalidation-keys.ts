@@ -17,5 +17,5 @@ export const JOB_INVALIDATES = {
   check: ['errors'],
   apple_stats: ['tracks'],
   trim: ['tracks', 'audit'],
-  undo: ['tracks', 'albums', 'facets', 'playlists', 'audit'],
+  undo: ['tracks', 'albums', 'facets', 'inbox', 'playlists', 'audit'],
 } as const satisfies Record<JobType, readonly ApolloKey[]>;

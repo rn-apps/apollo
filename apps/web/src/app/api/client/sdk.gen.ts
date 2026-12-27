@@ -2,7 +2,7 @@
 
 import type { Client, ClientMeta, Options as Options2, RequestResult, TDataShape } from './client';
 import { client } from './client.gen';
-import type { AlbumsGetData, AlbumsGetErrors, AlbumsGetResponses, AlbumsListData, AlbumsListErrors, AlbumsListResponses, AlbumTracksListData, AlbumTracksListErrors, AlbumTracksListResponses, ArtworkGetData, ArtworkGetErrors, ArtworkGetResponses, AudioListData, AudioListErrors, AudioListResponses, BulkEditCreateData, BulkEditCreateErrors, BulkEditCreateResponses, CancelCreateData, CancelCreateErrors, CancelCreateResponses, CleanTagsCreateData, CleanTagsCreateErrors, CleanTagsCreateResponses, CommonTagsCreateData, CommonTagsCreateErrors, CommonTagsCreateResponses, EventsListData, EventsListErrors, EventsListResponses, FacetsGetData, FacetsGetErrors, FacetsGetResponses, FacetSummaryGetData, FacetSummaryGetErrors, FacetSummaryGetResponses, FacetTracksListData, FacetTracksListErrors, FacetTracksListResponses, FieldsListData, FieldsListErrors, FieldsListResponses, HealthzListData, HealthzListErrors, HealthzListResponses, InboxArtworkData, InboxArtworkErrors, InboxArtworkResponses, InboxAudioData, InboxAudioErrors, InboxAudioResponses, InboxListData, InboxListErrors, InboxListResponses, InboxProbeData, InboxProbeErrors, InboxProbeResponses, IntakeCreateData, IntakeCreateErrors, IntakeCreateResponses, JobsCreateData, JobsCreateErrors, JobsCreateResponses, JobsGetData, JobsGetErrors, JobsGetResponses, JobsListData, JobsListErrors, JobsListResponses, LivezListData, LivezListErrors, LivezListResponses, PauseCreateData, PauseCreateErrors, PauseCreateResponses, ReadyzListData, ReadyzListErrors, ReadyzListResponses, RefreshCreateData, RefreshCreateErrors, RefreshCreateResponses, ResumeCreateData, ResumeCreateErrors, ResumeCreateResponses, SettingsGetData, SettingsGetErrors, SettingsGetResponses, StatusListData, StatusListErrors, StatusListResponses, TracksGetData, TracksGetErrors, TracksGetResponses, TracksListData, TracksListErrors, TracksListResponses, TracksPatchData, TracksPatchErrors, TracksPatchResponses, UndoCreateData, UndoCreateErrors, UndoCreateResponses, WorkerListData, WorkerListErrors, WorkerListResponses } from './types.gen';
+import type { AlbumsGetData, AlbumsGetErrors, AlbumsGetResponses, AlbumsListData, AlbumsListErrors, AlbumsListResponses, AlbumTracksListData, AlbumTracksListErrors, AlbumTracksListResponses, ArtworkGetData, ArtworkGetErrors, ArtworkGetResponses, AudioListData, AudioListErrors, AudioListResponses, BulkEditCreateData, BulkEditCreateErrors, BulkEditCreateResponses, CancelCreateData, CancelCreateErrors, CancelCreateResponses, CleanTagsCreateData, CleanTagsCreateErrors, CleanTagsCreateResponses, CommonTagsCreateData, CommonTagsCreateErrors, CommonTagsCreateResponses, EventsListData, EventsListErrors, EventsListResponses, FacetsGetData, FacetsGetErrors, FacetsGetResponses, FacetSummaryGetData, FacetSummaryGetErrors, FacetSummaryGetResponses, FacetTracksListData, FacetTracksListErrors, FacetTracksListResponses, FieldsListData, FieldsListErrors, FieldsListResponses, HealthzListData, HealthzListErrors, HealthzListResponses, InboxArtworkData, InboxArtworkErrors, InboxArtworkResponses, InboxAudioData, InboxAudioErrors, InboxAudioResponses, InboxCleanTagsData, InboxCleanTagsErrors, InboxCleanTagsResponses, InboxEditData, InboxEditErrors, InboxEditResponses, InboxListData, InboxListErrors, InboxListResponses, InboxProbeData, InboxProbeErrors, InboxProbeResponses, IntakeCreateData, IntakeCreateErrors, IntakeCreateResponses, JobsCreateData, JobsCreateErrors, JobsCreateResponses, JobsGetData, JobsGetErrors, JobsGetResponses, JobsListData, JobsListErrors, JobsListResponses, LivezListData, LivezListErrors, LivezListResponses, PauseCreateData, PauseCreateErrors, PauseCreateResponses, ReadyzListData, ReadyzListErrors, ReadyzListResponses, RefreshCreateData, RefreshCreateErrors, RefreshCreateResponses, ResumeCreateData, ResumeCreateErrors, ResumeCreateResponses, SettingsGetData, SettingsGetErrors, SettingsGetResponses, StatusListData, StatusListErrors, StatusListResponses, TracksGetData, TracksGetErrors, TracksGetResponses, TracksListData, TracksListErrors, TracksListResponses, TracksPatchData, TracksPatchErrors, TracksPatchResponses, UndoCreateData, UndoCreateErrors, UndoCreateResponses, WorkerListData, WorkerListErrors, WorkerListResponses } from './types.gen';
 
 export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends boolean = boolean, TResponse = unknown> = Options2<TData, ThrowOnError, TResponse> & {
     /**
@@ -125,6 +125,34 @@ export const inboxArtwork = <ThrowOnError extends boolean = false>(options: Opti
  * Stream a staged file; `Range` is answered with 206.
  */
 export const inboxAudio = <ThrowOnError extends boolean = false>(options: Options<InboxAudioData, ThrowOnError>): RequestResult<InboxAudioResponses, InboxAudioErrors, ThrowOnError> => (options.client ?? client).get<InboxAudioResponses, InboxAudioErrors, ThrowOnError>({ url: '/v1/inbox/audio', ...options });
+
+/**
+ * Clean Inbox File
+ *
+ * Dry-run a staged file's native tag clean into a plan, or apply it.
+ */
+export const inboxCleanTags = <ThrowOnError extends boolean = false>(options: Options<InboxCleanTagsData, ThrowOnError>): RequestResult<InboxCleanTagsResponses, InboxCleanTagsErrors, ThrowOnError> => (options.client ?? client).post<InboxCleanTagsResponses, InboxCleanTagsErrors, ThrowOnError>({
+    url: '/v1/inbox/clean-tags',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Edit Inbox File
+ *
+ * Dry-run a staged file's tag edit into a plan, or apply it against the token.
+ */
+export const inboxEdit = <ThrowOnError extends boolean = false>(options: Options<InboxEditData, ThrowOnError>): RequestResult<InboxEditResponses, InboxEditErrors, ThrowOnError> => (options.client ?? client).post<InboxEditResponses, InboxEditErrors, ThrowOnError>({
+    url: '/v1/inbox/edit',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
 
 /**
  * Probe Inbox File

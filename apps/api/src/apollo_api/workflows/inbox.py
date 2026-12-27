@@ -77,24 +77,9 @@ class InboxPage(Page[InboxFileOut]):
     missing: dict[RequiredTag, int]
 
 
-def _read(path: Path, relative: str, stat: os.stat_result) -> InboxDetailOut:
-    """Project one file, or describe why it cannot be read."""
-    base: dict[str, Any] = {
-        "path": relative,
-        "name": path.name,
-        "filesize": stat.st_size,
-        "mtime": stat.st_mtime,
-    }
-    try:
-        item: Any = Item.from_path(bytestring_path(str(path)))
-        has_artwork = bool(MediaFile(str(path)).images)  # pyright: ignore[reportUnknownMemberType, reportUnknownArgumentType]
-        report = inspect_tags(path)
-    except Exception as exc:  # noqa: BLE001  # beets exposes codec-specific exception classes
-        reason = str(getattr(exc, "reason", exc))
-        error = reason.removeprefix(f"{path}: ").replace(str(path), relative)
-        return InboxDetailOut.model_validate(
-            {**base, "error": error, "check": unreadable()}
-        )
+def read_tags(path: Path) -> dict[str, Any]:
+    """Read a file's tag values and audio properties; raise when it cannot be read."""
+    item: Any = Item.from_path(bytestring_path(str(path)))
     values: dict[str, Any] = {}
     for field in FIELD_DESCRIPTORS:
         if field.kind == "list":
@@ -105,6 +90,27 @@ def _read(path: Path, relative: str, stat: os.stat_result) -> InboxDetailOut:
             values[field.name] = item.get(field.name) or None
     for name in ("length", "bitrate", "format"):
         values[name] = item.get(name) or None
+    return values
+
+
+def _read(path: Path, relative: str, stat: os.stat_result) -> InboxDetailOut:
+    """Project one file, or describe why it cannot be read."""
+    base: dict[str, Any] = {
+        "path": relative,
+        "name": path.name,
+        "filesize": stat.st_size,
+        "mtime": stat.st_mtime,
+    }
+    try:
+        values = read_tags(path)
+        has_artwork = bool(MediaFile(str(path)).images)  # pyright: ignore[reportUnknownMemberType, reportUnknownArgumentType]
+        report = inspect_tags(path)
+    except Exception as exc:  # noqa: BLE001  # beets exposes codec-specific exception classes
+        reason = str(getattr(exc, "reason", exc))
+        error = reason.removeprefix(f"{path}: ").replace(str(path), relative)
+        return InboxDetailOut.model_validate(
+            {**base, "error": error, "check": unreadable()}
+        )
     check = check_tags(values, leftover_keys(report))
     return InboxDetailOut.model_validate(
         {**base, **values, "has_artwork": has_artwork, "check": check}

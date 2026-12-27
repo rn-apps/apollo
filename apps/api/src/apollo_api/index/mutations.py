@@ -22,16 +22,21 @@ def _item(lib: Library, item_id: int) -> Any:
     return item
 
 
-def write_tags(lib: Library, item_id: int, changes: Mapping[str, Any]) -> None:
-    """Write the changed fields to the file atomically, then to the index."""
-    item = _item(lib, item_id)
+def write_file_tags(path: Path, changes: Mapping[str, Any]) -> None:
+    """Write the changed fields that have a tag to the file, atomically."""
     fields = set(MediaFile.fields())
     file_changes = {k: v for k, v in changes.items() if k in fields}
     if file_changes:
-        with PathUtils.atomic_replace(item.filepath) as tmp:
+        with PathUtils.atomic_replace(path) as tmp:
             media = MediaFile(str(tmp))
             media.update(file_changes)  # pyright: ignore[reportUnknownMemberType]
             media.save()  # pyright: ignore[reportUnknownMemberType]
+
+
+def write_tags(lib: Library, item_id: int, changes: Mapping[str, Any]) -> None:
+    """Write the changed fields to the file atomically, then to the index."""
+    item = _item(lib, item_id)
+    write_file_tags(item.filepath, changes)
     for key, value in changes.items():
         item[key] = value
     if "disc" in changes:

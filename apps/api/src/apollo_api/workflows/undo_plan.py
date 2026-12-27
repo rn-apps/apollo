@@ -15,10 +15,14 @@ from apollo_api.index.actor import LibraryActor
 from apollo_api.index.dto import track_out
 from apollo_api.platform.models import AuditEntry, AuditOp, AuditState
 from apollo_api.workflows.audit import EXPORT_UNDO_REFUSED
+from apollo_api.workflows.inbox import read_tags
 from apollo_api.workflows.plans import PlanItemOut, RefusalOut, Relocation, TargetState
 
 CHANGED_SINCE: Final = "changed-since"
 NOT_UNDOABLE: Final = "not-undoable"
+
+#: Ops that, with no item id, act on a staged file and not on the library.
+_STAGED_OPS: Final = frozenset({AuditOp.TAG_WRITE, AuditOp.FILE_REPLACE})
 
 #: Ops whose `path_after` is a file on disk that must still exist.
 _FILE_OPS: Final = frozenset(
@@ -40,6 +44,16 @@ class UndoPlan:
     refusals: list[RefusalOut]
     refused: list[str]
     states: list[TargetState]
+    touches_library: bool
+
+
+def _staged_changed(entry: AuditEntry, path: str) -> bool:
+    """Whether a staged file no longer holds the tags the entry wrote."""
+    try:
+        current = read_tags(Path(path))
+    except Exception:  # noqa: BLE001  # beets exposes codec-specific exception classes
+        return True
+    return any(current.get(k) != v for k, v in (entry.tags_after or {}).items())
 
 
 def _refusal(
@@ -52,7 +66,11 @@ def _refusal(
     if op in _FILE_OPS and (path is None or not Path(path).exists()):
         return CHANGED_SINCE, f"{path} no longer exists"
     changed = (CHANGED_SINCE, f"track {entry.item_id} changed since this batch")
-    if op == AuditOp.TAG_WRITE:
+    if op == AuditOp.TAG_WRITE and entry.item_id is None:
+        assert path is not None  # a file op without a path was refused above
+        if _staged_changed(entry, path):
+            return CHANGED_SINCE, f"{path} changed since this batch"
+    elif op == AuditOp.TAG_WRITE:
         item = None if entry.item_id is None else lib.get_item(entry.item_id)
         if item is None:
             return changed
@@ -68,7 +86,10 @@ def _refusal(
 
 def _check(lib: Library, *, entries: list[AuditEntry]) -> UndoPlan:
     """Build the plan for the entries, in the order given."""
-    plan = UndoPlan([], [], [], [])
+    touches_library = any(
+        e.item_id is not None or e.op not in _STAGED_OPS for e in entries
+    )
+    plan = UndoPlan([], [], [], [], touches_library)
     # Entries are newest first, so the first move seen per item is its latest.
     moved: dict[int | None, str | None] = {}
     for entry in entries:

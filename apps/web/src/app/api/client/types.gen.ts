@@ -426,6 +426,39 @@ export type HealthReport = {
 };
 
 /**
+ * InboxApplyOut
+ *
+ * What an apply did: its audit batch and the file as now read.
+ */
+export type InboxApplyOut = {
+    /**
+     * Batchid
+     */
+    batchId: string;
+    file: InboxDetailOut;
+};
+
+/**
+ * InboxCleanIn
+ *
+ * A clean of one staged file's native tags; a dry run unless `dry_run` is false.
+ */
+export type InboxCleanIn = {
+    /**
+     * Dryrun
+     */
+    dryRun?: boolean;
+    /**
+     * Path
+     */
+    path: string;
+    /**
+     * Plantoken
+     */
+    planToken?: string | null;
+};
+
+/**
  * InboxDetailOut
  *
  * One staged file with every editable tag.
@@ -543,6 +576,32 @@ export type InboxDetailOut = {
 };
 
 /**
+ * InboxEditIn
+ *
+ * A tag edit of one staged file; a dry run unless `dry_run` is false.
+ */
+export type InboxEditIn = {
+    /**
+     * Changes
+     */
+    changes: {
+        [key: string]: TagValue;
+    };
+    /**
+     * Dryrun
+     */
+    dryRun?: boolean;
+    /**
+     * Path
+     */
+    path: string;
+    /**
+     * Plantoken
+     */
+    planToken?: string | null;
+};
+
+/**
  * InboxFileOut
  *
  * One staged file as the inbox list shows it.
@@ -649,6 +708,82 @@ export type InboxPage = {
      * Totalsize
      */
     totalSize?: number | null;
+};
+
+/**
+ * InboxPlanItemOut
+ *
+ * One staged file's change: only the changed tags, before and after.
+ */
+export type InboxPlanItemOut = {
+    /**
+     * After
+     */
+    after: {
+        [key: string]: TagValue;
+    };
+    /**
+     * Before
+     */
+    before: {
+        [key: string]: TagValue;
+    };
+    /**
+     * Path
+     */
+    path: string;
+    /**
+     * Target
+     */
+    target: string;
+};
+
+/**
+ * InboxPlanOut
+ *
+ * A dry run's exact plan over staged files.
+ */
+export type InboxPlanOut = {
+    /**
+     * Affected
+     */
+    affected: number;
+    /**
+     * Items
+     */
+    items: Array<InboxPlanItemOut>;
+    /**
+     * Plantoken
+     */
+    planToken: string;
+    /**
+     * Refusals
+     */
+    refusals: Array<InboxRefusalOut>;
+    /**
+     * Truncated
+     */
+    truncated: boolean;
+};
+
+/**
+ * InboxRefusalOut
+ *
+ * A staged file the plan will not touch, and why.
+ */
+export type InboxRefusalOut = {
+    /**
+     * Code
+     */
+    code: string;
+    /**
+     * Message
+     */
+    message: string;
+    /**
+     * Target
+     */
+    target: string;
 };
 
 /**
@@ -2836,6 +2971,164 @@ export type InboxAudioResponses = {
      */
     200: unknown;
 };
+
+export type InboxCleanTagsData = {
+    body: InboxCleanIn;
+    path?: never;
+    query?: never;
+    url: '/v1/inbox/clean-tags';
+};
+
+export type InboxCleanTagsErrors = {
+    /**
+     * Bad Request
+     */
+    400: ProblemDetail;
+    /**
+     * Unauthorized
+     */
+    401: ProblemDetail;
+    /**
+     * Forbidden
+     */
+    403: ProblemDetail;
+    /**
+     * Not Found
+     */
+    404: ProblemDetail;
+    /**
+     * Conflict
+     */
+    409: ProblemDetail;
+    /**
+     * Precondition Failed
+     */
+    412: ProblemDetail;
+    /**
+     * Content Too Large
+     */
+    413: ProblemDetail;
+    /**
+     * Unsupported Media Type
+     */
+    415: ProblemDetail;
+    /**
+     * Unprocessable Content
+     */
+    422: ProblemDetail;
+    /**
+     * Precondition Required
+     */
+    428: ProblemDetail;
+    /**
+     * Too Many Requests
+     */
+    429: ProblemDetail;
+    /**
+     * Internal Server Error
+     */
+    500: ProblemDetail;
+    /**
+     * Bad Gateway
+     */
+    502: ProblemDetail;
+    /**
+     * Service Unavailable
+     */
+    503: ProblemDetail;
+};
+
+export type InboxCleanTagsError = InboxCleanTagsErrors[keyof InboxCleanTagsErrors];
+
+export type InboxCleanTagsResponses = {
+    /**
+     * Response Inboxcleantags
+     *
+     * Successful Response
+     */
+    200: InboxPlanOut | InboxApplyOut;
+};
+
+export type InboxCleanTagsResponse = InboxCleanTagsResponses[keyof InboxCleanTagsResponses];
+
+export type InboxEditData = {
+    body: InboxEditIn;
+    path?: never;
+    query?: never;
+    url: '/v1/inbox/edit';
+};
+
+export type InboxEditErrors = {
+    /**
+     * Bad Request
+     */
+    400: ProblemDetail;
+    /**
+     * Unauthorized
+     */
+    401: ProblemDetail;
+    /**
+     * Forbidden
+     */
+    403: ProblemDetail;
+    /**
+     * Not Found
+     */
+    404: ProblemDetail;
+    /**
+     * Conflict
+     */
+    409: ProblemDetail;
+    /**
+     * Precondition Failed
+     */
+    412: ProblemDetail;
+    /**
+     * Content Too Large
+     */
+    413: ProblemDetail;
+    /**
+     * Unsupported Media Type
+     */
+    415: ProblemDetail;
+    /**
+     * Unprocessable Content
+     */
+    422: ProblemDetail;
+    /**
+     * Precondition Required
+     */
+    428: ProblemDetail;
+    /**
+     * Too Many Requests
+     */
+    429: ProblemDetail;
+    /**
+     * Internal Server Error
+     */
+    500: ProblemDetail;
+    /**
+     * Bad Gateway
+     */
+    502: ProblemDetail;
+    /**
+     * Service Unavailable
+     */
+    503: ProblemDetail;
+};
+
+export type InboxEditError = InboxEditErrors[keyof InboxEditErrors];
+
+export type InboxEditResponses = {
+    /**
+     * Response Inboxedit
+     *
+     * Successful Response
+     */
+    200: InboxPlanOut | InboxApplyOut;
+};
+
+export type InboxEditResponse = InboxEditResponses[keyof InboxEditResponses];
 
 export type InboxProbeData = {
     body?: never;

@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from fastapi import APIRouter, Depends, Request, Response
+from fastapi import APIRouter, Request, Response
 from rn_forge.sqlalchemy.jobs import JobWorker
 from rn_forge.web import NotFound, WireModel
 
@@ -25,7 +25,6 @@ class UndoIn(WireModel):
 @router.post(
     "/batches/{batch_id}/undo",
     operation_id="undoCreate",
-    dependencies=[Depends(require_capability("library_mutation"))],
     responses={202: {"model": JobSubmitted, "description": "The undo job is queued."}},
 )
 async def undo_batch(
@@ -40,6 +39,9 @@ async def undo_batch(
         )
     except LookupError as exc:
         raise NotFound("audit batch {} not found", batch_id) from exc
+    # A staged file is outside the library, so its undo needs no capability.
+    if plan.touches_library:
+        require_capability("library_mutation")(request)
     token = plan_token("audit.undo", {"batchId": batch_id}, plan.states)
     if body.dry_run:
         return PlanOut(

@@ -23,4 +23,8 @@ describe('job invalidation table', () => {
       expect(keys.length).toBeGreaterThan(0);
     }
   });
+
+  it('S8.2.1: undo refreshes the inbox', () => {
+    expect(JOB_INVALIDATES.undo).toContain('inbox');
+  });
 });

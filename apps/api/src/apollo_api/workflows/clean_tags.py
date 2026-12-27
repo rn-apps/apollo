@@ -34,7 +34,7 @@ class CleanPlan:
     state: TargetState
 
 
-def _changes(
+def clean_changes(
     report: CleanReport,
 ) -> tuple[dict[str, TagValue], dict[str, TagValue]]:
     """Return the report as before and after values by native key."""
@@ -61,13 +61,24 @@ def plan_clean(lib: Library, item_id: int) -> CleanPlan:
         mtime_ns = os.stat(path).st_mtime_ns
     except FileNotFoundError as exc:
         raise FileMissingError("track {} has no file on disk", item_id) from exc
-    before, after = _changes(inspect_tags(Path(path)))
+    before, after = clean_changes(inspect_tags(Path(path)))
     plan_item = (
         PlanItemOut(id=item_id, path=path, before=before, after=after)
         if after
         else None
     )
     return CleanPlan(plan_item, TargetState(item_id, path, mtime_ns, None))
+
+
+def clean_file(
+    path: Path, *, batch_id: str, step: AuditStep, root: Path, trash: Path
+) -> None:
+    """Back the file up to the batch's trash, then clean it."""
+    backup = trash_path_for(path, batch_id, root=root, trash=trash)
+    backup.parent.mkdir(parents=True, exist_ok=True)
+    shutil.copy2(path, backup)
+    step.updates["backup_path"] = str(backup)
+    clean(path)
 
 
 def apply_clean(
@@ -80,11 +91,11 @@ def apply_clean(
     settings: Settings,
 ) -> None:
     """Back the file up to the batch's trash, clean it and re-read it, on the actor."""
-    backup = trash_path_for(
-        path, batch_id, root=settings.library_root, trash=settings.trash_path
+    clean_file(
+        path,
+        batch_id=batch_id,
+        step=step,
+        root=settings.library_root,
+        trash=settings.trash_path,
     )
-    backup.parent.mkdir(parents=True, exist_ok=True)
-    shutil.copy2(path, backup)
-    step.updates["backup_path"] = str(backup)
-    clean(path)
     reread_item(lib, item_id)

@@ -11,14 +11,19 @@ from rn_forge.web import (
     DEFAULT_PAGE_SIZE_PARAM,
     DEFAULT_PAGE_TOKEN_PARAM,
     NotFound,
+    ValidationFailed,
     clamp_page_size,
 )
 
 from apollo_api.index.paging import decode_page_token, encode_page_token
 from apollo_api.media.artwork import ArtworkSize
+from apollo_api.platform.errors import WriteFailedError
+from apollo_api.platform.models import AuditOp
+from apollo_api.platform.settings import get_settings
 from apollo_api.routes.artwork import artwork_response
 from apollo_api.routes.audio import audio_response
 from apollo_api.validation.check import CheckState, RequiredTag
+from apollo_api.workflows.audit import AuditBatch
 from apollo_api.workflows.inbox import (
     InboxDetailOut,
     InboxFileOut,
@@ -27,6 +32,19 @@ from apollo_api.workflows.inbox import (
     count_checks,
     list_inbox,
 )
+from apollo_api.workflows.inbox_edit import (
+    STAGED_FIELDS,
+    InboxApplyOut,
+    InboxChange,
+    InboxCleanIn,
+    InboxEditIn,
+    InboxPlanOut,
+    apply_change,
+    plan_inbox_clean,
+    plan_inbox_edit,
+)
+from apollo_api.workflows.plans import plan_token, require_plan_token
+from apollo_api.workflows.tracks import validate_changes
 
 router = APIRouter(prefix="/v1/inbox", tags=["inbox"])
 
@@ -105,3 +123,60 @@ async def get_inbox_artwork(
     if response is None:
         raise NotFound("inbox file {} has no artwork", path)
     return response
+
+
+def _preview(change: InboxChange, affected: int, token: str) -> InboxPlanOut:
+    """Return the dry run's answer for one staged file."""
+    return InboxPlanOut(
+        items=[change.item] if change.item else [],
+        refusals=[],
+        affected=affected,
+        truncated=False,
+        plan_token=token,
+    )
+
+
+async def _apply(
+    request: Request, op: AuditOp, change: InboxChange, path: str
+) -> InboxApplyOut:
+    """Apply one staged file's change as its own batch and read the file again."""
+    async with AuditBatch(request.app.state.sessions) as batch:
+        error = await apply_change(batch, op, change, settings=get_settings())
+    if error is not None:
+        raise WriteFailedError("inbox file {} could not be written", path)
+    inbox: InboxFiles = request.app.state.inbox
+    file = await asyncio.to_thread(inbox.get, path)
+    return InboxApplyOut(batch_id=batch.id, file=file)
+
+
+@router.post("/edit", operation_id="inboxEdit")
+async def edit_inbox_file(
+    request: Request, body: InboxEditIn
+) -> InboxPlanOut | InboxApplyOut:
+    """Dry-run a staged file's tag edit into a plan, or apply it against the token."""
+    errors = validate_changes(body.changes, STAGED_FIELDS)
+    if errors:
+        raise ValidationFailed("{} invalid field(s)", len(errors), errors=errors)
+    inbox: InboxFiles = request.app.state.inbox
+    change = await asyncio.to_thread(plan_inbox_edit, inbox, body.path, body.changes)
+    token = plan_token("inbox.edit", body.model_dump(by_alias=True), [change.state])
+    if body.dry_run:
+        return _preview(change, 1 if change.item else 0, token)
+    require_plan_token(token, body.plan_token)
+    return await _apply(request, AuditOp.TAG_WRITE, change, body.path)
+
+
+@router.post("/clean-tags", operation_id="inboxCleanTags")
+async def clean_inbox_file(
+    request: Request, body: InboxCleanIn
+) -> InboxPlanOut | InboxApplyOut:
+    """Dry-run a staged file's native tag clean into a plan, or apply it."""
+    inbox: InboxFiles = request.app.state.inbox
+    change = await asyncio.to_thread(plan_inbox_clean, inbox, body.path)
+    token = plan_token(
+        "inbox.clean-tags", body.model_dump(by_alias=True), [change.state]
+    )
+    if body.dry_run:
+        return _preview(change, len(change.item.after) if change.item else 0, token)
+    require_plan_token(token, body.plan_token)
+    return await _apply(request, AuditOp.FILE_REPLACE, change, body.path)

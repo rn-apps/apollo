@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 from collections.abc import AsyncGenerator, Awaitable, Callable, Collection
 from contextlib import asynccontextmanager
 from dataclasses import dataclass, field
@@ -10,11 +11,18 @@ from pathlib import Path
 from typing import Any, Final, Self
 
 from rn_forge.commons import AppLogger
+from rn_forge.commons.fs.paths import PathUtils
 from sqlalchemy import delete, select
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from apollo_api.index.actor import LibraryActor
-from apollo_api.index.mutations import move_item, remove_item, reread_item, write_tags
+from apollo_api.index.mutations import (
+    move_item,
+    remove_item,
+    reread_item,
+    write_file_tags,
+    write_tags,
+)
 from apollo_api.index.scan import add_item
 from apollo_api.media.files import move_out, restore_into
 from apollo_api.media.trash import put
@@ -185,8 +193,17 @@ class UndoContext:
 type Inverse = Callable[[AuditEntry, UndoContext, AuditStep], Awaitable[None]]
 
 
+def _staged_path(entry: AuditEntry, settings: Settings) -> Path:
+    """Return the staged file of an entry with no item id, checked to be in the inbox."""
+    assert entry.path_before is not None
+    return PathUtils.assert_within(settings.inbox_path, entry.path_before)
+
+
 async def _undo_tag_write(entry: AuditEntry, ctx: UndoContext, step: AuditStep) -> None:
-    assert entry.item_id is not None
+    if entry.item_id is None:
+        path = _staged_path(entry, ctx.settings)
+        await asyncio.to_thread(write_file_tags, path, entry.tags_before or {})
+        return
     await ctx.library.run(
         partial(write_tags, item_id=entry.item_id, changes=entry.tags_before or {})
     )
@@ -223,20 +240,25 @@ PROMOTE_MUSIC_REFUSED: Final = (
 async def _undo_file_replace(
     entry: AuditEntry, ctx: UndoContext, step: AuditStep
 ) -> None:
-    assert entry.item_id is not None
     assert entry.path_before is not None
     assert entry.backup_path is not None
-    path = Path(entry.path_before)
     backup = Path(entry.backup_path)
     item_id = entry.item_id
     settings = ctx.settings
 
-    def act(lib: Any) -> None:
-        trashed = put(
-            path, ctx.batch.id, root=settings.library_root, trash=settings.trash_path
-        )
+    def swap(path: Path, root: Path) -> None:
+        trashed = put(path, ctx.batch.id, root=root, trash=settings.trash_path)
         step.updates["backup_path"] = str(trashed)
-        restore_into(backup, path, root=settings.library_root)
+        restore_into(backup, path, root=root)
+
+    if item_id is None:
+        staged = _staged_path(entry, settings)
+        await asyncio.to_thread(swap, staged, settings.inbox_path)
+        return
+    path = Path(entry.path_before)
+
+    def act(lib: Any) -> None:
+        swap(path, settings.library_root)
         reread_item(lib, item_id)
 
     await ctx.library.run(act)
