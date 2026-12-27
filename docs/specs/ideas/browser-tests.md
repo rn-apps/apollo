@@ -33,8 +33,8 @@ comparisons are out while the UI is still changing.
 ## Order
 
 1. The harness and the browse flow, as one story in
-   [E2](../epics/E1-E10/E2-frontend-foundation/index.md), once the core screens
-   settle.
+   [E2](../epics/E1-E10/E2-frontend-foundation/index.md), once the core
+   screens settle.
 1. Each write flow, with the feature that delivers it, in
    [E6](../epics/E1-E10/E6-tag-editing/index.md),
    [E7](../epics/E1-E10/E7-artwork-and-annotations/index.md) and
