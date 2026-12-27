@@ -7,6 +7,7 @@ from typing import Annotated, Final
 
 from fastapi import APIRouter, Depends, Query, Request, Response
 from fastapi.responses import FileResponse
+from rn_forge.sqlalchemy.jobs import JobWorker
 from rn_forge.web import (
     DEFAULT_PAGE_SIZE_PARAM,
     DEFAULT_PAGE_TOKEN_PARAM,
@@ -17,12 +18,14 @@ from rn_forge.web import (
 )
 
 from apollo_api.index.paging import decode_page_token, encode_page_token
+from apollo_api.jobs.worker import JobType
 from apollo_api.media.artwork import ArtworkSize
 from apollo_api.platform.errors import WriteFailedError
 from apollo_api.platform.models import AuditOp
 from apollo_api.platform.settings import get_settings
 from apollo_api.routes.artwork import artwork_response
 from apollo_api.routes.audio import audio_response
+from apollo_api.routes.jobs import JobSubmitted
 from apollo_api.routes.status import require_capability
 from apollo_api.validation.check import CheckState, RequiredTag
 from apollo_api.workflows.audit import AuditBatch
@@ -270,18 +273,42 @@ async def bulk_edit_inbox_files(
     "/promote",
     operation_id="inboxPromote",
     dependencies=[Depends(require_capability("library_mutation"))],
+    responses={
+        202: {"model": JobSubmitted, "description": "The promotion job is queued."}
+    },
 )
-async def promote_inbox_files(request: Request, body: PromoteIn) -> PromotePlanOut:
-    """Dry-run the promotion of staged files into the library."""
+async def promote_inbox_files(
+    request: Request, response: Response, body: PromoteIn
+) -> PromotePlanOut | JobSubmitted:
+    """Preview the promotion of staged files, or queue it as an `inbox_promote` job against the plan's token."""
     plan = await plan_promotion(
         request.app.state.library, request.app.state.inbox, body.paths
     )
-    ready = sum(p.item.state == "ready" for p in plan)
-    return PromotePlanOut(
-        items=[p.item for p in plan],
-        ready=ready,
-        blocked=len(plan) - ready,
-        plan_token=plan_token(
-            "inbox.promote", body.model_dump(by_alias=True), states(plan)
-        ),
+    ready = [p for p in plan if p.item.state == "ready"]
+    token = plan_token("inbox.promote", body.model_dump(by_alias=True), states(plan))
+    if body.dry_run:
+        return PromotePlanOut(
+            items=[p.item for p in plan],
+            ready=len(ready),
+            blocked=len(plan) - len(ready),
+            plan_token=token,
+        )
+    require_plan_token(token, body.plan_token)
+    if not ready:
+        raise ValidationFailed("no file is ready to promote")
+    worker: JobWorker = request.app.state.jobs
+    job_id = await worker.enqueue(
+        JobType.INBOX_PROMOTE,
+        {
+            "files": [
+                {
+                    "path": p.item.path,
+                    "destination": str(p.destination),
+                    "mtimeNs": p.mtime_ns,
+                }
+                for p in ready
+            ]
+        },
     )
+    response.status_code = 202
+    return JobSubmitted(job_id=job_id)

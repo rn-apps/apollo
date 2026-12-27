@@ -1825,7 +1825,8 @@
           "check",
           "apple_stats",
           "trim",
-          "undo"
+          "undo",
+          "inbox_promote"
         ],
         "title": "JobType",
         "type": "string"
@@ -2097,10 +2098,9 @@
         "type": "object"
       },
       "PromoteIn": {
-        "description": "A promotion of selected staged files; only a dry run is offered.",
+        "description": "A promotion of selected staged files: its dry run, or its apply.",
         "properties": {
           "dryRun": {
-            "const": true,
             "default": true,
             "title": "Dryrun",
             "type": "boolean"
@@ -2113,6 +2113,17 @@
             "minItems": 1,
             "title": "Paths",
             "type": "array"
+          },
+          "planToken": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Plantoken"
           }
         },
         "required": [
@@ -6879,7 +6890,7 @@
     },
     "/v1/inbox/promote": {
       "post": {
-        "description": "Dry-run the promotion of staged files into the library.",
+        "description": "Preview the promotion of staged files, or queue it as an `inbox_promote` job against the plan's token.",
         "operationId": "inboxPromote",
         "requestBody": {
           "content": {
@@ -6896,11 +6907,29 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/PromotePlanOut"
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/PromotePlanOut"
+                    },
+                    {
+                      "$ref": "#/components/schemas/JobSubmitted"
+                    }
+                  ],
+                  "title": "Response Inboxpromote"
                 }
               }
             },
             "description": "Successful Response"
+          },
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JobSubmitted"
+                }
+              }
+            },
+            "description": "The promotion job is queued."
           },
           "400": {
             "content": {

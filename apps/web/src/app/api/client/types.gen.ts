@@ -1079,7 +1079,7 @@ export type JobSubmitted = {
  *
  * Job types apollo runs; the keys of `JOB_SPECS`.
  */
-export type JobType = 'scan' | 'relocate' | 'bulk_edit' | 'download' | 'replace' | 'apple_sync' | 'intake' | 'artwork' | 'check' | 'apple_stats' | 'trim' | 'undo';
+export type JobType = 'scan' | 'relocate' | 'bulk_edit' | 'download' | 'replace' | 'apple_sync' | 'intake' | 'artwork' | 'check' | 'apple_stats' | 'trim' | 'undo' | 'inbox_promote';
 
 export type Operation = ({
     op: 'set';
@@ -1241,17 +1241,21 @@ export type ProblemDetail = {
 /**
  * PromoteIn
  *
- * A promotion of selected staged files; only a dry run is offered.
+ * A promotion of selected staged files: its dry run, or its apply.
  */
 export type PromoteIn = {
     /**
      * Dryrun
      */
-    dryRun?: true;
+    dryRun?: boolean;
     /**
      * Paths
      */
     paths: Array<string>;
+    /**
+     * Plantoken
+     */
+    planToken?: string | null;
 };
 
 /**
@@ -3598,9 +3602,15 @@ export type InboxPromoteError = InboxPromoteErrors[keyof InboxPromoteErrors];
 
 export type InboxPromoteResponses = {
     /**
+     * Response Inboxpromote
+     *
      * Successful Response
      */
-    200: PromotePlanOut;
+    200: PromotePlanOut | JobSubmitted;
+    /**
+     * The promotion job is queued.
+     */
+    202: JobSubmitted;
 };
 
 export type InboxPromoteResponse = InboxPromoteResponses[keyof InboxPromoteResponses];

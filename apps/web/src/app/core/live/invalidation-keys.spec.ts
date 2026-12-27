@@ -14,6 +14,7 @@ const ALL = Object.keys({
   apple_stats: true,
   trim: true,
   undo: true,
+  inbox_promote: true,
 } satisfies Record<JobType, true>) as JobType[];
 
 describe('job invalidation table', () => {
@@ -26,5 +27,15 @@ describe('job invalidation table', () => {
 
   it('S8.2.1: undo refreshes the inbox', () => {
     expect(JOB_INVALIDATES.undo).toContain('inbox');
+  });
+
+  it('S8.4.2: promotion refreshes the library and the inbox', () => {
+    expect(JOB_INVALIDATES.inbox_promote).toEqual([
+      'tracks',
+      'albums',
+      'facets',
+      'inbox',
+      'audit',
+    ]);
   });
 });

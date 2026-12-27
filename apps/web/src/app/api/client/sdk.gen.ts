@@ -192,7 +192,7 @@ export const inboxProbe = <ThrowOnError extends boolean = false>(options: Option
 /**
  * Promote Inbox Files
  *
- * Dry-run the promotion of staged files into the library.
+ * Preview the promotion of staged files, or queue it as an `inbox_promote` job against the plan's token.
  */
 export const inboxPromote = <ThrowOnError extends boolean = false>(options: Options<InboxPromoteData, ThrowOnError>): RequestResult<InboxPromoteResponses, InboxPromoteErrors, ThrowOnError> => (options.client ?? client).post<InboxPromoteResponses, InboxPromoteErrors, ThrowOnError>({
     url: '/v1/inbox/promote',

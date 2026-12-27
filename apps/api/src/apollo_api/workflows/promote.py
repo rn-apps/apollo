@@ -1,9 +1,11 @@
-"""Plan where each selected staged file would go in the library, or why not."""
+"""Plan where each selected staged file would go in the library, and move it there."""
 
 from __future__ import annotations
 
 import asyncio
 import os
+import shutil
+import tempfile
 from collections.abc import Sequence
 from dataclasses import dataclass
 from functools import partial
@@ -11,23 +13,31 @@ from pathlib import Path
 from typing import Final, Literal
 
 from beets.library import Library
+from rn_forge.commons import AppLogger
+from rn_forge.commons.fs.paths import PathUtils
 from rn_forge.web import WireModel
 
 from apollo_api.index.actor import LibraryActor
 from apollo_api.index.fields import FIELD_DESCRIPTORS
+from apollo_api.index.mutations import remove_item
+from apollo_api.index.scan import add_item
 from apollo_api.index.staged import staged_destination
+from apollo_api.platform.errors import PlanStaleError
+from apollo_api.platform.settings import Settings
 from apollo_api.validation.check import RequiredTag
 from apollo_api.workflows.inbox import InboxDetailOut, InboxFiles
 from apollo_api.workflows.inbox_edit import InboxScope, scope_files
 from apollo_api.workflows.plans import TargetState
 
 _LABELS: Final = {d.name: d.label for d in FIELD_DESCRIPTORS}
+_LOG = AppLogger.get_logger("apollo.promote")
 
 
 class PromoteIn(InboxScope):
-    """A promotion of selected staged files; only a dry run is offered."""
+    """A promotion of selected staged files: its dry run, or its apply."""
 
-    dry_run: Literal[True] = True
+    dry_run: bool = True
+    plan_token: str | None = None
 
 
 class PromoteReasonOut(WireModel):
@@ -161,3 +171,75 @@ async def plan_promotion(
     sources = [source for file, source, _ in files if not _refusals(file)]
     root, destinations = await library.run(partial(_destinations, sources=sources))
     return await asyncio.to_thread(_assemble, files, destinations, root)
+
+
+def _require_unchanged(source: Path, mtime_ns: int) -> None:
+    """Raise `PlanStaleError` when the source is not the file that was planned."""
+    if source.stat().st_mtime_ns != mtime_ns:
+        raise PlanStaleError("{} changed since the plan", source.name)
+
+
+def _sync(path: Path) -> None:
+    """Flush a file, or a folder's entries, to disk."""
+    descriptor = os.open(path, os.O_RDONLY)
+    try:
+        os.fsync(descriptor)
+    finally:
+        os.close(descriptor)
+
+
+def promote_file(
+    lib: Library,
+    source: Path,
+    destination: Path,
+    mtime_ns: int,
+    *,
+    settings: Settings,
+) -> int:
+    """Move a planned file into the library and index it, on the actor; return its id."""
+    PathUtils.assert_within(settings.inbox_path, source)
+    PathUtils.assert_within(settings.library_root, destination)
+    _require_unchanged(source, mtime_ns)
+    made = [folder for folder in destination.parents if not folder.exists()]
+    temporary: Path | None = None
+    published = False
+    item_id: int | None = None
+    try:
+        destination.parent.mkdir(parents=True, exist_ok=True)
+        # A short name: the destination's may already be as long as a name can be.
+        descriptor, name = tempfile.mkstemp(
+            dir=destination.parent, prefix=".promote-", suffix=".tmp"
+        )
+        os.close(descriptor)
+        temporary = Path(name)
+        shutil.copy2(source, temporary)
+        _sync(temporary)
+        PathUtils.move_no_clobber(temporary, destination)
+        published = True
+        for folder in (destination.parent, *(folder.parent for folder in made)):
+            _sync(folder)
+        item_id = add_item(lib, destination)
+        _require_unchanged(source, mtime_ns)
+        source.unlink()
+    except Exception:
+        # With the source gone, the library copy may be the only one.
+        kept = published and not source.exists()
+        if kept and item_id is not None:
+            return item_id
+        if item_id is not None:
+            remove_item(lib, item_id)
+        if published and not kept:
+            destination.unlink(missing_ok=True)
+        if temporary is not None:
+            temporary.unlink(missing_ok=True)
+        if made:
+            PathUtils.prune_empty_parents(destination.parent, made[-1].parent)
+        raise
+    # Outside the rollback: the library copy is now the only one.
+    try:
+        PathUtils.prune_empty_parents(source.parent, settings.inbox_path)
+    except OSError as exc:
+        _LOG.warning(
+            "inbox folder not pruned | path={} | error={}", source.parent, str(exc)
+        )
+    return item_id

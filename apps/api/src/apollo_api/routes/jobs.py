@@ -29,7 +29,9 @@ router = APIRouter(prefix="/v1/jobs", tags=["jobs"])
 PAGE = page_params(cap=100, default=50)
 
 #: Job types queued only through their own route, behind a plan token.
-ROUTE_ONLY: Final = frozenset({JobType.BULK_EDIT, JobType.INTAKE, JobType.UNDO})
+ROUTE_ONLY: Final = frozenset(
+    {JobType.BULK_EDIT, JobType.INBOX_PROMOTE, JobType.INTAKE, JobType.UNDO}
+)
 
 
 class JobSubmit(WireModel):

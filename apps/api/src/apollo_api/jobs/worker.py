@@ -15,6 +15,7 @@ from apollo_api.jobs.audit import undo_job
 from apollo_api.jobs.edit import bulk_edit
 from apollo_api.jobs.intake import intake
 from apollo_api.jobs.library import scan
+from apollo_api.jobs.promote import inbox_promote
 from apollo_api.platform.settings import Settings
 
 
@@ -33,6 +34,7 @@ class JobType(StrEnum):
     APPLE_STATS = "apple_stats"
     TRIM = "trim"
     UNDO = "undo"
+    INBOX_PROMOTE = "inbox_promote"
 
 
 @dataclass(frozen=True)
@@ -49,6 +51,7 @@ JOB_SPECS: Final[dict[JobType, JobSpec]] = {
     JobType.BULK_EDIT: JobSpec(bulk_edit, mutates_library=True),
     JobType.UNDO: JobSpec(undo_job, mutates_library=True),
     JobType.INTAKE: JobSpec(intake, mutates_library=False),
+    JobType.INBOX_PROMOTE: JobSpec(inbox_promote, mutates_library=True),
 }
 
 
