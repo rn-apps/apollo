@@ -36,15 +36,26 @@ import {
   RnfTabs,
   RnfTooltip,
 } from '@rn-forge/ng-tailwind';
-import { concat, firstValueFrom, of, switchMap } from 'rxjs';
+import {
+  catchError,
+  concat,
+  defer,
+  firstValueFrom,
+  of,
+  Subject,
+  switchMap,
+} from 'rxjs';
+import type { JobState } from '../../api/client';
 import { QualityPipe } from '../../core/format';
 import type { ApolloKey } from '../../core/live/invalidation-keys';
-import { DryRunFlow } from '../dry-run/dry-run-flow';
+import { BulkOperation } from '../bulk-edit/bulk';
+import { DryRunFlow, DryRunRequest } from '../dry-run/dry-run-flow';
 import { Artwork } from '../media/artwork';
 import { CheckBadge } from '../media/check-badge';
 import {
   ApplyResult,
   Capabilities,
+  EditorTarget,
   MediaAdapter,
   MediaItem,
   MediaOp,
@@ -57,16 +68,28 @@ import {
 } from '../media/media';
 import { encodeTarget } from '../media/target-codec';
 import { Player } from '../player/player';
+import { AlbumAdapter } from './album-adapter';
+import { AlbumForm } from './album-form';
 import { MediaReplaceForm } from './replace-form';
 import { MediaTagsForm } from './tags-form';
 import { MediaTrimForm } from './trim-form';
 
+/** An album's save that has queued its job; `trackId` is the album's first track. */
+export interface AlbumSave {
+  albumId: string;
+  jobId: string;
+  trackId: number;
+}
+
 /** What the media editor panel is opened with. */
 export interface MediaEditorData {
   adapters: Record<MediaTarget['kind'], MediaAdapter>;
-  list: readonly MediaTarget[];
+  /** Null where no route provides one; no album is in the list then. */
+  albums: AlbumAdapter | null;
+  albumSaved: Subject<AlbumSave>;
+  list: readonly EditorTarget[];
   index: number;
-  current: WritableSignal<MediaTarget | null>;
+  current: WritableSignal<EditorTarget | null>;
 }
 
 /** The confirm shown before edits are lost by a move or a close. */
@@ -89,6 +112,12 @@ const TABS: readonly { value: string; label: string; op: MediaOp }[] = [
   { value: 'checks', label: 'Checks', op: 'check' },
 ];
 
+/** An album has these only. */
+const ALBUM_TABS = TABS.filter((t) => ['tags', 'artwork'].includes(t.value));
+
+/** The fields an album's id is made of. */
+const ALBUM_ID_FIELDS = ['album', 'albumartist'];
+
 /** What a save changes that no job reports, by the kind of its target. */
 const SAVE_INVALIDATES: Record<MediaTarget['kind'], readonly ApolloKey[]> = {
   track: ['tracks', 'albums', 'facets', 'audit'],
@@ -100,6 +129,7 @@ const SAVE_INVALIDATES: Record<MediaTarget['kind'], readonly ApolloKey[]> = {
   selector: 'app-media-editor-panel',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
+    AlbumForm,
     Artwork,
     CheckBadge,
     MediaReplaceForm,
@@ -123,7 +153,7 @@ const SAVE_INVALIDATES: Record<MediaTarget['kind'], readonly ApolloKey[]> = {
     <rnf-modal [dirty]="dirty()" [discard]="discard">
       <div ngProjectAs="[rnfModalTitle]" class="flex items-center gap-2">
         <h2 rnfModalTitle class="min-w-0 flex-1 truncate">
-          {{ item()?.title }}
+          {{ head()?.title }}
         </h2>
         @if (hasList) {
           <button
@@ -148,34 +178,36 @@ const SAVE_INVALIDATES: Record<MediaTarget['kind'], readonly ApolloKey[]> = {
           </button>
         }
       </div>
-      @if (item(); as item) {
+      @if (head(); as head) {
         <div class="flex items-center gap-4">
           <app-artwork
             class="size-32 flex-none"
-            [url]="item.artworkUrl"
+            [url]="head.artworkUrl"
             [size]="256" />
           <div class="flex flex-col gap-1">
-            <p>{{ item.artist }}</p>
-            <div class="flex gap-2">
-              <rnf-status-badge
-                tone="neutral"
-                [label]="item.quality | quality" />
-              <app-check-badge [status]="item.check.status" />
-              @if (item.audioUrl !== null) {
-                <button
-                  type="button"
-                  rnfButton
-                  (click)="preview(item, item.audioUrl)">
-                  {{ previewing() ? 'Pause preview' : 'Preview' }}
-                </button>
-              }
-            </div>
+            <p>{{ head.artist }}</p>
+            @if (item(); as item) {
+              <div class="flex gap-2">
+                <rnf-status-badge
+                  tone="neutral"
+                  [label]="item.quality | quality" />
+                <app-check-badge [status]="item.check.status" />
+                @if (item.audioUrl !== null) {
+                  <button
+                    type="button"
+                    rnfButton
+                    (click)="preview(item, item.audioUrl)">
+                    {{ previewing() ? 'Pause preview' : 'Preview' }}
+                  </button>
+                }
+              </div>
+            }
           </div>
         </div>
       }
       <rnf-tabs [(selected)]="tab">
         <div rnfTabList ariaLabel="Editor sections">
-          @for (t of tabs; track t.value) {
+          @for (t of tabs(); track t.value) {
             <button
               rnfTab
               type="button"
@@ -193,55 +225,71 @@ const SAVE_INVALIDATES: Record<MediaTarget['kind'], readonly ApolloKey[]> = {
           @if (item(); as item) {
             <app-media-tags-form [item]="item" (changes)="edited($event)" />
           }
+          @if (album(); as album) {
+            <app-album-form
+              [album]="album"
+              [adapter]="albumAdapter().bulk"
+              [job]="job()?.id ?? null"
+              (operations)="operated($event)"
+              (jobEnded)="jobEnded($event)" />
+          }
         </div>
         <div rnfTabPanel value="artwork"></div>
-        <div rnfTabPanel value="trim">
-          @if (item(); as item) {
-            @if (dirty()) {
-              <p>Save or discard your edits first.</p>
+        @if (!isAlbum()) {
+          <div rnfTabPanel value="trim">
+            @if (item(); as item) {
+              @if (dirty()) {
+                <p>Save or discard your edits first.</p>
+              }
+              <app-media-trim-form
+                [item]="item"
+                [disabled]="dirty() || saving()"
+                (trimmed)="trim($event)" />
             }
-            <app-media-trim-form
-              [item]="item"
-              [disabled]="dirty() || saving()"
-              (trimmed)="trim($event)" />
-          }
-        </div>
-        <div rnfTabPanel value="replace">
-          @if (item(); as item) {
-            @if (dirty()) {
-              <p>Save or discard your edits first.</p>
+          </div>
+          <div rnfTabPanel value="replace">
+            @if (item(); as item) {
+              @if (dirty()) {
+                <p>Save or discard your edits first.</p>
+              }
+              <app-media-replace-form
+                [item]="item"
+                [adapter]="adapter()"
+                [disabled]="dirty() || saving()"
+                (replaced)="replace($event)" />
             }
-            <app-media-replace-form
-              [item]="item"
-              [adapter]="adapter()"
-              [disabled]="dirty() || saving()"
-              (replaced)="replace($event)" />
-          }
-        </div>
-        <div rnfTabPanel value="checks">
-          @if (item(); as item) {
-            @if (item.check.issues.length === 0) {
-              <p>No check issues</p>
-            } @else {
-              <ul>
-                @for (issue of item.check.issues; track $index) {
-                  <li>{{ issue.message }}</li>
-                }
-              </ul>
+          </div>
+          <div rnfTabPanel value="checks">
+            @if (item(); as item) {
+              @if (item.check.issues.length === 0) {
+                <p>No check issues</p>
+              } @else {
+                <ul>
+                  @for (issue of item.check.issues; track $index) {
+                    <li>{{ issue.message }}</li>
+                  }
+                </ul>
+              }
+              @if (pathMismatch()) {
+                <button
+                  type="button"
+                  rnfButton
+                  [disabled]="!caps().tags.available || dirty() || saving()"
+                  [disabledReason]="actionReason('tags')"
+                  (click)="fromPath()">
+                  Update tags from path
+                </button>
+              }
             }
-            @if (pathMismatch()) {
-              <button
-                type="button"
-                rnfButton
-                [disabled]="!caps().tags.available || dirty() || saving()"
-                [disabledReason]="actionReason('tags')"
-                (click)="fromPath()">
-                Update tags from path
-              </button>
-            }
-          }
-        </div>
+          </div>
+        }
       </rnf-tabs>
+      @if (loadFailure(); as failure) {
+        <rnf-state-block tone="danger" live="assertive">
+          <h3 rnfStateHeading>Could not load the album</h3>
+          <p>{{ message(failure.error) }}</p>
+        </rnf-state-block>
+      }
       @if (failure(); as failure) {
         <rnf-state-block tone="danger" live="assertive">
           <h3 rnfStateHeading>Could not save</h3>
@@ -305,44 +353,91 @@ export class MediaEditorPanel {
   protected readonly previousTooltip = `Previous item (${formatShortcut(PREVIOUS_SHORTCUT)})`;
   protected readonly nextTooltip = `Next item (${formatShortcut(NEXT_SHORTCUT)})`;
   protected readonly discard = DISCARD_CHANGES;
-  protected readonly tabs = TABS;
   protected readonly tab = signal<string>('tags');
   private readonly index = signal(this.data.index);
   private readonly target = computed(() => this.data.list[this.index()]);
+  protected readonly isAlbum = computed(() => this.target().kind === 'album');
+  protected readonly tabs = computed(() =>
+    this.isAlbum() ? ALBUM_TABS : TABS,
+  );
   protected readonly atStart = computed(() => this.index() === 0);
   protected readonly atEnd = computed(
     () => this.index() === this.data.list.length - 1,
   );
   protected readonly caps = computed<Capabilities>(() => {
     const t = this.target();
-    return this.data.adapters[t.kind].capabilities(t)();
+    return t.kind === 'album'
+      ? this.albumAdapter().capabilities()
+      : this.data.adapters[t.kind].capabilities(t)();
   });
+  /** The open item's adapter; not for an album. */
   protected readonly adapter = computed(
-    () => this.data.adapters[this.target().kind],
+    () => this.data.adapters[this.single().kind],
   );
   private confirming = false;
   /** The item whose first field takes the focus once it has rendered. */
-  private readonly focusing = signal<MediaTarget | null>(null);
+  private readonly focusing = signal<EditorTarget | null>(null);
 
   /** Whether the panel holds edits that a move or close would lose; the tags form sets it. */
   readonly dirty = signal(false);
   private readonly changes = signal<TagValues>({});
   private readonly reload = signal(0);
+  /** The album form's last operations. */
+  private readonly operations = signal<BulkOperation[]>([]);
+  /** The album save's job, with the operations it was given. */
+  protected readonly job = signal<{
+    id: string;
+    operations: BulkOperation[];
+  } | null>(null);
+  /** The last album load error, until the next load. */
+  protected readonly loadFailure = signal<{ error: unknown } | null>(null);
   protected readonly saving = signal(false);
   /** The last preview or apply error, until the next attempt or item. */
   protected readonly failure = signal<{ error: unknown } | null>(null);
   protected readonly message = problemMessage;
 
+  private readonly wanted = toObservable(
+    computed(() => ({ target: this.target(), n: this.reload() })),
+  );
+
+  /** The open track or inbox file; null for an album. */
   protected readonly item = toSignal(
-    toObservable(
-      computed(() => ({ target: this.target(), n: this.reload() })),
-    ).pipe(
+    this.wanted.pipe(
       switchMap(({ target: t }) =>
-        concat(of(null), this.data.adapters[t.kind].load(t)),
+        t.kind === 'album'
+          ? of(null)
+          : concat(of(null), this.data.adapters[t.kind].load(t)),
       ),
     ),
     { initialValue: null },
   );
+
+  /** The open album; null for anything else. */
+  protected readonly album = toSignal(
+    this.wanted.pipe(
+      switchMap(({ target: t }) =>
+        defer(() => {
+          this.loadFailure.set(null);
+          if (t.kind !== 'album') return of(null);
+          return concat(
+            of(null),
+            this.albumAdapter()
+              .load(t.id)
+              .pipe(
+                catchError((error: unknown) => {
+                  this.loadFailure.set({ error });
+                  return of(null);
+                }),
+              ),
+          );
+        }),
+      ),
+    ),
+    { initialValue: null },
+  );
+
+  /** What the header shows. */
+  protected readonly head = computed(() => this.item() ?? this.album());
 
   /** Whether the player is playing the open item. */
   protected readonly previewing = computed(
@@ -368,8 +463,8 @@ export class MediaEditorPanel {
       destroyRef,
     );
     effect(() => {
-      const op = TABS.find((t) => t.value === this.tab())?.op;
-      if (op !== undefined && op !== 'tags' && !this.caps()[op].available) {
+      const op = this.tabs().find((t) => t.value === this.tab())?.op;
+      if (op === undefined || (op !== 'tags' && !this.caps()[op].available)) {
         this.tab.set('tags');
       }
     });
@@ -418,8 +513,75 @@ export class MediaEditorPanel {
     this.dirty.set(Object.keys(changes).length > 0);
   }
 
+  protected operated(operations: BulkOperation[]): void {
+    this.operations.set(operations);
+    this.dirty.set(operations.length > 0);
+  }
+
+  protected jobEnded(state: JobState): void {
+    const job = this.job();
+    if (job === null) return;
+    if (state === 'succeeded') this.succeeded(job.operations);
+    else this.dirty.set(this.operations().length > 0);
+  }
+
+  /**
+   * A rename gives the album another id, so the drawer closes; else the album
+   * loads again. Returns whether the drawer stays open.
+   */
+  private succeeded(operations: BulkOperation[]): boolean {
+    this.job.set(null);
+    this.clear();
+    if (
+      operations.some((operation) => ALBUM_ID_FIELDS.includes(operation.field))
+    ) {
+      this.ref.close();
+      return false;
+    }
+    this.reload.update((n) => n + 1);
+    return true;
+  }
+
+  private saveAlbum(after?: () => void): Promise<void> {
+    const album = this.album();
+    if (album === null) return Promise.resolve();
+    const { bulk } = this.albumAdapter();
+    const index = this.index();
+    const operations = this.operations();
+    const { tracks } = album;
+    const [first] = tracks as Extract<MediaTarget, { kind: 'track' }>[];
+    this.job.set(null);
+    return this.run(
+      {
+        title: 'Edit album',
+        showJob: false,
+        preview: () => bulk.apply(tracks, operations, true),
+        apply: (token) => bulk.apply(tracks, operations, false, token),
+      },
+      (result) => {
+        const stayed = this.index() === index;
+        if ('jobId' in result) {
+          this.data.albumSaved.next({
+            albumId: album.target.id,
+            jobId: result.jobId,
+            trackId: first.id,
+          });
+          if (!stayed) return;
+          this.job.set({ id: result.jobId, operations });
+          this.dirty.set(false);
+        } else {
+          this.invalidation.invalidate(...SAVE_INVALIDATES.track);
+          // A closed drawer has nowhere to move.
+          if (!stayed || !this.succeeded(operations)) return;
+        }
+        after?.();
+      },
+    );
+  }
+
   protected save(after?: () => void): Promise<void> {
-    const target = this.target();
+    if (this.isAlbum()) return this.saveAlbum(after);
+    const target = this.single();
     const adapter = this.data.adapters[target.kind];
     const changes = this.changes();
     return this.apply(
@@ -441,12 +603,15 @@ export class MediaEditorPanel {
 
   private async moveToFirstField(): Promise<void> {
     this.tab.set('tags');
+    const fromAlbum = this.isAlbum();
     await this.move(1);
-    this.focusing.set(this.target());
+    // An album's fields load on their own, so its tab takes the focus.
+    if (fromAlbum) this.focusSelectedTab();
+    else this.focusing.set(this.target());
   }
 
   protected clean(): Promise<void> {
-    const target = this.target();
+    const target = this.single();
     const adapter = this.data.adapters[target.kind];
     return this.apply(
       'Clean tags',
@@ -456,7 +621,7 @@ export class MediaEditorPanel {
   }
 
   protected fromPath(): Promise<void> {
-    const target = this.target();
+    const target = this.single();
     const adapter = this.data.adapters[target.kind];
     return this.apply(
       'Update tags from path',
@@ -466,7 +631,7 @@ export class MediaEditorPanel {
   }
 
   protected trim(range: TrimRange): Promise<void> {
-    const target = this.target();
+    const target = this.single();
     const adapter = this.data.adapters[target.kind];
     return this.apply(
       'Trim',
@@ -476,7 +641,7 @@ export class MediaEditorPanel {
   }
 
   protected replace(source: ReplaceSource): Promise<void> {
-    const target = this.target();
+    const target = this.single();
     const adapter = this.data.adapters[target.kind];
     return this.apply(
       'Replace',
@@ -485,25 +650,32 @@ export class MediaEditorPanel {
     );
   }
 
-  private async apply(
+  private apply(
     title: string,
     preview: () => Promise<Plan>,
     apply: (token: string) => Promise<ApplyResult>,
     after = (): void => this.reload.update((n) => n + 1),
   ): Promise<void> {
-    const { kind } = this.target();
+    const { kind } = this.single();
+    return this.run({ title, preview, apply }, (result) => {
+      // A job invalidates when it ends; a batch has no job.
+      if (!('jobId' in result)) {
+        this.invalidation.invalidate(...SAVE_INVALIDATES[kind]);
+      }
+      this.clear();
+      after();
+    });
+  }
+
+  private async run(
+    request: DryRunRequest,
+    done: (result: ApplyResult) => void,
+  ): Promise<void> {
     this.saving.set(true);
     this.failure.set(null);
     try {
-      const result = await this.flow.run({ title, preview, apply });
-      if (result !== null) {
-        // A job invalidates when it ends; a batch has no job.
-        if (!('jobId' in result)) {
-          this.invalidation.invalidate(...SAVE_INVALIDATES[kind]);
-        }
-        this.clear();
-        after();
-      }
+      const result = await this.flow.run(request);
+      if (result !== null) done(result);
     } catch (error) {
       this.failure.set({ error });
     } finally {
@@ -513,7 +685,21 @@ export class MediaEditorPanel {
 
   private clear(): void {
     this.changes.set({});
+    this.operations.set([]);
     this.dirty.set(false);
+  }
+
+  /** Present whenever an album is open: the editor refuses one without it. */
+  protected albumAdapter(): AlbumAdapter {
+    if (this.data.albums === null) throw new Error('No album adapter');
+    return this.data.albums;
+  }
+
+  /** The target of everything only a track or inbox file has. */
+  private single(): MediaTarget {
+    const target = this.target();
+    if (target.kind === 'album') throw new Error('An album has no such action');
+    return target;
   }
 
   private async guard(): Promise<boolean> {
@@ -550,6 +736,17 @@ export class MediaEditorPanel {
     );
   }
 
+  private focusSelectedTab(): void {
+    afterNextRender(
+      () => {
+        this.host.nativeElement
+          .querySelector<HTMLElement>('[role="tab"][aria-selected="true"]')
+          ?.focus();
+      },
+      { injector: this.injector },
+    );
+  }
+
   private focusFirstField(): void {
     afterNextRender(
       () => {
@@ -573,6 +770,7 @@ export class MediaEditorPanel {
     if (next < 0 || next >= this.data.list.length) return;
     if (!(await this.guard())) return;
     this.focusing.set(null);
+    this.job.set(null);
     this.index.set(next);
     this.data.current.set(this.data.list[next]);
     this.clear();

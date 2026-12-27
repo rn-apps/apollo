@@ -219,6 +219,22 @@ describe('DryRunFlow', () => {
     expect(document.body.querySelector('app-job-progress')).toBeNull();
   });
 
+  it('S4.1.9: job not shown', async () => {
+    const result = TestBed.inject(DryRunFlow).run({
+      title: 'Edit album',
+      showJob: false,
+      preview: () => Promise.resolve(plan()),
+      apply: () => Promise.resolve({ jobId: 'j1' }),
+    });
+    await stable();
+    await stable();
+    await click('Apply');
+    expect(await result).toEqual({ jobId: 'j1' });
+    await stable();
+    await stable();
+    expect(document.body.querySelector('app-job-dialog')).toBeNull();
+  });
+
   it('S4.3.1: diff', async () => {
     const preview = vi.fn().mockResolvedValue(plan());
     const apply = vi.fn().mockResolvedValue({ batchId: 'b1' });

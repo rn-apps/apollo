@@ -4,6 +4,7 @@ import { BulkEdit } from '../bulk-edit/bulk-edit';
 import { TrackBulkAdapter } from '../bulk-edit/track-bulk-adapter';
 import { MEDIA_ADAPTERS } from '../media/media';
 import { TrackMediaAdapter } from '../media/track-adapter';
+import { ALBUM_ADAPTER, ApiAlbumAdapter } from './album-adapter';
 import { provideMediaEditor } from './media-editor';
 
 /** A track route's providers: the media editor and bulk edit over the track adapters. */
@@ -19,6 +20,8 @@ export function trackEditorProviders(): (Provider | EnvironmentProviders)[] {
       },
     },
     TrackBulkAdapter,
+    ApiAlbumAdapter,
+    { provide: ALBUM_ADAPTER, useExisting: ApiAlbumAdapter },
     BulkEdit,
     {
       provide: BULK_ADAPTERS,

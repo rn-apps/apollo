@@ -12,6 +12,8 @@ export interface DryRunRequest {
   title: string;
   preview: () => Promise<Plan>;
   apply: (token: string) => Promise<ApplyResult>;
+  /** Whether a job result opens the job dialog (default); false when the caller shows the job. */
+  showJob?: boolean;
 }
 
 /** Undoes one audit batch through the dry-run flow. */
@@ -50,7 +52,7 @@ export class DryRunFlow {
       if (!(await this.confirm(request.title, plan, notice))) return null;
       try {
         const result = await request.apply(plan.token);
-        this.report(request.title, result, offerUndo);
+        this.report(request, result, offerUndo);
         return result;
       } catch (error) {
         if (retried || !hasProblemType(error, '/problems/plan-stale')) {
@@ -62,8 +64,13 @@ export class DryRunFlow {
     }
   }
 
-  private report(title: string, result: ApplyResult, offerUndo: boolean): void {
+  private report(
+    { title, showJob = true }: DryRunRequest,
+    result: ApplyResult,
+    offerUndo: boolean,
+  ): void {
     if ('jobId' in result) {
+      if (!showJob) return;
       this.modals.open<JobDialog, JobDialogData>(JobDialog, {
         size: 'dialog',
         data: { title, jobId: result.jobId },

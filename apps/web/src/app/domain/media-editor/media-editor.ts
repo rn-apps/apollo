@@ -13,26 +13,40 @@ import {
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router } from '@angular/router';
 import { RnfModals } from '@rn-forge/ng-tailwind';
-import { filter, firstValueFrom } from 'rxjs';
-import { MEDIA_ADAPTERS, MediaTarget } from '../media/media';
-import { decodeTarget, encodeTarget } from '../media/target-codec';
-import { MediaEditorData, MediaEditorPanel } from './media-editor-panel';
+import { filter, firstValueFrom, Subject } from 'rxjs';
+import { EditorTarget, MEDIA_ADAPTERS } from '../media/media';
+import { decodeEditorTarget, encodeTarget } from '../media/target-codec';
+import { ALBUM_ADAPTER } from './album-adapter';
+import {
+  AlbumSave,
+  MediaEditorData,
+  MediaEditorPanel,
+} from './media-editor-panel';
+
+export type { AlbumSave } from './media-editor-panel';
 
 /** Opens the media editor panel; provided with MEDIA_ADAPTERS by provideMediaEditor(). */
 @Injectable()
 export class MediaEditor {
   private readonly modals = inject(RnfModals);
   private readonly adapters = inject(MEDIA_ADAPTERS);
-  private readonly state = signal<MediaTarget | null>(null);
+  private readonly albums = inject(ALBUM_ADAPTER, { optional: true });
+  private readonly state = signal<EditorTarget | null>(null);
+
+  /** Emits when an album's save has queued its job. */
+  readonly albumSaved = new Subject<AlbumSave>();
 
   /** The open panel's target, following previous/next; null when closed. */
-  readonly current: Signal<MediaTarget | null> = this.state.asReadonly();
+  readonly current: Signal<EditorTarget | null> = this.state.asReadonly();
 
   /** Opens the panel on `target` within `list` (default `[target]`); resolves when it closes. */
   async open(
-    target: MediaTarget,
-    list: readonly MediaTarget[] = [target],
+    target: EditorTarget,
+    list: readonly EditorTarget[] = [target],
   ): Promise<void> {
+    if (target.kind === 'album' && !this.albums) {
+      throw new Error('No album adapter');
+    }
     if (this.state() !== null) return;
     const key = encodeTarget(target);
     let index = list.findIndex((t) => encodeTarget(t) === key);
@@ -45,7 +59,14 @@ export class MediaEditor {
       MediaEditorPanel,
       {
         size: 'drawer',
-        data: { adapters: this.adapters, list, index, current: this.state },
+        data: {
+          adapters: this.adapters,
+          albums: this.albums,
+          albumSaved: this.albumSaved,
+          list,
+          index,
+          current: this.state,
+        },
       },
     );
     await firstValueFrom(ref.closed, { defaultValue: undefined });
@@ -85,7 +106,7 @@ function bind(): void {
       const item = urlItem();
       if (item === last) return;
       last = item;
-      const target = item === null ? null : decodeTarget(item);
+      const target = item === null ? null : decodeEditorTarget(item);
       if (target === null || editor.current() !== null) return;
       void editor.open(target);
     });

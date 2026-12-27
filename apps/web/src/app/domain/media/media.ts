@@ -5,6 +5,9 @@ import { Observable } from 'rxjs';
 export type MediaTarget =
   { kind: 'track'; id: number } | { kind: 'inbox'; path: string };
 
+/** What the media editor opens: one item, or all the tracks of one album. */
+export type EditorTarget = MediaTarget | { kind: 'album'; id: string };
+
 export type MediaOp =
   'tags' | 'clean' | 'artwork' | 'trim' | 'replace' | 'check';
 

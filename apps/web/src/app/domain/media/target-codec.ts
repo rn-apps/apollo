@@ -1,6 +1,7 @@
-import { MediaTarget } from './media';
+import { EditorTarget, MediaTarget } from './media';
 
-export function encodeTarget(t: MediaTarget): string {
+export function encodeTarget(t: EditorTarget): string {
+  if (t.kind === 'album') return `album:${t.id}`;
   return t.kind === 'track' ? `track:${t.id}` : `inbox:${t.path}`;
 }
 
@@ -16,4 +17,13 @@ export function decodeTarget(s: string): MediaTarget | null {
     return { kind: 'inbox', path: rest };
   }
   return null;
+}
+
+/** As `decodeTarget`, and `album:<id>` too. */
+export function decodeEditorTarget(s: string): EditorTarget | null {
+  if (s.startsWith('album:')) {
+    const id = s.slice('album:'.length);
+    return id.length > 0 ? { kind: 'album', id } : null;
+  }
+  return decodeTarget(s);
 }

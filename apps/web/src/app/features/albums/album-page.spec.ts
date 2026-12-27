@@ -13,13 +13,13 @@ import {
   provideCommandRegistry,
   provideRnForgeCoreConfig,
 } from '@rn-forge/ng/core';
-import { provideRnfToasts, RnfToasts } from '@rn-forge/ng-tailwind';
+import { provideRnfToasts } from '@rn-forge/ng-tailwind';
 import { GridHarness } from '@rn-forge/ng-tailwind/testing';
 import type { AlbumOut, TrackOut } from '../../api/client';
 import { provideApiClient } from '../../core/api-client';
 import type { JobFrame, StatusFrame } from '../../core/live/frames';
 import { LiveState } from '../../core/live/live-state';
-import { BulkEdit } from '../../domain/bulk-edit/bulk-edit';
+import { MediaEditor } from '../../domain/media-editor/media-editor';
 import { trackEditorProviders } from '../../domain/media-editor/track-editor-providers';
 import { AlbumPage } from './album-page';
 
@@ -69,8 +69,6 @@ const live = {
   lastFrames: signal(new Map<string, JobFrame>()),
 };
 
-const bulk = { open: vi.fn() };
-
 const jobFrame = (id: string, state: JobFrame['state']): JobFrame => ({
   id,
   type: 'bulk_edit',
@@ -103,17 +101,13 @@ describe('album page', () => {
     localStorage.clear();
     live.status.set(ready);
     live.lastFrames.set(new Map());
-    bulk.open.mockReset().mockResolvedValue({ jobId: 'j1' });
     TestBed.configureTestingModule({
       providers: [
         provideRouter([
           {
             path: 'albums/:id',
             component: AlbumPage,
-            providers: [
-              ...trackEditorProviders(),
-              { provide: BulkEdit, useValue: bulk },
-            ],
+            providers: trackEditorProviders(),
           },
           { path: 'albums', component: Albums },
         ]),
@@ -304,33 +298,23 @@ describe('album page', () => {
     (b.getAttribute('aria-describedby') ?? '')
       .split(' ')
       .map((id) => document.getElementById(id)?.textContent);
-  const isIds = (r: { urlWithParams: string }) => {
-    const url = new URL(r.urlWithParams, 'http://apollo.local');
-    return (
-      url.pathname.endsWith('/v1/albums/abc/tracks') &&
-      url.searchParams.get('pageSize') === '500'
-    );
-  };
-  const answerIds = async (ids: number[], nextPageToken: string | null) => {
-    const req = http.expectOne(isIds);
-    req.flush({
-      items: ids.map((id) => track(id, `T${id}`)),
-      nextPageToken,
-      totalSize: 12,
-    });
-    await next();
-    return req;
-  };
   const loadPage = async () => {
     await mount();
     await answerAlbum();
     await answerTracks([t1]);
   };
+  const editor = () => {
+    const found = harness.routeDebugElement?.injector.get(MediaEditor);
+    expect(found, 'MediaEditor').toBeTruthy();
+    return found as MediaEditor;
+  };
+  const save = async (albumId = 'abc') => {
+    editor().albumSaved.next({ albumId, jobId: 'j1', trackId: 1 });
+    await next();
+  };
   const edit = async () => {
     await loadPage();
-    editButton().click();
-    await next();
-    await answerIds([1, 2], null);
+    await save();
   };
   const emit = async (...frames: JobFrame[]) => {
     live.lastFrames.set(new Map(frames.map((f) => [f.id, f])));
@@ -339,30 +323,11 @@ describe('album page', () => {
 
   it('S6.6.1: edit album', async () => {
     await loadPage();
+    const open = vi.spyOn(editor(), 'open').mockResolvedValue(undefined);
     editButton().click();
     await next();
-    expect(editButton().getAttribute('aria-disabled')).toBe('true');
-    expect(description(editButton())).toContain("Loading the album's tracks");
-    const ids = Array.from({ length: 12 }, (_, i) => i + 1);
-    const first = await answerIds(ids.slice(0, 8), 'p2');
-    expect(param(first, 'pageToken')).toBeNull();
-    const second = await answerIds(ids.slice(8), null);
-    expect(param(second, 'pageToken')).toBe('p2');
-    expect(bulk.open).toHaveBeenCalledExactlyOnceWith(
-      ids.map((id) => ({ kind: 'track', id })),
-      {
-        fields: [
-          'album',
-          'albumartist',
-          'year',
-          'disctotal',
-          'genres',
-          'comp',
-          'labels',
-        ],
-      },
-    );
-    expect(editButton().getAttribute('aria-disabled')).not.toBe('true');
+    expect(open).toHaveBeenCalledExactlyOnceWith({ kind: 'album', id: 'abc' });
+    http.expectNone(anyTracks);
   });
 
   it('S6.6.1: renamed', async () => {
@@ -394,6 +359,14 @@ describe('album page', () => {
     http.expectNone(anyTracks);
   });
 
+  it("S4.1.9: another album's save", async () => {
+    await loadPage();
+    await save('def');
+    await emit(jobFrame('j1', 'succeeded'));
+    http.expectNone(isAlbum('abc'));
+    http.expectNone(anyTracks);
+  });
+
   it('S6.6.1: capability', async () => {
     live.status.set({
       ...ready,
@@ -402,40 +375,13 @@ describe('album page', () => {
       },
     });
     await loadPage();
+    const open = vi.spyOn(editor(), 'open');
     expect(editButton().getAttribute('aria-disabled')).toBe('true');
     editButton().focus();
     expect(description(editButton())).toContain('Sync is active');
     editButton().click();
     await next();
     http.expectNone(anyTracks);
-    expect(bulk.open).not.toHaveBeenCalled();
-  });
-
-  it('S6.6.1: page failure', async () => {
-    await loadPage();
-    editButton().click();
-    await next();
-    await answerIds([1], 'p2');
-    http
-      .expectOne((r) => r.url.includes('/v1/albums/abc/tracks'))
-      .flush(
-        {
-          type: '/problems/internal',
-          title: 'Error',
-          status: 500,
-          detail: 'The index is broken',
-        },
-        {
-          status: 500,
-          statusText: 'Error',
-          headers: { 'Content-Type': 'application/problem+json' },
-        },
-      );
-    await next();
-    expect(bulk.open).not.toHaveBeenCalled();
-    const toasts = TestBed.inject(RnfToasts).toasts();
-    expect(toasts.map((t) => t.options)).toEqual([
-      { message: 'The index is broken', tone: 'danger' },
-    ]);
+    expect(open).not.toHaveBeenCalled();
   });
 });

@@ -1,5 +1,5 @@
-import { decodeTarget, encodeTarget } from './target-codec';
-import { MediaTarget } from './media';
+import { decodeEditorTarget, decodeTarget, encodeTarget } from './target-codec';
+import { EditorTarget, MediaTarget } from './media';
 
 describe('S4.1.1: target codec', () => {
   const targets: MediaTarget[] = [
@@ -24,4 +24,18 @@ describe('S4.1.1: target codec', () => {
       expect(decodeTarget(s)).toBeNull();
     },
   );
+});
+
+it('S4.1.9: album codec', () => {
+  const targets: EditorTarget[] = [
+    { kind: 'album', id: 'abc' },
+    { kind: 'track', id: 42 },
+    { kind: 'inbox', path: 'a:b' },
+  ];
+  expect(encodeTarget(targets[0])).toBe('album:abc');
+  for (const target of targets) {
+    expect(decodeEditorTarget(encodeTarget(target))).toEqual(target);
+  }
+  expect(decodeEditorTarget('album:')).toBeNull();
+  expect(decodeTarget('album:abc')).toBeNull();
 });
