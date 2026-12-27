@@ -6,14 +6,24 @@ from fastapi import APIRouter, Query, Request
 from rn_forge.web import (
     DEFAULT_PAGE_SIZE_PARAM,
     DEFAULT_PAGE_TOKEN_PARAM,
+    NotFound,
     Page,
     ValidationFailed,
     clamp_page_size,
 )
 
 from apollo_api.index.actor import LibraryActor
+from apollo_api.index.albums import ALBUMS
 from apollo_api.index.dto import TrackOut
-from apollo_api.index.facets import FACET_FIELDS, FACETS, FacetOut, facet_out
+from apollo_api.index.facets import (
+    FACET_FIELDS,
+    FACETS,
+    LENGTHS,
+    FacetOut,
+    FacetSummaryOut,
+    facet_out,
+    facet_summary,
+)
 from apollo_api.index.paging import (
     BeetsPageRequest,
     decode_page_token,
@@ -65,3 +75,20 @@ async def facet_tracks_list(
     end = offset + len(items)
     token = encode_page_token(end, bound, sort) if end < total else None
     return Page(items=items, next_page_token=token, total_size=total)
+
+
+@router.get("/{field}/summary", operation_id="facetSummaryGet")
+async def facet_summary_get(
+    request: Request,
+    field: str,
+    value: str = Query(...),
+) -> FacetSummaryOut:
+    """Return the track count, album count and length of one value of the field."""
+    _check_field(field)
+    library: LibraryActor = request.app.state.library
+    members = (await FACETS[field].get(library)).members.get(value)
+    if members is None:
+        raise NotFound("no track has {} {}", field, value)
+    albums = await ALBUMS.get(library)
+    lengths = await LENGTHS.get(library)
+    return facet_summary(field, value, members, albums, lengths)

@@ -289,6 +289,34 @@ export type FacetOut = {
 };
 
 /**
+ * FacetSummaryOut
+ *
+ * What carries one value of a facet field: tracks, albums and length.
+ */
+export type FacetSummaryOut = {
+    /**
+     * Albumcount
+     */
+    albumCount: number;
+    /**
+     * Field
+     */
+    field: string;
+    /**
+     * Totallength
+     */
+    totalLength: number;
+    /**
+     * Trackcount
+     */
+    trackCount: number;
+    /**
+     * Value
+     */
+    value: string;
+};
+
+/**
  * FacetValue
  *
  * One value of a facet field and the number of tracks carrying it.
@@ -1961,6 +1989,93 @@ export type FacetsGetResponses = {
 };
 
 export type FacetsGetResponse = FacetsGetResponses[keyof FacetsGetResponses];
+
+export type FacetSummaryGetData = {
+    body?: never;
+    path: {
+        /**
+         * Field
+         */
+        field: string;
+    };
+    query: {
+        /**
+         * Value
+         */
+        value: string;
+    };
+    url: '/v1/facets/{field}/summary';
+};
+
+export type FacetSummaryGetErrors = {
+    /**
+     * Bad Request
+     */
+    400: ProblemDetail;
+    /**
+     * Unauthorized
+     */
+    401: ProblemDetail;
+    /**
+     * Forbidden
+     */
+    403: ProblemDetail;
+    /**
+     * Not Found
+     */
+    404: ProblemDetail;
+    /**
+     * Conflict
+     */
+    409: ProblemDetail;
+    /**
+     * Precondition Failed
+     */
+    412: ProblemDetail;
+    /**
+     * Content Too Large
+     */
+    413: ProblemDetail;
+    /**
+     * Unsupported Media Type
+     */
+    415: ProblemDetail;
+    /**
+     * Unprocessable Content
+     */
+    422: ProblemDetail;
+    /**
+     * Precondition Required
+     */
+    428: ProblemDetail;
+    /**
+     * Too Many Requests
+     */
+    429: ProblemDetail;
+    /**
+     * Internal Server Error
+     */
+    500: ProblemDetail;
+    /**
+     * Bad Gateway
+     */
+    502: ProblemDetail;
+    /**
+     * Service Unavailable
+     */
+    503: ProblemDetail;
+};
+
+export type FacetSummaryGetError = FacetSummaryGetErrors[keyof FacetSummaryGetErrors];
+
+export type FacetSummaryGetResponses = {
+    /**
+     * Successful Response
+     */
+    200: FacetSummaryOut;
+};
+
+export type FacetSummaryGetResponse = FacetSummaryGetResponses[keyof FacetSummaryGetResponses];
 
 export type FacetTracksListData = {
     body?: never;

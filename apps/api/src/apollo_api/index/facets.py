@@ -10,6 +10,7 @@ from typing import Any, Final, cast
 from beets.library import Library
 from rn_forge.web import WireModel
 
+from apollo_api.index.albums import AlbumIndex
 from apollo_api.index.dto import read_values
 from apollo_api.index.snapshot import Snapshot
 
@@ -48,6 +49,16 @@ class FacetOut(WireModel):
     values: list[FacetValue]
     truncated: bool
     total: int
+
+
+class FacetSummaryOut(WireModel):
+    """What carries one value of a facet field: tracks, albums and length."""
+
+    field: str
+    value: str
+    track_count: int
+    album_count: int
+    total_length: float
 
 
 def split_artists(text: str | None) -> list[str]:
@@ -109,6 +120,36 @@ def build_facet(field: str, lib: Library) -> FacetIndex:
 FACETS: Final = {
     f: Snapshot(partial(build_facet, f), name=f"facet:{f}") for f in FACET_FIELDS
 }
+
+
+def build_lengths(lib: Library) -> dict[int, float]:
+    """Read every track's length in seconds; runs on the actor."""
+    return {
+        cast("int", item.id): float(item.get("length") or 0) for item in lib.items()
+    }
+
+
+LENGTHS: Final = Snapshot(build_lengths, name="lengths")
+
+
+def facet_summary(
+    field: str,
+    value: str,
+    ids: tuple[int, ...],
+    albums: AlbumIndex,
+    lengths: dict[int, float],
+) -> FacetSummaryOut:
+    """Count the tracks, the albums holding any of them, and their length."""
+    wanted = set(ids)
+    return FacetSummaryOut(
+        field=field,
+        value=value,
+        track_count=len(ids),
+        album_count=sum(
+            1 for members in albums.members.values() if not wanted.isdisjoint(members)
+        ),
+        total_length=sum(lengths.get(i, 0) for i in ids),
+    )
 
 
 def facet_out(index: FacetIndex, field: str, prefix: str, limit: int) -> FacetOut:
