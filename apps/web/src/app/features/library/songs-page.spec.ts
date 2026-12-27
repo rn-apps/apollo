@@ -506,6 +506,14 @@ describe('songs page', () => {
       })),
     );
   });
+
+  it('S2.8.1: songs meta', async () => {
+    const { harness } = await open('/library', empty);
+    const el = harness.fixture.nativeElement as HTMLElement;
+    expect(
+      el.querySelector('[data-testid=hero-meta]')?.textContent?.trim(),
+    ).toBe('Every indexed track');
+  });
 });
 
 describe('songs page, live', () => {

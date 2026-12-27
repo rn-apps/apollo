@@ -16,7 +16,9 @@ import { tracksSource } from './tracks-source';
   host: { class: 'flex h-full min-h-0 flex-col' },
   imports: [PageHero, Workspace],
   template: `
-    <app-page-hero title="Songs" />
+    <app-page-hero title="Songs">
+      <span heroMeta>Every indexed track</span>
+    </app-page-hero>
     <app-workspace
       class="min-h-0 flex-1 px-4 py-4 md:px-8 md:py-5"
       [source]="source"

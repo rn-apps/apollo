@@ -275,6 +275,10 @@ export type FacetOut = {
      */
     field: string;
     /**
+     * Total
+     */
+    total: number;
+    /**
      * Truncated
      */
     truncated: boolean;

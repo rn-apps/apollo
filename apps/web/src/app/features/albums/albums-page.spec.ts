@@ -248,4 +248,44 @@ describe('albums page', () => {
     const search = el().querySelector('form[role=search] button[type=submit]');
     expect(search?.getAttribute('data-variant')).not.toBe('primary');
   });
+
+  it('S2.8.1: albums meta', async () => {
+    await mount();
+    const meta = () =>
+      el().querySelector('[data-testid=hero-meta]')?.textContent?.trim();
+    const first = await listRequest();
+    expect(meta()).toBe('');
+    first.flush({
+      items: [album('a1')],
+      nextPageToken: null,
+      totalSize: 1234,
+    });
+    await settle();
+    expect(meta()).toBe('1,234 albums');
+
+    const input = el().querySelector('input[type=search]') as HTMLInputElement;
+    input.value = 'year:[';
+    input.dispatchEvent(new Event('input'));
+    el()
+      .querySelector('form[role=search]')
+      ?.dispatchEvent(new Event('submit', { cancelable: true }));
+    await settle();
+    (await listRequest()).flush(
+      {
+        type: '/problems/invalid-query',
+        title: 'Invalid query',
+        status: 400,
+        detail: 'That filter is not valid',
+      },
+      {
+        status: 400,
+        statusText: 'Bad Request',
+        headers: { 'Content-Type': 'application/problem+json' },
+      },
+    );
+    await settle();
+    await tick();
+    await settle();
+    expect(meta()).toBe('');
+  });
 });

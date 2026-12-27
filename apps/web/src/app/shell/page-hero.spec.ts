@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { Component } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
@@ -9,6 +11,25 @@ import { PageHero } from './page-hero';
   template: '<app-page-hero title="Björk" />',
 })
 class Host {}
+
+@Component({
+  imports: [PageHero],
+  template: `<app-page-hero title="Björk">
+    <span heroMeta>Some context</span>
+    <button heroActions type="button">Act</button>
+  </app-page-hero>`,
+})
+class Filled {}
+
+async function mount(component: typeof Host) {
+  TestBed.configureTestingModule({
+    providers: [provideRouter([{ path: '**', component }])],
+  });
+  const harness = await RouterTestingHarness.create();
+  await harness.navigateByUrl('/library');
+  harness.detectChanges();
+  return harness.routeNativeElement as HTMLElement;
+}
 
 describe('page hero', () => {
   it('S2.5.4: breadcrumb trail', async () => {
@@ -29,5 +50,41 @@ describe('page hero', () => {
     expect(last?.textContent?.trim()).toBe('Björk');
     expect(last?.getAttribute('aria-current')).toBe('page');
     expect(el.querySelector('h1')?.textContent?.trim()).toBe('Björk');
+  });
+
+  it('S2.8.1: gradient', async () => {
+    const header = (await mount(Host)).querySelector('header');
+    expect(header?.classList).toContain('bg-(image:--apollo-hero-bg)');
+    expect(header?.classList).not.toContain('bg-surface-1');
+    const css = readFileSync(
+      join(process.cwd(), 'apps/web/src/styles/theme-apollo.css'),
+      'utf8',
+    );
+    const value = /--apollo-hero-bg:\s*([^;]+);/.exec(css)?.[1] ?? '';
+    expect(value.replace(/\s+/g, ' ')).toMatch(/^linear-gradient\( ?115deg,/);
+    expect(value).toContain('var(--apollo-hero-1)');
+    expect(value).toContain('var(--apollo-hero-2)');
+  });
+
+  it('S2.8.1: meta line', async () => {
+    const el = await mount(Filled);
+    const header = el.querySelector('header') as HTMLElement;
+    const order = [...header.querySelectorAll('h1, [heroMeta], button')].map(
+      (node) => node.textContent?.trim(),
+    );
+    expect(order).toEqual(['Björk', 'Some context', 'Act']);
+    expect(
+      header.querySelector('[data-testid=hero-meta]')?.textContent?.trim(),
+    ).toBe('Some context');
+
+    TestBed.resetTestingModule();
+    const bare = await mount(Host);
+    const meta = bare.querySelector('[data-testid=hero-meta]');
+    expect(meta).not.toBeNull();
+    expect(
+      [...(meta?.childNodes ?? [])].filter(
+        (node) => node.nodeType !== Node.COMMENT_NODE,
+      ),
+    ).toEqual([]);
   });
 });

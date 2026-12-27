@@ -421,6 +421,10 @@
             "title": "Field",
             "type": "string"
           },
+          "total": {
+            "title": "Total",
+            "type": "integer"
+          },
           "truncated": {
             "title": "Truncated",
             "type": "boolean"
@@ -436,7 +440,8 @@
         "required": [
           "field",
           "values",
-          "truncated"
+          "truncated",
+          "total"
         ],
         "title": "FacetOut",
         "type": "object"

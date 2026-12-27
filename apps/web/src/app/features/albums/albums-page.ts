@@ -1,3 +1,4 @@
+import { DecimalPipe } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -52,6 +53,7 @@ export const ALBUMS_PAGE_SIZE = 100;
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
+    DecimalPipe,
     PageHero,
     RnfButton,
     RnfControl,
@@ -70,7 +72,11 @@ export const ALBUMS_PAGE_SIZE = 100;
   selector: 'app-albums-page',
   host: { class: 'flex h-full min-h-0 flex-col' },
   template: `
-    <app-page-hero title="Albums" />
+    <app-page-hero title="Albums">
+      @if (total() !== undefined) {
+        <span heroMeta>{{ total() | number }} albums</span>
+      }
+    </app-page-hero>
     <div class="flex min-h-0 flex-1 flex-col px-4 py-4 md:px-8 md:py-5">
       <form
         role="search"
@@ -215,6 +221,11 @@ export class AlbumsPage {
     ...this.pages,
     setSort: (next) => this.setSort(next),
   };
+
+  /** The hero's album count; none while it is unknown or the list failed. */
+  protected readonly total = computed(() =>
+    this.pages.error() === undefined ? this.pages.totalSize() : undefined,
+  );
 
   protected readonly queryError = computed(() =>
     hasProblemType(this.pages.error(), '/problems/invalid-query')

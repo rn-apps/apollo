@@ -47,6 +47,7 @@ class FacetOut(WireModel):
     field: str
     values: list[FacetValue]
     truncated: bool
+    total: int
 
 
 def split_artists(text: str | None) -> list[str]:
@@ -114,4 +115,9 @@ def facet_out(index: FacetIndex, field: str, prefix: str, limit: int) -> FacetOu
     """Return the values starting with `prefix`, cut at `limit`."""
     folded = prefix.casefold()
     matched = [v for v in index.ranked if v.value.casefold().startswith(folded)]
-    return FacetOut(field=field, values=matched[:limit], truncated=len(matched) > limit)
+    return FacetOut(
+        field=field,
+        values=matched[:limit],
+        truncated=len(matched) > limit,
+        total=len(matched),
+    )

@@ -19,6 +19,7 @@ const isFacet = (field: string) => (r: { method: string; url: string }) =>
 const answer = (field: string, truncated = false): FacetOut => ({
   field,
   truncated,
+  total: 2,
   values: [
     { value: 'Jazz', count: 7 },
     { value: 'Rock', count: 3 },
@@ -164,5 +165,18 @@ describe('facet page', () => {
 
     expect(shown()).toEqual([['Jazz', 8]]);
     expect(input().value).toBe('Ja');
+  });
+
+  it('S2.8.1: facet meta', async () => {
+    for (const [url, field, word] of [
+      ['/library/genres', 'genres', 'genres'],
+      ['/library/artists', 'albumartist', 'artists'],
+      ['/library/composers', 'composers', 'composers'],
+    ]) {
+      await mount(url);
+      expect(byId('hero-meta')?.textContent?.trim()).toBe('');
+      await flush(field, { ...answer(field, true), total: 812 });
+      expect(byId('hero-meta')?.textContent?.trim()).toBe(`812 ${word}`);
+    }
   });
 });

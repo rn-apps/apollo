@@ -8,7 +8,10 @@ import { RouterLink } from '@angular/router';
 import { buildTrail, TrailContext } from './breadcrumbs';
 import { currentUrl } from './current-url';
 
-/** The page header: breadcrumb trail, title and an optional actions slot. */
+/**
+ * The page header: breadcrumb trail, title, an optional line of context
+ * (`[heroMeta]`) and an optional actions slot.
+ */
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [RouterLink],

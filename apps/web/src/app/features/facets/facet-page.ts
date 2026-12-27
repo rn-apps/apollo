@@ -1,3 +1,4 @@
+import { DecimalPipe } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -22,11 +23,15 @@ const LIMIT = 500;
 /** One facet's counted values; the route's `data.facet` says which. */
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [FacetView, PageHero, RnfStateBlock, RnfStateHeading],
+  imports: [DecimalPipe, FacetView, PageHero, RnfStateBlock, RnfStateHeading],
   selector: 'app-facet-page',
   host: { class: 'flex h-full min-h-0 flex-col' },
   template: `
-    <app-page-hero [title]="facet.title" />
+    <app-page-hero [title]="facet.title">
+      @if (error() === null && answer(); as a) {
+        <span heroMeta>{{ a.total | number }} {{ facet.label }}</span>
+      }
+    </app-page-hero>
     <div class="flex min-h-0 flex-1 flex-col px-4 py-4 md:px-8 md:py-5">
       @if (answer(); as a) {
         @if (a.truncated) {
