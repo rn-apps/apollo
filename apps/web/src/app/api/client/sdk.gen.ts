@@ -108,7 +108,7 @@ export const fieldsList = <ThrowOnError extends boolean = false>(options?: Optio
 /**
  * Get Inbox
  *
- * List staged files, optionally filtered by words and sorted by one field.
+ * List staged files, filtered by words and check and sorted by one field.
  */
 export const inboxList = <ThrowOnError extends boolean = false>(options?: Options<InboxListData, ThrowOnError>): RequestResult<InboxListResponses, InboxListErrors, ThrowOnError> => (options?.client ?? client).get<InboxListResponses, InboxListErrors, ThrowOnError>({ url: '/v1/inbox', ...options });
 

@@ -235,6 +235,50 @@
         "title": "CapabilityOut",
         "type": "object"
       },
+      "CheckOut": {
+        "description": "Whether a file is ready to promote, and what stands in the way.",
+        "properties": {
+          "leftovers": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Leftovers",
+            "type": "array"
+          },
+          "missing": {
+            "items": {
+              "enum": [
+                "title",
+                "album",
+                "albumartist",
+                "artist",
+                "genres",
+                "composers",
+                "language"
+              ],
+              "type": "string"
+            },
+            "title": "Missing",
+            "type": "array"
+          },
+          "state": {
+            "enum": [
+              "ready",
+              "needs-tags",
+              "unreadable"
+            ],
+            "title": "State",
+            "type": "string"
+          }
+        },
+        "required": [
+          "state",
+          "missing",
+          "leftovers"
+        ],
+        "title": "CheckOut",
+        "type": "object"
+      },
       "CheckResult": {
         "description": "One dependency's verdict.",
         "properties": {
@@ -663,6 +707,9 @@
             ],
             "title": "Bitrate"
           },
+          "check": {
+            "$ref": "#/components/schemas/CheckOut"
+          },
           "comp": {
             "default": false,
             "title": "Comp",
@@ -865,7 +912,8 @@
           "path",
           "name",
           "filesize",
-          "mtime"
+          "mtime",
+          "check"
         ],
         "title": "InboxDetailOut",
         "type": "object"
@@ -916,6 +964,9 @@
               }
             ],
             "title": "Bitrate"
+          },
+          "check": {
+            "$ref": "#/components/schemas/CheckOut"
           },
           "composers": {
             "items": {
@@ -1023,9 +1074,84 @@
           "path",
           "name",
           "filesize",
-          "mtime"
+          "mtime",
+          "check"
         ],
         "title": "InboxFileOut",
+        "type": "object"
+      },
+      "InboxPage": {
+        "description": "A page of staged files, with the check counts of the whole inbox.",
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/InboxFileOut"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "missing": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "propertyNames": {
+              "enum": [
+                "title",
+                "album",
+                "albumartist",
+                "artist",
+                "genres",
+                "composers",
+                "language"
+              ]
+            },
+            "title": "Missing",
+            "type": "object"
+          },
+          "nextPageToken": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Nextpagetoken"
+          },
+          "states": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "propertyNames": {
+              "enum": [
+                "ready",
+                "needs-tags",
+                "unreadable"
+              ]
+            },
+            "title": "States",
+            "type": "object"
+          },
+          "totalSize": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Totalsize"
+          }
+        },
+        "required": [
+          "items",
+          "nextPageToken",
+          "states",
+          "missing"
+        ],
+        "title": "InboxPage",
         "type": "object"
       },
       "IntakeFileOut": {
@@ -1475,45 +1601,6 @@
           "nextPageToken"
         ],
         "title": "Page[AlbumOut]",
-        "type": "object"
-      },
-      "Page_InboxFileOut_": {
-        "properties": {
-          "items": {
-            "items": {
-              "$ref": "#/components/schemas/InboxFileOut"
-            },
-            "title": "Items",
-            "type": "array"
-          },
-          "nextPageToken": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Nextpagetoken"
-          },
-          "totalSize": {
-            "anyOf": [
-              {
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Totalsize"
-          }
-        },
-        "required": [
-          "items",
-          "nextPageToken"
-        ],
-        "title": "Page[InboxFileOut]",
         "type": "object"
       },
       "Page_JobOut_": {
@@ -4834,7 +4921,7 @@
     },
     "/v1/inbox": {
       "get": {
-        "description": "List staged files, optionally filtered by words and sorted by one field.",
+        "description": "List staged files, filtered by words and check and sorted by one field.",
         "operationId": "inboxList",
         "parameters": [
           {
@@ -4898,6 +4985,52 @@
               ],
               "title": "Sort"
             }
+          },
+          {
+            "in": "query",
+            "name": "state",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "ready",
+                    "needs-tags",
+                    "unreadable"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "State"
+            }
+          },
+          {
+            "in": "query",
+            "name": "missing",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "title",
+                    "album",
+                    "albumartist",
+                    "artist",
+                    "genres",
+                    "composers",
+                    "language"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Missing"
+            }
           }
         ],
         "responses": {
@@ -4905,7 +5038,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Page_InboxFileOut_"
+                  "$ref": "#/components/schemas/InboxPage"
                 }
               }
             },

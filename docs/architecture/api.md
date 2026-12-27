@@ -19,7 +19,7 @@ Paths are relative to `/v1`. Deprecated routes of the old app (`/searches*`,
 | Albums, facets | `GET /albums`, `GET /albums/{id}/tracks`, `GET /fields`, `GET /facets/{field}` |
 | Artwork | `GET`, `PUT`, `DELETE /tracks/{id}/artwork`; `PUT /albums/{id}/artwork`; `GET`, `PUT`, `DELETE /inbox/artwork` |
 | Annotations | `GET`, `POST /annotations/artists/{name}`; `GET`, `POST /annotations/albums/{key}`; `GET /annotations/orphans`; `POST /annotations/relink`; `DELETE /annotations/{kind}/{key}` |
-| Inbox, intake | `GET`, `DELETE /inbox`; `GET /inbox/audio`; `GET /inbox/probe`; `GET /inbox/{path}/check`; `POST /inbox/edit`, `/inbox/clean-tags`, `/inbox/common-tags`, `/inbox/bulk-edit`, `/inbox/promote`, `/inbox/trim`; `POST /intake/onboard` |
+| Inbox, intake | `GET`, `DELETE /inbox`; `GET /inbox/audio`; `GET /inbox/probe`; `POST /inbox/edit`, `/inbox/clean-tags`, `/inbox/common-tags`, `/inbox/bulk-edit`, `/inbox/promote`, `/inbox/trim`; `POST /intake/onboard` |
 | Proposals | `POST /proposals`, `POST /proposals/accept` |
 | Trim, replace | `POST /tracks/{id}/trim`, `POST /tracks/{id}/replace` |
 | Relocate | `POST /relocate/plan`, `POST /relocate/apply` |
@@ -77,7 +77,7 @@ Every list answers in the kit's cursor shape,
 
 | List | Source | Page token |
 | -- | -- | -- |
-| Tracks, albums, inbox | beets | apollo's own: the next offset into beets SQL, bound to `q` and `sort` |
+| Tracks, albums, inbox | beets | apollo's own: the next offset into beets SQL, bound to `q`, `sort` and the route's own filters |
 | Jobs, audit, playlists | `apollo.db` | the kit's keyset token |
 
 The kit's `keyset` serves SQLAlchemy selects only, so beets lists carry their

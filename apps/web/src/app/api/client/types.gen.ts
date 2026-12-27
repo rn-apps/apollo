@@ -145,6 +145,26 @@ export type CapabilityOut = {
 };
 
 /**
+ * CheckOut
+ *
+ * Whether a file is ready to promote, and what stands in the way.
+ */
+export type CheckOut = {
+    /**
+     * Leftovers
+     */
+    leftovers: Array<string>;
+    /**
+     * Missing
+     */
+    missing: Array<'title' | 'album' | 'albumartist' | 'artist' | 'genres' | 'composers' | 'language'>;
+    /**
+     * State
+     */
+    state: 'ready' | 'needs-tags' | 'unreadable';
+};
+
+/**
  * CheckResult
  *
  * One dependency's verdict.
@@ -427,6 +447,7 @@ export type InboxDetailOut = {
      * Bitrate
      */
     bitrate?: number | null;
+    check: CheckOut;
     /**
      * Comp
      */
@@ -543,6 +564,7 @@ export type InboxFileOut = {
      * Bitrate
      */
     bitrate?: number | null;
+    check: CheckOut;
     /**
      * Composers
      */
@@ -595,6 +617,38 @@ export type InboxFileOut = {
      * Year
      */
     year?: number | null;
+};
+
+/**
+ * InboxPage
+ *
+ * A page of staged files, with the check counts of the whole inbox.
+ */
+export type InboxPage = {
+    /**
+     * Items
+     */
+    items: Array<InboxFileOut>;
+    /**
+     * Missing
+     */
+    missing: {
+        [key: string]: number;
+    };
+    /**
+     * Nextpagetoken
+     */
+    nextPageToken: string | null;
+    /**
+     * States
+     */
+    states: {
+        [key: string]: number;
+    };
+    /**
+     * Totalsize
+     */
+    totalSize?: number | null;
 };
 
 /**
@@ -840,24 +894,6 @@ export type PageAlbumOut = {
      * Items
      */
     items: Array<AlbumOut>;
-    /**
-     * Nextpagetoken
-     */
-    nextPageToken: string | null;
-    /**
-     * Totalsize
-     */
-    totalSize?: number | null;
-};
-
-/**
- * Page[InboxFileOut]
- */
-export type PageInboxFileOut = {
-    /**
-     * Items
-     */
-    items: Array<InboxFileOut>;
     /**
      * Nextpagetoken
      */
@@ -2555,6 +2591,14 @@ export type InboxListData = {
          * Sort
          */
         sort?: string | null;
+        /**
+         * State
+         */
+        state?: 'ready' | 'needs-tags' | 'unreadable' | null;
+        /**
+         * Missing
+         */
+        missing?: 'title' | 'album' | 'albumartist' | 'artist' | 'genres' | 'composers' | 'language' | null;
     };
     url: '/v1/inbox';
 };
@@ -2624,7 +2668,7 @@ export type InboxListResponses = {
     /**
      * Successful Response
      */
-    200: PageInboxFileOut;
+    200: InboxPage;
 };
 
 export type InboxListResponse = InboxListResponses[keyof InboxListResponses];

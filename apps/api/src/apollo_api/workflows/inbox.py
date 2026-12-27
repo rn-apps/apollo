@@ -7,7 +7,7 @@ import threading
 import unicodedata
 from collections.abc import Sequence
 from pathlib import Path
-from typing import Any
+from typing import Any, get_args
 
 from beets.library import Item
 from beets.util import bytestring_path
@@ -15,11 +15,21 @@ from mediafile import MediaFile
 from pydantic import Field
 from rn_forge.commons import AppException
 from rn_forge.commons.fs.paths import PathUtils
-from rn_forge.web import NotFound, ValidationFailed, WireModel
+from rn_forge.web import NotFound, Page, ValidationFailed, WireModel
 
 from apollo_api.index.dto import read_values
 from apollo_api.index.fields import FIELD_DESCRIPTORS
 from apollo_api.index.scan import AUDIO_EXT, audio_paths
+from apollo_api.media.clean import inspect_tags
+from apollo_api.validation.check import (
+    REQUIRED_TAGS,
+    CheckOut,
+    CheckState,
+    RequiredTag,
+    check_tags,
+    leftover_keys,
+    unreadable,
+)
 
 
 class InboxFileOut(WireModel):
@@ -42,6 +52,7 @@ class InboxFileOut(WireModel):
     has_artwork: bool = False
     mtime: float
     error: str | None = None
+    check: CheckOut
 
 
 class InboxDetailOut(InboxFileOut):
@@ -59,6 +70,13 @@ class InboxDetailOut(InboxFileOut):
     legacy_id: str | None = None
 
 
+class InboxPage(Page[InboxFileOut]):
+    """A page of staged files, with the check counts of the whole inbox."""
+
+    states: dict[CheckState, int]
+    missing: dict[RequiredTag, int]
+
+
 def _read(path: Path, relative: str, stat: os.stat_result) -> InboxDetailOut:
     """Project one file, or describe why it cannot be read."""
     base: dict[str, Any] = {
@@ -70,10 +88,13 @@ def _read(path: Path, relative: str, stat: os.stat_result) -> InboxDetailOut:
     try:
         item: Any = Item.from_path(bytestring_path(str(path)))
         has_artwork = bool(MediaFile(str(path)).images)  # pyright: ignore[reportUnknownMemberType, reportUnknownArgumentType]
+        report = inspect_tags(path)
     except Exception as exc:  # noqa: BLE001  # beets exposes codec-specific exception classes
         reason = str(getattr(exc, "reason", exc))
         error = reason.removeprefix(f"{path}: ").replace(str(path), relative)
-        return InboxDetailOut.model_validate({**base, "error": error})
+        return InboxDetailOut.model_validate(
+            {**base, "error": error, "check": unreadable()}
+        )
     values: dict[str, Any] = {}
     for field in FIELD_DESCRIPTORS:
         if field.kind == "list":
@@ -84,7 +105,10 @@ def _read(path: Path, relative: str, stat: os.stat_result) -> InboxDetailOut:
             values[field.name] = item.get(field.name) or None
     for name in ("length", "bitrate", "format"):
         values[name] = item.get(name) or None
-    return InboxDetailOut.model_validate({**base, **values, "has_artwork": has_artwork})
+    check = check_tags(values, leftover_keys(report))
+    return InboxDetailOut.model_validate(
+        {**base, **values, "has_artwork": has_artwork, "check": check}
+    )
 
 
 class InboxFiles:
@@ -152,22 +176,50 @@ def _sort_value(value: Any) -> Any:
     return value
 
 
+def count_checks(
+    files: Sequence[InboxFileOut],
+) -> tuple[dict[CheckState, int], dict[RequiredTag, int]]:
+    """Count the files in each state and the files lacking each required tag."""
+    states: dict[CheckState, int] = dict.fromkeys(get_args(CheckState), 0)
+    missing: dict[RequiredTag, int] = dict.fromkeys(REQUIRED_TAGS, 0)
+    for row in files:
+        states[row.check.state] += 1
+        for tag in row.check.missing:
+            missing[tag] += 1
+    return states, missing
+
+
 def list_inbox(
-    files: Sequence[InboxDetailOut], *, q: str, sort: str | None
+    files: Sequence[InboxDetailOut],
+    *,
+    q: str,
+    sort: str | None,
+    state: CheckState | None = None,
+    missing: RequiredTag | None = None,
 ) -> list[InboxDetailOut]:
-    """Filter the files by plain words, then sort them by one field."""
+    """Filter the files by plain words and check, then sort them by one field."""
     words = _fold(q).split()
-    rows = [row for row in files if _matches(row, words)]
+    rows = [
+        row
+        for row in files
+        if _matches(row, words)
+        and (state is None or row.check.state == state)
+        and (missing is None or missing in row.check.missing)
+    ]
     if sort is None:
         return rows
-    wire = {f.alias or name: name for name, f in InboxFileOut.model_fields.items()}
+    wire = {
+        f.alias or name: name
+        for name, f in InboxFileOut.model_fields.items()
+        if name != "check"  # A check has no order.
+    }
     field = wire.get(sort[:-1])
     if field is None or sort[-1] not in "+-":
         raise ValidationFailed("sort {} is not a field followed by + or -", sort)
     present = [row for row in rows if getattr(row, field) not in (None, [])]
-    missing = [row for row in rows if getattr(row, field) in (None, [])]
+    absent = [row for row in rows if getattr(row, field) in (None, [])]
     present.sort(
         key=lambda row: _sort_value(getattr(row, field)),
         reverse=sort.endswith("-"),
     )
-    return present + missing
+    return present + absent

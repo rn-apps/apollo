@@ -5,46 +5,72 @@ from __future__ import annotations
 import asyncio
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, Query, Request, Response
+from fastapi import APIRouter, Query, Request, Response
 from fastapi.responses import FileResponse
-from rn_forge.web import NotFound, Page
-
-from apollo_api.index.paging import (
-    BeetsPageRequest,
-    beets_page_params,
-    encode_page_token,
+from rn_forge.web import (
+    DEFAULT_PAGE_SIZE_PARAM,
+    DEFAULT_PAGE_TOKEN_PARAM,
+    NotFound,
+    clamp_page_size,
 )
+
+from apollo_api.index.paging import decode_page_token, encode_page_token
 from apollo_api.media.artwork import ArtworkSize
 from apollo_api.routes.artwork import artwork_response
 from apollo_api.routes.audio import audio_response
+from apollo_api.validation.check import CheckState, RequiredTag
 from apollo_api.workflows.inbox import (
     InboxDetailOut,
     InboxFileOut,
     InboxFiles,
+    InboxPage,
+    count_checks,
     list_inbox,
 )
 
 router = APIRouter(prefix="/v1/inbox", tags=["inbox"])
 
-PAGE = beets_page_params()
-
 
 @router.get("", operation_id="inboxList")
 async def get_inbox(
-    request: Request, page: Annotated[BeetsPageRequest, Depends(PAGE)]
-) -> Page[InboxFileOut]:
-    """List staged files, optionally filtered by words and sorted by one field."""
+    request: Request,
+    page_size: int | None = Query(
+        None,
+        alias=DEFAULT_PAGE_SIZE_PARAM,
+        description="Requested page size. Above 500 it is clamped to 500.",
+    ),
+    page_token: str | None = Query(
+        None,
+        alias=DEFAULT_PAGE_TOKEN_PARAM,
+        description="The previous page's `nextPageToken`. Absent for the first page.",
+    ),
+    q: str = Query(""),
+    sort: str | None = Query(None),
+    state: Annotated[CheckState | None, Query()] = None,
+    missing: Annotated[RequiredTag | None, Query()] = None,
+) -> InboxPage:
+    """List staged files, filtered by words and check and sorted by one field."""
     inbox: InboxFiles = request.app.state.inbox
-    rows = await asyncio.to_thread(
-        lambda: list_inbox(inbox.all(), q=page.query, sort=page.sort)
+    # Unfiltered tokens stay bound to `q` alone.
+    bound = (
+        f"state={state or ''}\0missing={missing or ''}\0{q}" if state or missing else q
     )
-    window = rows[page.offset : page.offset + page.size]
-    end = page.offset + len(window)
-    token = encode_page_token(end, page.query, page.sort) if end < len(rows) else None
-    return Page(
+    size = clamp_page_size(page_size, default=100, cap=500)
+    offset = decode_page_token(page_token, bound, sort) if page_token is not None else 0
+    files = await asyncio.to_thread(inbox.all)
+    rows = await asyncio.to_thread(
+        list_inbox, files, q=q, sort=sort, state=state, missing=missing
+    )
+    window = rows[offset : offset + size]
+    end = offset + len(window)
+    token = encode_page_token(end, bound, sort) if end < len(rows) else None
+    states, lacking = count_checks(files)
+    return InboxPage(
         items=[InboxFileOut.model_validate(row) for row in window],
         next_page_token=token,
         total_size=len(rows),
+        states=states,
+        missing=lacking,
     )
 
 
