@@ -5,7 +5,7 @@ from __future__ import annotations
 import asyncio
 from typing import Annotated, Final
 
-from fastapi import APIRouter, Query, Request, Response
+from fastapi import APIRouter, Depends, Query, Request, Response
 from fastapi.responses import FileResponse
 from rn_forge.web import (
     DEFAULT_PAGE_SIZE_PARAM,
@@ -23,6 +23,7 @@ from apollo_api.platform.models import AuditOp
 from apollo_api.platform.settings import get_settings
 from apollo_api.routes.artwork import artwork_response
 from apollo_api.routes.audio import audio_response
+from apollo_api.routes.status import require_capability
 from apollo_api.validation.check import CheckState, RequiredTag
 from apollo_api.workflows.audit import AuditBatch
 from apollo_api.workflows.bulk_edit import Operation, validate_operations
@@ -53,6 +54,12 @@ from apollo_api.workflows.inbox_edit import (
     scope_files,
 )
 from apollo_api.workflows.plans import plan_token, require_plan_token
+from apollo_api.workflows.promote import (
+    PromoteIn,
+    PromotePlanOut,
+    plan_promotion,
+    states,
+)
 from apollo_api.workflows.tracks import validate_changes
 
 router = APIRouter(prefix="/v1/inbox", tags=["inbox"])
@@ -257,3 +264,24 @@ async def bulk_edit_inbox_files(
                 assert change.item is not None
                 failed.append(InboxFailureOut(path=change.item.path, reason=error))
     return InboxBulkApplyOut(batch_id=batch.id, changed=changed, failed=failed)
+
+
+@router.post(
+    "/promote",
+    operation_id="inboxPromote",
+    dependencies=[Depends(require_capability("library_mutation"))],
+)
+async def promote_inbox_files(request: Request, body: PromoteIn) -> PromotePlanOut:
+    """Dry-run the promotion of staged files into the library."""
+    plan = await plan_promotion(
+        request.app.state.library, request.app.state.inbox, body.paths
+    )
+    ready = sum(p.item.state == "ready" for p in plan)
+    return PromotePlanOut(
+        items=[p.item for p in plan],
+        ready=ready,
+        blocked=len(plan) - ready,
+        plan_token=plan_token(
+            "inbox.promote", body.model_dump(by_alias=True), states(plan)
+        ),
+    )

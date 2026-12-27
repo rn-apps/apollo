@@ -12,7 +12,7 @@
 | [F8.1 — Inbox listing](F8.1-inbox-listing.md) | Active | release-1 | 2 New · 2 Closed |
 | [F8.2 — Staged edits](F8.2-staged-edits.md) | Active | release-1 | 2 New · 2 Closed |
 | [F8.3 — Tag check gates](F8.3-tag-check-gates.md) | Active | release-1 | 1 New · 1 Closed |
-| [F8.4 — Promotion](F8.4-promotion.md) | New | release-1 | 4 New |
+| [F8.4 — Promotion](F8.4-promotion.md) | Active | release-1 | 3 New · 1 Closed |
 | [F8.5 — External folder onboarding](F8.5-external-onboarding.md) | Active | release-1 | 1 New · 1 Closed |
 
 <!-- END derived features -->

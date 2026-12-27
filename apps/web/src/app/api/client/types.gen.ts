@@ -1239,6 +1239,94 @@ export type ProblemDetail = {
 };
 
 /**
+ * PromoteIn
+ *
+ * A promotion of selected staged files; only a dry run is offered.
+ */
+export type PromoteIn = {
+    /**
+     * Dryrun
+     */
+    dryRun?: true;
+    /**
+     * Paths
+     */
+    paths: Array<string>;
+};
+
+/**
+ * PromoteItemOut
+ *
+ * One staged file's place in the library, or why it has none.
+ */
+export type PromoteItemOut = {
+    /**
+     * Destination
+     */
+    destination: string | null;
+    /**
+     * Path
+     */
+    path: string;
+    /**
+     * Reasons
+     */
+    reasons: Array<PromoteReasonOut>;
+    /**
+     * State
+     */
+    state: 'ready' | 'blocked';
+    /**
+     * Target
+     */
+    target: string;
+};
+
+/**
+ * PromotePlanOut
+ *
+ * A dry run's plan of every selected file, in the order given.
+ */
+export type PromotePlanOut = {
+    /**
+     * Blocked
+     */
+    blocked: number;
+    /**
+     * Items
+     */
+    items: Array<PromoteItemOut>;
+    /**
+     * Plantoken
+     */
+    planToken: string;
+    /**
+     * Ready
+     */
+    ready: number;
+};
+
+/**
+ * PromoteReasonOut
+ *
+ * Why a staged file cannot be promoted.
+ */
+export type PromoteReasonOut = {
+    /**
+     * Code
+     */
+    code: 'missing-tag' | 'unreadable' | 'destination-exists' | 'destination-taken';
+    /**
+     * Field
+     */
+    field?: 'title' | 'album' | 'albumartist' | 'artist' | 'genres' | 'composers' | 'language' | null;
+    /**
+     * Message
+     */
+    message: string;
+};
+
+/**
  * RefusalOut
  *
  * A target the plan will not touch, and why.
@@ -3439,6 +3527,83 @@ export type InboxProbeResponses = {
 };
 
 export type InboxProbeResponse = InboxProbeResponses[keyof InboxProbeResponses];
+
+export type InboxPromoteData = {
+    body: PromoteIn;
+    path?: never;
+    query?: never;
+    url: '/v1/inbox/promote';
+};
+
+export type InboxPromoteErrors = {
+    /**
+     * Bad Request
+     */
+    400: ProblemDetail;
+    /**
+     * Unauthorized
+     */
+    401: ProblemDetail;
+    /**
+     * Forbidden
+     */
+    403: ProblemDetail;
+    /**
+     * Not Found
+     */
+    404: ProblemDetail;
+    /**
+     * Conflict
+     */
+    409: ProblemDetail;
+    /**
+     * Precondition Failed
+     */
+    412: ProblemDetail;
+    /**
+     * Content Too Large
+     */
+    413: ProblemDetail;
+    /**
+     * Unsupported Media Type
+     */
+    415: ProblemDetail;
+    /**
+     * Unprocessable Content
+     */
+    422: ProblemDetail;
+    /**
+     * Precondition Required
+     */
+    428: ProblemDetail;
+    /**
+     * Too Many Requests
+     */
+    429: ProblemDetail;
+    /**
+     * Internal Server Error
+     */
+    500: ProblemDetail;
+    /**
+     * Bad Gateway
+     */
+    502: ProblemDetail;
+    /**
+     * Service Unavailable
+     */
+    503: ProblemDetail;
+};
+
+export type InboxPromoteError = InboxPromoteErrors[keyof InboxPromoteErrors];
+
+export type InboxPromoteResponses = {
+    /**
+     * Successful Response
+     */
+    200: PromotePlanOut;
+};
+
+export type InboxPromoteResponse = InboxPromoteResponses[keyof InboxPromoteResponses];
 
 export type IntakeCreateData = {
     body: IntakeIn;
