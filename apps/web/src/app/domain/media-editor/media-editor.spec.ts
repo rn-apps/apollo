@@ -342,7 +342,9 @@ describe('MediaEditor', () => {
     void editor.open(track42.target);
     await settle();
     const root = document.body.querySelector('app-media-editor-panel');
-    expect(root?.querySelector('img')?.getAttribute('src')).toBe('/art/42.jpg');
+    expect(root?.querySelector('img')?.getAttribute('src')).toBe(
+      '/art/42.jpg?size=256',
+    );
     expect(root?.querySelector('h2')?.textContent?.trim()).toBe('So What');
     expect(root?.textContent).toContain('Miles Davis');
     expect(root?.textContent).toContain('FLAC · 44.1 kHz');
@@ -354,6 +356,39 @@ describe('MediaEditor', () => {
     const inbox = document.body.querySelector('app-media-editor-panel');
     expect(inbox?.querySelector('img')).toBeNull();
     expect(inbox?.textContent).toContain('Checks pass');
+  });
+
+  it('S7.7.2: drawer', async () => {
+    const withArt = [1, 2].map((id) => ({
+      ...track42,
+      target: track(id),
+      artworkUrl: `/art/${id}`,
+    }));
+    const bare = { ...track42, target: track(3), artworkUrl: null };
+    configure({
+      track: createFakeMediaAdapter({ items: [...withArt, bare] }),
+      inbox: createFakeMediaAdapter(),
+    });
+    void TestBed.inject(MediaEditor).open(track(1), [
+      track(1),
+      track(2),
+      track(3),
+    ]);
+    await settle();
+    const artwork = () =>
+      document.body.querySelector('app-media-editor-panel app-artwork');
+    const src = () => artwork()?.querySelector('img')?.getAttribute('src');
+    expect(artwork()?.classList).toContain('size-32');
+    expect(src()).toBe('/art/1?size=256');
+    await click('Next');
+    expect(src()).toBe('/art/2?size=256');
+    await click('Previous');
+    expect(src()).toBe('/art/1?size=256');
+    await click('Next');
+    await click('Next');
+    expect(artwork()?.classList).toContain('size-32');
+    expect(artwork()?.querySelector('img')).toBeNull();
+    expect(artwork()?.textContent?.trim()).toBe('♫');
   });
 
   const previewButton = () =>

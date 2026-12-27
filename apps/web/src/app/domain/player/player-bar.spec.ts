@@ -229,4 +229,32 @@ describe('player bar', () => {
     expect(el.textContent).toContain('Title 1');
     expect(el.querySelectorAll('audio').length).toBe(1);
   });
+
+  it('S7.7.2: preview bar', async () => {
+    const { fixture, el, player } = await create();
+    const img = () => el.querySelector('img');
+    const src = () => img()?.getAttribute('src');
+    expect(leaf(el, '♫')).toBeTruthy();
+    expect(img()).toBeNull();
+
+    player.play([
+      { ...item(1), artworkSrc: '/art/1' },
+      { ...item(2), artworkSrc: '/art/2' },
+    ]);
+    await fixture.whenStable();
+    expect(src()).toBe('/art/1?size=64');
+
+    named(el, 'Next')!.click();
+    await fixture.whenStable();
+    expect(src()).toBe('/art/2?size=64');
+
+    img()!.dispatchEvent(new Event('error'));
+    await fixture.whenStable();
+    expect(img()).toBeNull();
+    expect(leaf(el, '♫')).toBeTruthy();
+
+    named(el, 'Previous')!.click();
+    await fixture.whenStable();
+    expect(src()).toBe('/art/1?size=64');
+  });
 });

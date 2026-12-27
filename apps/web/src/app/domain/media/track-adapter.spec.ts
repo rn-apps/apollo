@@ -96,7 +96,7 @@ describe('track adapter', () => {
       comp: true,
     });
     expect(loaded?.audioUrl).toBe('/v1/tracks/7/audio');
-    expect(loaded?.artworkUrl).toBeNull();
+    expect(loaded?.artworkUrl).toBe('/v1/tracks/7/artwork');
     expect(loaded?.quality.bitrateKbps).toBe(320);
     const caps = adapter.capabilities(target)();
     expect(Object.keys(caps)).toHaveLength(6);

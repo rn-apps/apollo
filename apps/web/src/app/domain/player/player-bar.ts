@@ -17,6 +17,7 @@ import {
 } from '@rn-forge/ng-tailwind';
 import { duration } from '../../core/format/format';
 import { Viewport } from '../../core/viewport';
+import { Artwork } from '../media/artwork';
 import { Player } from './player';
 
 /**
@@ -25,16 +26,22 @@ import { Player } from './player';
  */
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RnfButton, RnfMenu, RnfMenuItem, RnfMenuTrigger, RnfSlider],
+  imports: [
+    Artwork,
+    RnfButton,
+    RnfMenu,
+    RnfMenuItem,
+    RnfMenuTrigger,
+    RnfSlider,
+  ],
   selector: 'app-player-bar',
   host: { class: 'flex min-w-0 flex-1 items-center gap-2' },
   template: `
     <audio #audio preload="metadata"></audio>
-    <span
-      aria-hidden="true"
-      class="grid size-[38px] flex-none place-items-center rounded bg-surface-2 text-muted">
-      ♫
-    </span>
+    <app-artwork
+      class="size-[38px] flex-none"
+      [url]="player.current()?.artworkSrc ?? null"
+      [size]="64" />
     <button
       type="button"
       rnfButton

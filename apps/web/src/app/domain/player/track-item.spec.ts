@@ -14,7 +14,7 @@ describe('track item', () => {
       title: 'So What',
       artist: 'Miles Davis',
       src: '/v1/tracks/7/audio',
-      artworkSrc: null,
+      artworkSrc: '/v1/tracks/7/artwork',
     });
 
     const untitled = trackPlayerItem(toRow({ id: 8, path: '/m/a/01 x.flac' }));

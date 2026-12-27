@@ -8,6 +8,7 @@ import {
   tracksPatch,
 } from '../../api/client';
 import { LiveState } from '../../core/live/live-state';
+import { trackArtworkUrl } from './artwork';
 import { mediaCapabilities } from './capabilities';
 import { TrackFields } from './fields';
 import {
@@ -96,7 +97,7 @@ export class TrackMediaAdapter implements MediaAdapter {
             fields.map((d) => [d.key, toTagValue(record[camel(d.key)])]),
           ),
           check: { status: 'unchecked', issues: [] },
-          artworkUrl: null,
+          artworkUrl: trackArtworkUrl(id, track.hasArtwork),
           audioUrl: `/v1/tracks/${id}/audio`,
           duration: track.length ?? null,
           quality: {

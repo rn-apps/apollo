@@ -37,6 +37,7 @@ describe('tracks source', () => {
       labels: ['L'],
       language: 'en',
       path: '/m/a.flac',
+      has_artwork: null,
     });
     expect(toRow({ id: 1, path: '/m/x.flac' }).values).toEqual({
       title: null,
@@ -54,6 +55,7 @@ describe('tracks source', () => {
       labels: [],
       language: null,
       path: '/m/x.flac',
+      has_artwork: null,
     });
   });
 });

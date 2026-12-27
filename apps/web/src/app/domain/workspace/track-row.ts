@@ -21,6 +21,7 @@ export function toRow(track: TrackOut): MediaRow {
       labels: track.labels ?? [],
       language: track.language ?? null,
       path: track.path,
+      has_artwork: track.hasArtwork ?? null,
     },
   };
 }

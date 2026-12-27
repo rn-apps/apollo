@@ -41,6 +41,7 @@ import { concat, firstValueFrom, of, switchMap } from 'rxjs';
 import { QualityPipe } from '../../core/format';
 import type { ApolloKey } from '../../core/live/invalidation-keys';
 import { DryRunFlow } from '../dry-run/dry-run-flow';
+import { Artwork } from '../media/artwork';
 import {
   ApplyResult,
   Capabilities,
@@ -109,6 +110,7 @@ const SAVE_INVALIDATES: Record<MediaTarget['kind'], readonly ApolloKey[]> = {
   selector: 'app-media-editor-panel',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
+    Artwork,
     MediaReplaceForm,
     MediaTagsForm,
     MediaTrimForm,
@@ -157,9 +159,10 @@ const SAVE_INVALIDATES: Record<MediaTarget['kind'], readonly ApolloKey[]> = {
       </div>
       @if (item(); as item) {
         <div class="flex items-center gap-4">
-          @if (item.artworkUrl !== null) {
-            <img [src]="item.artworkUrl" alt="" width="64" height="64" />
-          }
+          <app-artwork
+            class="size-32 flex-none"
+            [url]="item.artworkUrl"
+            [size]="256" />
           <div class="flex flex-col gap-1">
             <p>{{ item.artist }}</p>
             <div class="flex gap-2">

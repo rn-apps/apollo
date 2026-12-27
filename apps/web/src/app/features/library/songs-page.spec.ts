@@ -453,6 +453,22 @@ describe('songs page', () => {
     expect(document.body.querySelector('app-job-progress')).toBeTruthy();
   });
 
+  it('S7.7.2: lists ask for nothing', async () => {
+    const { harness } = await open('/library', {
+      items: [t1, t2, t3],
+      nextPageToken: null,
+      totalSize: 3,
+    });
+    const grid = await TestbedHarnessEnvironment.harnessForFixture(
+      harness.fixture,
+      GridHarness,
+    );
+    expect(await grid.getRows()).toHaveLength(3);
+    const el = harness.fixture.nativeElement as HTMLElement;
+    expect(el.querySelector('img')).toBeNull();
+    expect(el.querySelector('app-artwork')).toBeNull();
+  });
+
   it('S5.6.3: play selection', async () => {
     const play = vi
       .spyOn(TestBed.inject(Player), 'play')
@@ -486,7 +502,7 @@ describe('songs page', () => {
         title: t.title,
         artist: t.artist,
         src: `/v1/tracks/${t.id}/audio`,
-        artworkSrc: null,
+        artworkSrc: `/v1/tracks/${t.id}/artwork`,
       })),
     );
   });
