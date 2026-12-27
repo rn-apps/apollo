@@ -14,7 +14,7 @@ import {
   provideRnForgeCoreConfig,
   RNF_EVENT_SOURCE_FACTORY,
 } from '@rn-forge/ng/core';
-import { provideRnfToasts } from '@rn-forge/ng-tailwind';
+import { provideRnfToasts, RnfToasts } from '@rn-forge/ng-tailwind';
 import { GridHarness } from '@rn-forge/ng-tailwind/testing';
 import type { TrackOut } from '../../api/client';
 import { provideApiClient } from '../../core/api-client';
@@ -48,6 +48,7 @@ const live = {
     capabilities: { library_mutation: { available: true, reason: null } },
   }),
   lastFrames: signal(new Map()),
+  jobs: signal(new Map()),
 };
 
 const t1 = track(1, 'One', 'Ann', 'First');
@@ -513,6 +514,49 @@ describe('songs page', () => {
     expect(
       el.querySelector('[data-testid=hero-meta]')?.textContent?.trim(),
     ).toBe('Every indexed track');
+  });
+
+  const scanButtons = (harness: RouterTestingHarness) =>
+    Array.from(
+      (
+        harness.fixture.nativeElement as HTMLElement
+      ).querySelectorAll<HTMLButtonElement>('app-page-hero button'),
+    ).filter((b) => b.textContent?.trim() === 'Scan library');
+
+  it('S2.8.2: scan from songs', async () => {
+    const { harness } = await open('/library', empty);
+    const buttons = scanButtons(harness);
+    expect(buttons).toHaveLength(1);
+    expect(buttons[0].disabled).toBe(false);
+    expect(
+      (harness.fixture.nativeElement as HTMLElement).querySelectorAll(
+        '[data-variant=primary]',
+      ),
+    ).toHaveLength(1);
+  });
+
+  it('S2.8.2: feedback', async () => {
+    const { harness } = await open('/library', empty);
+    const navigate = vi
+      .spyOn(TestBed.inject(Router), 'navigate')
+      .mockResolvedValue(true);
+    expect(scanButtons(harness)).toHaveLength(1);
+    scanButtons(harness)[0].click();
+    await settle(harness.fixture);
+    await new Promise((r) => setTimeout(r));
+    http
+      .expectOne((r) => r.method === 'POST' && r.url.endsWith('/v1/jobs'))
+      .flush({ jobId: 'j9' }, { status: 202, statusText: 'Accepted' });
+    await settle(harness.fixture);
+
+    const toasts = TestBed.inject(RnfToasts).toasts();
+    expect(toasts).toHaveLength(1);
+    const { message, tone, action } = toasts[0].options;
+    expect(message).toBe('Scan started');
+    expect(tone).toBe('success');
+    expect(action?.label).toBe('View job');
+    action?.run();
+    expect(navigate).toHaveBeenCalledWith(['/jobs', 'j9']);
   });
 });
 

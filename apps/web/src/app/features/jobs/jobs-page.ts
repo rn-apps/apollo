@@ -19,7 +19,6 @@ import {
 } from '@rn-forge/ng-tailwind';
 import { createWindowedList } from '@rn-forge/ng/data';
 import {
-  jobsCreate,
   jobsList,
   pauseCreate,
   resumeCreate,
@@ -30,6 +29,7 @@ import { fromCursorPages } from '../../core/cursor-source';
 import { RelativePipe } from '../../core/format';
 import { LiveState } from '../../core/live/live-state';
 import { JobProgress } from '../../domain/job-progress/job-progress';
+import { ScanAction } from '../../domain/scan/scan-action';
 import { PageHero } from '../../shell/page-hero';
 
 /** Jobs requested per page. */
@@ -51,6 +51,7 @@ export const JOBS_PAGE_SIZE = 50;
     RnfStateHeading,
     RnfStatusBadge,
     RouterLink,
+    ScanAction,
   ],
   selector: 'app-jobs-page',
   host: { class: 'flex h-full min-h-0 flex-col' },
@@ -82,20 +83,7 @@ export const JOBS_PAGE_SIZE = 50;
             </button>
           }
         }
-        <button
-          type="button"
-          rnfButton
-          variant="primary"
-          data-testid="scan"
-          [disabled]="scanDisabled()"
-          [attr.aria-describedby]="scanReason() ? 'scan-reason' : null"
-          [attr.title]="scanReason()"
-          (click)="scan()">
-          Scan library
-        </button>
-        @if (scanReason(); as reason) {
-          <span id="scan-reason" data-testid="scan-reason">{{ reason }}</span>
-        }
+        <app-scan-action [busy]="scanBusy()" (submitted)="list.reload()" />
       </div>
     </app-page-hero>
     <rnf-grid
@@ -127,7 +115,6 @@ export class JobsPage {
   private readonly router = inject(Router);
   private readonly loaded = signal(false);
   private readonly seen = new Set<string>();
-  private readonly submitting = signal(false);
 
   protected readonly list = createWindowedList(
     fromCursorPages<JobOut>((r) =>
@@ -158,24 +145,14 @@ export class JobsPage {
     return { label: `Running ${running} ${noun}`, tone: 'success' } as const;
   });
 
-  private readonly capability = computed(
-    () => this.live.status()?.capabilities?.['library_mutation'],
-  );
-  protected readonly scanReason = computed(() => {
-    const capability = this.capability();
-    return capability && !capability.available ? capability.reason : null;
-  });
-  protected readonly scanDisabled = computed(() => {
-    if (this.submitting()) return true;
-    if ([...this.live.jobs().values()].some((j) => j.type === 'scan'))
-      return true;
+  /** A scan among the loaded rows, with the live frames over them. */
+  protected readonly scanBusy = computed(() => {
     const frames = this.live.lastFrames();
-    const busy = this.list.rows().some((row) => {
+    return this.list.rows().some((row) => {
       if (row.type !== 'scan') return false;
       const state = (frames.get(row.id) ?? row).state;
       return state === 'pending' || state === 'running';
     });
-    return busy || this.capability()?.available !== true;
   });
 
   constructor() {
@@ -212,15 +189,5 @@ export class JobsPage {
 
   protected async resume(): Promise<void> {
     this.worker.set((await resumeCreate({ throwOnError: true })).data);
-  }
-
-  protected async scan(): Promise<void> {
-    this.submitting.set(true);
-    try {
-      await jobsCreate({ body: { type: 'scan' }, throwOnError: true });
-      this.list.reload();
-    } finally {
-      this.submitting.set(false);
-    }
   }
 }

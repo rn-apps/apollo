@@ -87,4 +87,13 @@ describe('page hero', () => {
       ),
     ).toEqual([]);
   });
+
+  it('S2.8.2: pills', async () => {
+    const el = await mount(Filled);
+    const slot = el.querySelector('[data-testid=hero-actions]');
+    expect(slot?.querySelector('button')?.textContent?.trim()).toBe('Act');
+    expect(
+      slot?.classList.contains('[--rnf-radius-control:var(--rnf-radius-pill)]'),
+    ).toBe(true);
+  });
 });

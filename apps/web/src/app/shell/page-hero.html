@@ -28,5 +28,9 @@
   </h1>
   <!-- prettier-ignore -->
   <div data-testid="hero-meta" class="mb-2 text-sm text-(--apollo-hero-muted) empty:hidden"><ng-content select="[heroMeta]" /></div>
-  <ng-content select="[heroActions]" />
+  <div
+    data-testid="hero-actions"
+    class="[--rnf-radius-control:var(--rnf-radius-pill)]">
+    <ng-content select="[heroActions]" />
+  </div>
 </header>
