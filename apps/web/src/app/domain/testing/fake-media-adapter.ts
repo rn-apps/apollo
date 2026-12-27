@@ -53,6 +53,10 @@ function fields(): FieldDescriptor[] {
 function item(target: MediaTarget, title: string, artist: string): MediaItem {
   return {
     target,
+    path:
+      target.kind === 'inbox'
+        ? target.path
+        : `/music/${artist}/Kind of Blue/${title}.flac`,
     title,
     artist,
     tags: {

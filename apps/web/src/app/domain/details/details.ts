@@ -1,0 +1,37 @@
+import { InjectionToken } from '@angular/core';
+import { Observable } from 'rxjs';
+import type { MediaItem, MediaTarget } from '../media/media';
+
+/** Anything the details panel can show. */
+export type ItemTarget =
+  | MediaTarget
+  | { kind: 'album'; id: string }
+  | { kind: 'facet'; field: string; value: string };
+
+export interface Fact {
+  key: string;
+  label: string;
+  value: string;
+}
+
+export type DetailsAction = 'play' | 'open' | 'edit';
+
+export interface Details {
+  title: string;
+  subtitle?: string;
+  /** Absent when the kind has no artwork; null shows the placeholder. */
+  artworkUrl?: string | null;
+  /** In display order. */
+  facts: Fact[];
+  check?: MediaItem['check'];
+  actions: readonly DetailsAction[];
+}
+
+export interface DetailsSource {
+  load(target: ItemTarget): Observable<Details>;
+}
+
+/** One source per target kind. */
+export const DETAILS_SOURCES = new InjectionToken<
+  Readonly<Record<string, DetailsSource>>
+>('DETAILS_SOURCES');

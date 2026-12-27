@@ -43,6 +43,7 @@ export interface CheckIssue {
 
 export interface MediaItem {
   target: MediaTarget;
+  path: string;
   title: string;
   artist: string;
   tags: TagValues;

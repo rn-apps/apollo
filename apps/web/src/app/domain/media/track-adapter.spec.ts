@@ -95,6 +95,7 @@ describe('track adapter', () => {
       legacy_id: 'L1',
       comp: true,
     });
+    expect(loaded?.path).toBe('/m/7.mp3');
     expect(loaded?.audioUrl).toBe('/v1/tracks/7/audio');
     expect(loaded?.artworkUrl).toBe('/v1/tracks/7/artwork');
     expect(loaded?.quality.bitrateKbps).toBe(320);

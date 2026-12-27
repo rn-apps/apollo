@@ -1,4 +1,5 @@
 import { trackArtworkUrl } from '../media/artwork';
+import { displayTitle } from '../media/display-title';
 import { MediaTarget } from '../media/media';
 import { encodeTarget } from '../media/target-codec';
 import { MediaRow } from '../workspace/media-list';
@@ -12,7 +13,7 @@ export function trackPlayerItem(row: MediaRow): PlayerItem {
   const path = String(values['path'] ?? '');
   return {
     key: encodeTarget(target),
-    title: title.trim() ? title : path.slice(path.lastIndexOf('/') + 1),
+    title: displayTitle(title, path),
     artist: String(values['artist'] ?? ''),
     src: `/v1/tracks/${id}/audio`,
     artworkSrc: trackArtworkUrl(id, values['has_artwork']),

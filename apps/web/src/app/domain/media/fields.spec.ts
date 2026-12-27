@@ -34,6 +34,7 @@ class Host {
   readonly seen: TagValues[] = [];
   readonly item = signal<MediaItem>({
     target: { kind: 'track', id: 1 },
+    path: '/m/1.mp3',
     title: 't',
     artist: 'a',
     tags: { comp: true },

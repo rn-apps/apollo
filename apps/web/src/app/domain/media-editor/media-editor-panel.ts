@@ -34,7 +34,6 @@ import {
   RnfTabList,
   RnfTabPanel,
   RnfTabs,
-  RnfTone,
   RnfTooltip,
 } from '@rn-forge/ng-tailwind';
 import { concat, firstValueFrom, of, switchMap } from 'rxjs';
@@ -42,6 +41,7 @@ import { QualityPipe } from '../../core/format';
 import type { ApolloKey } from '../../core/live/invalidation-keys';
 import { DryRunFlow } from '../dry-run/dry-run-flow';
 import { Artwork } from '../media/artwork';
+import { CheckBadge } from '../media/check-badge';
 import {
   ApplyResult,
   Capabilities,
@@ -81,16 +81,6 @@ export const DISCARD_CHANGES: RnfConfirmOptions = {
 const PREVIOUS_SHORTCUT = '$mod+ArrowUp';
 const NEXT_SHORTCUT = '$mod+ArrowDown';
 
-const CHECK_BADGES: Record<
-  MediaItem['check']['status'],
-  { tone: RnfTone; label: string }
-> = {
-  ok: { tone: 'success', label: 'Checks pass' },
-  warning: { tone: 'warning', label: 'Check warnings' },
-  error: { tone: 'danger', label: 'Check errors' },
-  unchecked: { tone: 'neutral', label: 'Not checked' },
-};
-
 const TABS: readonly { value: string; label: string; op: MediaOp }[] = [
   { value: 'tags', label: 'Tags', op: 'tags' },
   { value: 'artwork', label: 'Artwork', op: 'artwork' },
@@ -111,6 +101,7 @@ const SAVE_INVALIDATES: Record<MediaTarget['kind'], readonly ApolloKey[]> = {
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     Artwork,
+    CheckBadge,
     MediaReplaceForm,
     MediaTagsForm,
     MediaTrimForm,
@@ -169,9 +160,7 @@ const SAVE_INVALIDATES: Record<MediaTarget['kind'], readonly ApolloKey[]> = {
               <rnf-status-badge
                 tone="neutral"
                 [label]="item.quality | quality" />
-              <rnf-status-badge
-                [tone]="checkBadge(item).tone"
-                [label]="checkBadge(item).label" />
+              <app-check-badge [status]="item.check.status" />
               @if (item.audioUrl !== null) {
                 <button
                   type="button"
@@ -411,10 +400,6 @@ export class MediaEditorPanel {
     if (this.atEnd()) return 'This is the last item';
     const cap = this.caps().tags;
     return cap.available ? null : (cap.reason ?? null);
-  }
-
-  protected checkBadge(item: MediaItem): { tone: RnfTone; label: string } {
-    return CHECK_BADGES[item.check.status];
   }
 
   /** Plays the item, or toggles it when the player already holds it. */

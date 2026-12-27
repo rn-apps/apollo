@@ -90,6 +90,7 @@ export class TrackMediaAdapter implements MediaAdapter {
         const record = track as Record<string, unknown>;
         return {
           target,
+          path: track.path,
           title: track.title ?? '',
           artist: track.artist ?? '',
           fields,

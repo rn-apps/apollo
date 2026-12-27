@@ -55,7 +55,7 @@ contract and the test harness).
 | [F4.6 — Facet view](../../specs/epics/E1-E10/E4-shared-domain-components/F4.6-facet-view.md) | E4 | Closed |
 | [F4.7 — Bulk edit panel](../../specs/epics/E1-E10/E4-shared-domain-components/F4.7-bulk-edit-panel.md) | E4 | Closed |
 | [F4.8 — Formatting](../../specs/epics/E1-E10/E4-shared-domain-components/F4.8-formatting.md) | E4 | Closed |
-| [F4.9 — Details panel](../../specs/epics/E1-E10/E4-shared-domain-components/F4.9-details-panel.md) | E4 | New |
+| [F4.9 — Details panel](../../specs/epics/E1-E10/E4-shared-domain-components/F4.9-details-panel.md) | E4 | Active |
 | [F5.1 — Songs grid](../../specs/epics/E1-E10/E5-library-browse/F5.1-songs-grid.md) | E5 | Active |
 | [F5.2 — Search and fields](../../specs/epics/E1-E10/E5-library-browse/F5.2-search-and-fields.md) | E5 | Active |
 | [F5.3 — Albums](../../specs/epics/E1-E10/E5-library-browse/F5.3-albums.md) | E5 | Active |
