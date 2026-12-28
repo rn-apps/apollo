@@ -120,16 +120,16 @@ requires-dist = [
     { name = "mutagen", specifier = ">=1.48.1" },
     { name = "python-multipart", specifier = ">=0.0.34" },
     { name = "rn-forge-cli", specifier = ">=0.2.7,<0.3" },
-    { name = "rn-forge-commons", extras = ["settings"], specifier = ">=0.10.8,<0.11" },
-    { name = "rn-forge-fastapi", extras = ["sse"], specifier = ">=0.5.7,<0.6" },
-    { name = "rn-forge-sqlalchemy", extras = ["migrations", "sqlite"], specifier = ">=0.2.8,<0.3" },
-    { name = "rn-forge-web", specifier = ">=0.5.1,<0.6" },
+    { name = "rn-forge-commons", extras = ["settings"], specifier = ">=0.10.11,<0.11" },
+    { name = "rn-forge-fastapi", extras = ["sse"], specifier = ">=0.6.0,<0.7" },
+    { name = "rn-forge-sqlalchemy", extras = ["migrations", "sqlite"], specifier = ">=0.2.9,<0.3" },
+    { name = "rn-forge-web", specifier = ">=0.5.4,<0.6" },
     { name = "uvicorn", extras = ["standard"], specifier = ">=0.54.0" },
     { name = "yt-dlp", specifier = ">=2026.10.26" },
 ]
 
 [package.metadata.requires-dev]
-dev = [{ name = "rn-forge-fastapi", extras = ["testing"], specifier = ">=0.5.7,<0.6" }]
+dev = [{ name = "rn-forge-fastapi", extras = ["testing"], specifier = ">=0.6.0,<0.7" }]
 
 [[package]]
 name = "asgiref"
@@ -468,7 +468,7 @@ wheels = [
 
 [[package]]
 name = "fastapi"
-version = "0.163.1"
+version = "0.169.1"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "annotated-doc" },
@@ -479,9 +479,9 @@ dependencies = [
     { name = "typing-extensions" },
     { name = "typing-inspection" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/a4/62/19000d0f3699cacaeffe8a3c4cc7046d87aac3291163ffeb2ef08b82d859/fastapi-0.163.1.tar.gz", hash = "sha256:3d364b02a68b67292e833ff2dfed3b8dc3aeadf73e271c15316c6c166668792f", size = 544796, upload-time = "2026-11-15T09:51:31.271Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/de/0b/2233c6688697f55de2e1f2db264b63b2e04b0f7674e58a0712681f1f307f/fastapi-0.169.1.tar.gz", hash = "sha256:2c3bdf812f96a5c4da374312e888acf53616422f1bd37245ad012d8fd8fb1538", size = 579435, upload-time = "2026-12-27T20:44:35.324Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/20/b6/2424da1e40825d3fc54539621811f34e21472499677c9490e4967270e38e/fastapi-0.163.1-py3-none-any.whl", hash = "sha256:68f2d8050f5c3583121c0d203046cc7def5c16a7d6c43a0e7707a8ea610fe2d3", size = 154541, upload-time = "2026-11-15T09:51:29.726Z" },
+    { url = "https://files.pythonhosted.org/packages/4d/44/56f322228e3be06180d3576bb4fed44d6c0568aab628181b5cf58c209a5e/fastapi-0.169.1-py3-none-any.whl", hash = "sha256:36fc8b54417050d6f22dda732c604764e0a433130430019cca8b9ade5ebca995", size = 169905, upload-time = "2026-12-27T20:44:33.678Z" },
 ]
 
 [[package]]
@@ -1629,7 +1629,7 @@ wheels = [
 
 [[package]]
 name = "pydantic-settings"
-version = "2.16.3"
+version = "2.16.4"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "pydantic" },
@@ -1637,9 +1637,9 @@ dependencies = [
     { name = "typing-extensions" },
     { name = "typing-inspection" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/59/28/227c843eedd29bd78e132e5aafa420d83154b10465c312f9c21ff2eaf77d/pydantic_settings-2.16.3.tar.gz", hash = "sha256:10e36f616623ebb586c05ca3d3cd22927146869db413d4f14c20c514442a1337", size = 311716, upload-time = "2026-11-13T11:18:30.102Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/5b/4f/bc9ffaa137ad0f0b0391632531e089cb0a6cfc879d7ef3185cfc00af60ab/pydantic_settings-2.16.4.tar.gz", hash = "sha256:673acf91cd87e608bdebb9fe45796ba643714357299f9484642d5601b145b508", size = 318325, upload-time = "2026-12-03T10:49:00.357Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/4c/26/3e68379ca313b6aa58e11fbd8b28d5c6f1b9f4428d70222ba021a76797ec/pydantic_settings-2.16.3-py3-none-any.whl", hash = "sha256:d1db16a2d34006323a1b42c0640898da58adfbad7ec30baaa9e2b18aafc08999", size = 82679, upload-time = "2026-11-13T11:18:28.73Z" },
+    { url = "https://files.pythonhosted.org/packages/d3/35/b4540541f66c9bd9508e44e1147af2032a43bed1f279a696c22dfa4e0e4e/pydantic_settings-2.16.4-py3-none-any.whl", hash = "sha256:4847e7bee4579e8cc3c74beb22e462807270811e6aaadb4d07271a481e9daa75", size = 85055, upload-time = "2026-12-03T10:48:59.138Z" },
 ]
 
 [[package]]
@@ -1836,15 +1836,15 @@ wheels = [
 
 [[package]]
 name = "rn-forge-auth"
-version = "0.2.5"
+version = "0.2.6"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "rn-forge-commons" },
     { name = "rn-forge-web" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/d0/e1/5aa2f2f59aa2861faffd0f89f077cf65cb0ec8cb029a0ac21cb4f9802444/rn_forge_auth-0.2.5.tar.gz", hash = "sha256:02435f83597ac30775e012151540f53ba8d4d9005e47ad87f6b2614c561b08c9", size = 46431, upload-time = "2026-12-07T19:06:00.77Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/02/66/1e252c04a532cd0802b3eb919350e73fb3837388672cc27f18487a8547c5/rn_forge_auth-0.2.6.tar.gz", hash = "sha256:fece840fa5752f92a0e2f4b850d23f2d8ad1e8de79400e3998130b264b6a93ab", size = 46574, upload-time = "2026-12-23T16:44:07.95Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/e9/d6/4877ec7785f9ed60cadc20b6c6ceb3733e74f5c152e0a7998273bd168262/rn_forge_auth-0.2.5-py3-none-any.whl", hash = "sha256:357309f940ee3a23448a0087cf1128c83660d7ddc33f710be394759eeb838cbf", size = 55359, upload-time = "2026-12-07T19:05:59.277Z" },
+    { url = "https://files.pythonhosted.org/packages/36/5b/e747c8c1067872d83947df529a8443089f3912cae9b01f4ce1d56f4c3c2a/rn_forge_auth-0.2.6-py3-none-any.whl", hash = "sha256:f6dc972f950c95d8d117a6226757f3921c9762f1f30cda4a5a11736e1bb6824b", size = 55453, upload-time = "2026-12-23T16:44:06.921Z" },
 ]
 
 [[package]]
@@ -1863,7 +1863,7 @@ wheels = [
 
 [[package]]
 name = "rn-forge-commons"
-version = "0.10.9"
+version = "0.10.11"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "dacite" },
@@ -1872,9 +1872,9 @@ dependencies = [
     { name = "tomlkit" },
     { name = "verboselogs" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/dc/6b/428c11a7d0c328b89de1beec76a4443cb91e5b50831e1325ac4085b1bb65/rn_forge_commons-0.10.9.tar.gz", hash = "sha256:a0ef856593d8c9f1e338a37385c151bacb9f142bb52e860c77fec9c538e23cb9", size = 110558, upload-time = "2026-12-12T02:37:35.958Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/55/d3/734c293deb377e5b9095c15b623baf44d98660c7af4a9d217d3ea07d434d/rn_forge_commons-0.10.11.tar.gz", hash = "sha256:5138476d047134f67dd7f06bdb1c42bb7e490453b50a02e462dfbc7f782fc5dc", size = 121260, upload-time = "2026-12-28T05:12:30.733Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/88/68/2c4f76f2f972127c4a0d79dd6642219e90b90248324dcf8e4ff1e022d93a/rn_forge_commons-0.10.9-py3-none-any.whl", hash = "sha256:f4f5ef5f3ed1cbef6edfecaae9f008253c8a7a895358917580957fa4f293c06c", size = 131857, upload-time = "2026-12-12T02:37:34.421Z" },
+    { url = "https://files.pythonhosted.org/packages/0a/1a/40b0a54fc567df3b805468ba5b6a5f67802d28cb59d98d08a48a73e75a4a/rn_forge_commons-0.10.11-py3-none-any.whl", hash = "sha256:f9a3bfafa300490116ad70883cb1d36f408c909fa70028f6d336d8e542d0c39f", size = 145246, upload-time = "2026-12-28T05:12:29.38Z" },
 ]
 
 [package.optional-dependencies]
@@ -1887,7 +1887,7 @@ settings = [
 
 [[package]]
 name = "rn-forge-fastapi"
-version = "0.5.8"
+version = "0.6.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "fastapi" },
@@ -1896,9 +1896,9 @@ dependencies = [
     { name = "rn-forge-commons" },
     { name = "rn-forge-web", extra = ["security"] },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/4e/5f/fd7077a05cf78149bdb4bf1a5ef450f22e95f691824462de062442454e22/rn_forge_fastapi-0.5.8.tar.gz", hash = "sha256:65c463ad6f39fdc504a01051ebc292d79b6cfa4fb8b5f9f844ff440b99234828", size = 52255, upload-time = "2026-12-12T02:38:18.008Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/98/f6/2385b94e661761c967821cfa2a903cd89fa190aafb0514d02e4545f7d07d/rn_forge_fastapi-0.6.0.tar.gz", hash = "sha256:822a62de0e9dfe22448bea783fb3da925da88f57d5468934e5458be18258bb8f", size = 53298, upload-time = "2026-12-28T05:12:56.649Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/8a/b3/f1c6b04ff72def0dcb517f9e6df127be0726f0e082f00c45383534a593b5/rn_forge_fastapi-0.5.8-py3-none-any.whl", hash = "sha256:b8480c0ce4dbdcb506b9e5cf95f80c44f57c2d666e68a73a3a4eb3535a036ed3", size = 64442, upload-time = "2026-12-12T02:38:16.845Z" },
+    { url = "https://files.pythonhosted.org/packages/0d/6c/93f561ed1f2c1ab6d7d42c6847f33b5e35b17d9454bbae9536b0f35bbf38/rn_forge_fastapi-0.6.0-py3-none-any.whl", hash = "sha256:3f42f2869f63d33830ea981800cff8cb9241487a8dca02bb4abbc1a7a5037116", size = 65560, upload-time = "2026-12-28T05:12:55.553Z" },
 ]
 
 [package.optional-dependencies]
@@ -1913,16 +1913,16 @@ testing = [
 
 [[package]]
 name = "rn-forge-sqlalchemy"
-version = "0.2.8"
+version = "0.2.9"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "rn-forge-commons" },
     { name = "rn-forge-web" },
     { name = "sqlalchemy", extra = ["asyncio"] },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/56/02/dd9c1909dffb1e9303a329413fd85cd5e7aba58a0b7f4f4179d79d8be4a9/rn_forge_sqlalchemy-0.2.8.tar.gz", hash = "sha256:16d47732e56a7cddf6d22176a829ce97fcca3b58f9e535ed899cd91f673f237b", size = 22387, upload-time = "2026-12-07T19:06:07.633Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/2a/a3/efb8472c0efe69700f99b1b915639960078e44f379ab72f625e984818aa6/rn_forge_sqlalchemy-0.2.9.tar.gz", hash = "sha256:bb59bfa3ea5fced929aabc2437c86c84f43f37265404055be6bac260c85bb9cf", size = 25177, upload-time = "2026-12-28T05:12:43.935Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/2f/2d/b34904d205b74652d3591946e53ac4cceeabd1ca58a44623209070709dfa/rn_forge_sqlalchemy-0.2.8-py3-none-any.whl", hash = "sha256:83588b2c18737cb8bf33cc666149c4045fdee6ca6fd6c3ad15248313b766ef8e", size = 27271, upload-time = "2026-12-07T19:06:06.642Z" },
+    { url = "https://files.pythonhosted.org/packages/2d/2e/fc4f65c5d94fda8c89d870aa38ce05e5f5d336c155391ab29ff9f02cdf0f/rn_forge_sqlalchemy-0.2.9-py3-none-any.whl", hash = "sha256:a0f55a4a63dca3e96bab6db376056a8b62a16efed8d509cff5fcd71d87301240", size = 30604, upload-time = "2026-12-28T05:12:42.925Z" },
 ]
 
 [package.optional-dependencies]
@@ -1935,15 +1935,15 @@ sqlite = [
 
 [[package]]
 name = "rn-forge-web"
-version = "0.5.2"
+version = "0.5.4"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "opentelemetry-api" },
     { name = "rn-forge-commons", extra = ["pydantic"] },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/ec/2a/41c1d75055d939bd65fc6a8f32373c1a0e53ca9f127788833ff437ceb306/rn_forge_web-0.5.2.tar.gz", hash = "sha256:5fa27bdba0df82a359642f55f79829f72c9efb5d202ae9487a0ed7d6c1fc6723", size = 59268, upload-time = "2026-12-12T02:37:56.866Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/6b/32/9b9a0e14d032ac77e70f207e7ba424367befe15520cab73fbb095c5ac7d3/rn_forge_web-0.5.4.tar.gz", hash = "sha256:c4bba1c364dcd51ebfd5f51542f39abd04ac5cff99dbf05e9cd119f10bf4047c", size = 63007, upload-time = "2026-12-28T05:12:37.391Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/4c/f3/d2610c4036a89d74ce7f30adcee70a0afe79bad0829cfb486ced12f00017/rn_forge_web-0.5.2-py3-none-any.whl", hash = "sha256:6f384378d279aa26dd0d80da47bdc7d1da117d2fb6ff2eb4d7e28afb1859ceaf", size = 71840, upload-time = "2026-12-12T02:37:55.442Z" },
+    { url = "https://files.pythonhosted.org/packages/e7/e1/50cd8fbbc7c882e09934385350c896cb3e5a16295f999d1eb154a03da358/rn_forge_web-0.5.4-py3-none-any.whl", hash = "sha256:32296add39aa00a2c5e36ac685497f2e5138acfe0936d53b929566778328439d", size = 75937, upload-time = "2026-12-28T05:12:36.211Z" },
 ]
 
 [package.optional-dependencies]

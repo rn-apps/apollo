@@ -109,6 +109,7 @@ def create_app(runner: CommandRunner | None = None) -> FastApiApp:
         AppConfig(
             registry=build_registry(),
             max_body_bytes=MAX_BODY_BYTES,
+            tracing=False,
             log=log_server_errors(AppLogger.get_logger("apollo.http")),
             checks={"apollo-db": db_ready, "library-actor": actor_ready},
             required_checks=("apollo-db", "library-actor"),

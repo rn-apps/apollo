@@ -37,11 +37,18 @@
   --rnf-shadow-overlay:
     0 8px 24px rgb(0 0 0 / 0.24), 0 2px 6px rgb(0 0 0 / 0.16);
   --rnf-drawer-width: 480px;
+  --rnf-menu-max-height: 24rem;
   --rnf-grid-row-height: 2rem;
   --rnf-grid-cell-padding-x: 0.5rem;
   --rnf-grid-header-bg: var(--rnf-surface-1);
   --rnf-grid-row-hover: var(--rnf-surface-2);
   --rnf-grid-row-selected: var(--rnf-accent-muted);
+  --rnf-grid-row-selected-edge: transparent;
+  --rnf-grid-row-focused: var(--rnf-accent);
+  --rnf-grid-divider: var(--rnf-border-strong);
+  --rnf-grid-divider-hover: var(--rnf-border-strong);
+  --rnf-grid-drag-width: 1.5rem;
+  --rnf-grid-drop-indicator: var(--rnf-accent);
   --rnf-grid-check-width: 2.5rem;
   --apollo-rail-bg: #0a0c11;
   --apollo-nav-active-bg: color-mix(
