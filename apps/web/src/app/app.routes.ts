@@ -39,6 +39,7 @@ export const appRoutes: Route[] = [
   },
   {
     path: 'searches',
+    providers: trackEditorProviders(),
     loadComponent: () =>
       import('./features/library/searches-page').then((m) => m.SearchesPage),
   },

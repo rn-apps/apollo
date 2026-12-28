@@ -508,6 +508,42 @@ describe('songs page', () => {
     );
   });
 
+  it('S4.2.10: play selection', async () => {
+    const play = vi
+      .spyOn(TestBed.inject(Player), 'play')
+      .mockImplementation(() => undefined);
+    const { harness } = await open('/library', {
+      items: [t1, t2],
+      nextPageToken: null,
+      totalSize: 2,
+    });
+    const grid = await TestbedHarnessEnvironment.harnessForFixture(
+      harness.fixture,
+      GridHarness,
+    );
+    const rows = await grid.getRows();
+    await rows[1].click();
+    await rows[0].click({ control: true });
+    await settle(harness.fixture);
+    const actions = () =>
+      Array.from<HTMLButtonElement>(
+        (harness.fixture.nativeElement as HTMLElement).querySelectorAll(
+          'rnf-toolbar button[rnfButton]',
+        ),
+      );
+    expect(actions().map((b) => b.textContent?.trim())).toEqual([
+      'Edit 2',
+      'Play 2',
+    ]);
+    actions()[1].click();
+    await settle(harness.fixture);
+    expect(play).toHaveBeenCalledTimes(1);
+    expect(play.mock.calls[0][0].map((item) => item.key)).toEqual([
+      'track:1',
+      'track:2',
+    ]);
+  });
+
   it('S2.8.1: songs meta', async () => {
     const { harness } = await open('/library', empty);
     const el = harness.fixture.nativeElement as HTMLElement;

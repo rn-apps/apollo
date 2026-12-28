@@ -1,3 +1,4 @@
+import { TestbedHarnessEnvironment } from '@angular/cdk/testing/testbed';
 import { provideHttpClient } from '@angular/common/http';
 import {
   HttpTestingController,
@@ -13,11 +14,13 @@ import {
   provideRnForgeCoreConfig,
 } from '@rn-forge/ng/core';
 import { provideRnfToasts } from '@rn-forge/ng-tailwind';
+import { GridHarness } from '@rn-forge/ng-tailwind/testing';
 import type { TrackOut } from '../../api/client';
 import { provideApiClient } from '../../core/api-client';
 import type { StatusFrame } from '../../core/live/frames';
 import { LiveState } from '../../core/live/live-state';
 import { trackEditorProviders } from '../../domain/media-editor/track-editor-providers';
+import { Player } from '../../domain/player/player';
 import { FacetPage } from './facet-page';
 import { FacetTracksPage } from './facet-tracks-page';
 import { FACETS } from './facets';
@@ -166,6 +169,39 @@ describe('facet tracks page', () => {
     const req = await answerTracks([t2]);
     expect(param(req, 'value')).toBe('Rock');
     expect(h1()).toBe('Rock');
+  });
+
+  it('S4.2.10: play selection', async () => {
+    const play = vi
+      .spyOn(TestBed.inject(Player), 'play')
+      .mockImplementation(() => undefined);
+    await visit('/library/genres/Jazz');
+    await answerTracks([t1, t2]);
+    const grid = await TestbedHarnessEnvironment.harnessForFixture(
+      harness.fixture,
+      GridHarness,
+    );
+    const rows = await grid.getRows();
+    await rows[1].click();
+    await rows[0].click({ control: true });
+    await settle();
+    const actions = () =>
+      Array.from<HTMLButtonElement>(
+        (harness.fixture.nativeElement as HTMLElement).querySelectorAll(
+          'rnf-toolbar button[rnfButton]',
+        ),
+      );
+    expect(actions().map((b) => b.textContent?.trim())).toEqual([
+      'Edit 2',
+      'Play 2',
+    ]);
+    actions()[1].click();
+    await settle();
+    expect(play).toHaveBeenCalledTimes(1);
+    expect(play.mock.calls[0][0].map((item) => item.key)).toEqual([
+      'track:1',
+      'track:2',
+    ]);
   });
 
   it('S5.4.2: opens editor', async () => {

@@ -22,6 +22,7 @@ import { provideApiClient } from './core/api-client';
 import { LiveState } from './core/live/live-state';
 import { BULK_ADAPTERS } from './domain/bulk-edit/bulk';
 import { TrackBulkAdapter } from './domain/bulk-edit/track-bulk-adapter';
+import { MediaEditor } from './domain/media-editor/media-editor';
 import { AlbumPage } from './features/albums/album-page';
 import { AlbumsPage } from './features/albums/albums-page';
 import { FacetPage } from './features/facets/facet-page';
@@ -193,6 +194,33 @@ it('S6.2.3: surfaces', async () => {
     expect(adapters?.track, path).toBeInstanceOf(TrackBulkAdapter);
     injector.destroy();
   }
+});
+
+it('S4.2.10: search edits', async () => {
+  TestBed.configureTestingModule({
+    providers: [
+      provideRouter([]),
+      provideHttpClient(),
+      provideHttpClientTesting(),
+      ...provideApiClient(),
+      provideCommandRegistry({}),
+      provideRnfToasts({ closeLabel: 'Dismiss' }),
+      {
+        provide: LiveState,
+        useValue: { status: signal(null), lastFrames: signal(new Map()) },
+      },
+    ],
+  });
+  await TestBed.inject(ApplicationInitStatus).donePromise;
+  const route = appRoutes.find((r) => r.path === 'searches');
+  const injector = createEnvironmentInjector(
+    route?.providers ?? [],
+    TestBed.inject(EnvironmentInjector),
+  );
+  const adapters = injector.get(BULK_ADAPTERS, null);
+  expect(adapters?.track).toBeInstanceOf(TrackBulkAdapter);
+  expect(injector.get(MediaEditor, null)).not.toBeNull();
+  injector.destroy();
 });
 
 it('S2.5.6: flag matches route', async () => {

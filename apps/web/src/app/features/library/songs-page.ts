@@ -1,12 +1,9 @@
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { Router } from '@angular/router';
 import { RnfToasts } from '@rn-forge/ng-tailwind';
-import { Player } from '../../domain/player/player';
-import { trackPlayerItem } from '../../domain/player/track-item';
 import { ScanAction } from '../../domain/scan/scan-action';
 import {
   Workspace,
-  WorkspaceAction,
   WorkspaceEmptyLink,
 } from '../../domain/workspace/workspace';
 import { PageHero } from '../../shell/page-hero';
@@ -28,23 +25,13 @@ import { tracksSource } from './tracks-source';
       [source]="source"
       columns="library"
       emptyText="No tracks yet"
-      [emptyLink]="emptyLink"
-      [bulkActions]="bulkActions" />
+      [emptyLink]="emptyLink" />
   `,
 })
 export class SongsPage {
-  private readonly player = inject(Player);
   private readonly router = inject(Router);
   private readonly toasts = inject(RnfToasts);
   protected readonly source = tracksSource;
-  protected readonly bulkActions: readonly WorkspaceAction[] = [
-    {
-      id: 'play',
-      label: (count) => `Play ${count}`,
-      capability: () => ({ available: true }),
-      run: (_targets, rows) => this.player.play(rows.map(trackPlayerItem)),
-    },
-  ];
   protected readonly emptyLink: WorkspaceEmptyLink = {
     label: 'Scan the library on Jobs',
     href: '/jobs',

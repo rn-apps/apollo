@@ -21,6 +21,7 @@ import type { JobFrame, StatusFrame } from '../../core/live/frames';
 import { LiveState } from '../../core/live/live-state';
 import { MediaEditor } from '../../domain/media-editor/media-editor';
 import { trackEditorProviders } from '../../domain/media-editor/track-editor-providers';
+import { Player } from '../../domain/player/player';
 import { AlbumPage } from './album-page';
 
 const isAlbum = (id: string) => (r: { method: string; url: string }) =>
@@ -285,6 +286,40 @@ describe('album page', () => {
     await answerTracks([t2], 'def');
     expect(h1()).toBe('Blue Train');
     expect(titles()).toEqual(['Freddie Freeloader']);
+  });
+
+  it('S4.2.10: play selection', async () => {
+    const play = vi
+      .spyOn(TestBed.inject(Player), 'play')
+      .mockImplementation(() => undefined);
+    await mount();
+    await answerAlbum();
+    await answerTracks([t1, t2]);
+    const grid = await TestbedHarnessEnvironment.harnessForFixture(
+      harness.fixture,
+      GridHarness,
+    );
+    const rows = await grid.getRows();
+    await rows[1].click();
+    await rows[0].click({ control: true });
+    await settle();
+    const actions = () =>
+      Array.from<HTMLButtonElement>(
+        (harness.fixture.nativeElement as HTMLElement).querySelectorAll(
+          'rnf-toolbar button[rnfButton]',
+        ),
+      );
+    expect(actions().map((b) => b.textContent?.trim())).toEqual([
+      'Edit 2',
+      'Play 2',
+    ]);
+    actions()[1].click();
+    await settle();
+    expect(play).toHaveBeenCalledTimes(1);
+    expect(play.mock.calls[0][0].map((item) => item.key)).toEqual([
+      'track:1',
+      'track:2',
+    ]);
   });
 
   const editButton = () => {

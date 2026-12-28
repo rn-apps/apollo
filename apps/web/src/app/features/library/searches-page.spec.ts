@@ -16,6 +16,7 @@ import { provideRnfToasts } from '@rn-forge/ng-tailwind';
 import { GridHarness } from '@rn-forge/ng-tailwind/testing';
 import type { TrackOut } from '../../api/client';
 import { provideApiClient } from '../../core/api-client';
+import { Player } from '../../domain/player/player';
 import { SearchesPage } from './searches-page';
 
 const isList = (r: { method: string; url: string }) =>
@@ -105,6 +106,42 @@ describe('searches page', () => {
     expect(
       el.querySelector('[data-testid=workspace-count]')?.textContent?.trim(),
     ).toBe('2 matches');
+  });
+
+  it('S4.2.10: play selection', async () => {
+    const play = vi
+      .spyOn(TestBed.inject(Player), 'play')
+      .mockImplementation(() => undefined);
+    const harness = await mount('/searches?q=artist:X');
+    http
+      .expectOne(isList)
+      .flush({ items: [t1, t2], nextPageToken: null, totalSize: 2 });
+    await settle(harness.fixture);
+    const grid = await TestbedHarnessEnvironment.harnessForFixture(
+      harness.fixture,
+      GridHarness,
+    );
+    const rows = await grid.getRows();
+    await rows[1].click();
+    await rows[0].click({ control: true });
+    await settle(harness.fixture);
+    const actions = () =>
+      Array.from<HTMLButtonElement>(
+        (harness.fixture.nativeElement as HTMLElement).querySelectorAll(
+          'rnf-toolbar button[rnfButton]',
+        ),
+      );
+    expect(actions().map((b) => b.textContent?.trim())).toEqual([
+      'Edit 2',
+      'Play 2',
+    ]);
+    actions()[1].click();
+    await settle(harness.fixture);
+    expect(play).toHaveBeenCalledTimes(1);
+    expect(play.mock.calls[0][0].map((item) => item.key)).toEqual([
+      'track:1',
+      'track:2',
+    ]);
   });
 
   it('S5.2.2: copy link', async () => {

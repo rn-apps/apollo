@@ -88,6 +88,9 @@ export interface WorkspaceAction {
   run(targets: readonly MediaTarget[], rows: readonly MediaRow[]): void;
 }
 
+/** A built-in action a screen can turn off. */
+export type StandardAction = 'edit' | 'play' | 'play-all';
+
 /** Rows asked of the source per page. */
 export const WORKSPACE_PAGE_SIZE = 100;
 
@@ -172,15 +175,26 @@ export const PLAY_ALL_LIMIT = 500;
               [label]="count() + ' selected'"
               clearLabel="Clear selection"
               (cleared)="selection.clear()" />
-            <button
-              type="button"
-              rnfButton
-              rnfToolbarItem
-              [disabled]="!editCapability().available"
-              [disabledReason]="editCapability().reason"
-              (click)="editCapability().available && edit()">
-              Edit {{ count() }}
-            </button>
+            @if (shows('edit')) {
+              <button
+                type="button"
+                rnfButton
+                rnfToolbarItem
+                [disabled]="!editCapability().available"
+                [disabledReason]="editCapability().reason"
+                (click)="editCapability().available && edit()">
+                Edit {{ count() }}
+              </button>
+            }
+            @if (source().kind === 'track' && shows('play')) {
+              <button
+                type="button"
+                rnfButton
+                rnfToolbarItem
+                (click)="playSelected()">
+                Play {{ count() }}
+              </button>
+            }
             @for (action of bulkActions(); track action.id) {
               <button
                 type="button"
@@ -202,7 +216,7 @@ export const PLAY_ALL_LIMIT = 500;
             class="whitespace-nowrap text-sm text-muted">
             {{ matches() }} matches
           </span>
-          @if (source().kind === 'track') {
+          @if (source().kind === 'track' && shows('play-all')) {
             <button
               type="button"
               rnfButton
@@ -322,6 +336,8 @@ export class Workspace implements OnInit {
   readonly emptyText = input('Nothing to show');
   readonly emptyLink = input<WorkspaceEmptyLink | null>(null);
   readonly bulkActions = input<readonly WorkspaceAction[]>([]);
+  /** Standard actions this screen turns off. */
+  readonly hiddenActions = input<readonly StandardAction[]>([]);
   /** When true, no source call is made until the URL carries a `q`. */
   readonly requireQuery = input(false);
 
@@ -548,6 +564,14 @@ export class Workspace implements OnInit {
       .then(() =>
         this.toasts.show({ message: 'Link copied', tone: 'success' }),
       );
+  }
+
+  protected shows(action: StandardAction): boolean {
+    return !this.hiddenActions().includes(action);
+  }
+
+  protected playSelected(): void {
+    this.player.play(this.selectedRows().map(trackPlayerItem));
   }
 
   protected label(action: WorkspaceAction): string {

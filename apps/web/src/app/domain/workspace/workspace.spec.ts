@@ -25,7 +25,7 @@ import {
 import { ColumnSetName, defaultColumnState } from './columns';
 import { MediaListSource } from './media-list';
 import { fromBeetsSort, toBeetsSort } from './sort';
-import { Workspace, WorkspaceAction } from './workspace';
+import { StandardAction, Workspace, WorkspaceAction } from './workspace';
 
 @Component({
   imports: [Workspace],
@@ -35,6 +35,7 @@ import { Workspace, WorkspaceAction } from './workspace';
     [columns]="columns"
     [baseQuery]="baseQuery"
     [bulkActions]="bulkActions"
+    [hiddenActions]="hiddenActions"
     [requireQuery]="requireQuery"
     emptyText="No tracks" />`,
 })
@@ -44,6 +45,7 @@ class Host {
   columns: ColumnSetName = 'library';
   baseQuery = '';
   bulkActions: WorkspaceAction[] = [];
+  hiddenActions: StandardAction[] = [];
   requireQuery = false;
 
   constructor() {
@@ -735,8 +737,8 @@ describe('workspace', () => {
         source: createFakeMediaList({ rows }),
         bulkActions: [
           {
-            id: 'play',
-            label: (n) => `Play ${n}`,
+            id: 'queue',
+            label: (n) => `Queue ${n}`,
             capability: () => ({ available: true }),
             run,
           },
@@ -745,10 +747,83 @@ describe('workspace', () => {
       await (await rowAt(grid, 2)).click();
       await (await rowAt(grid, 0)).click({ control: true });
       await settle(fixture);
-      button(fixture, 'Play 2')?.click();
+      button(fixture, 'Queue 2')?.click();
       await settle(fixture);
       expect(run).toHaveBeenCalledTimes(1);
       expect(run.mock.calls[0][1]).toEqual([rows[0], rows[2]]);
+    });
+
+    const actions = (fixture: ComponentFixture<unknown>) =>
+      Array.from<HTMLButtonElement>(
+        (fixture.nativeElement as HTMLElement).querySelectorAll(
+          'rnf-toolbar button[rnfButton]',
+        ),
+      ).map((b) => b.textContent?.trim());
+    const playAllButton = (fixture: ComponentFixture<unknown>) =>
+      Array.from<HTMLButtonElement>(
+        (fixture.nativeElement as HTMLElement).querySelectorAll('button'),
+      ).find((b) => b.textContent?.trim() === 'Play all');
+    const selectTwo = async (
+      fixture: ComponentFixture<unknown>,
+      grid: GridHarness,
+    ) => {
+      await (await rowAt(grid, 2)).click();
+      await (await rowAt(grid, 0)).click({ control: true });
+      await settle(fixture);
+    };
+
+    it('S4.2.10: play selection', async () => {
+      const rows = fakeMediaRows('track', 3);
+      const { fixture, grid } = await mount({
+        source: createFakeMediaList({ rows }),
+        bulkActions: [
+          {
+            id: 'promote',
+            label: 'Promote',
+            capability: () => ({ available: true }),
+            run: vi.fn(),
+          },
+        ],
+      });
+      const play = vi
+        .spyOn(TestBed.inject(Player), 'play')
+        .mockImplementation(() => undefined);
+      await selectTwo(fixture, grid);
+      expect(actions(fixture)).toEqual(['Edit 2', 'Play 2', 'Promote']);
+      button(fixture, 'Play 2')?.click();
+      await settle(fixture);
+      expect(play).toHaveBeenCalledTimes(1);
+      expect(play).toHaveBeenCalledWith(
+        [rows[0], rows[2]].map(trackPlayerItem),
+      );
+    });
+
+    it('S4.2.10: hidden actions', async () => {
+      const cases: [StandardAction[], boolean, string[]][] = [
+        [['play', 'play-all'], false, ['Edit 1']],
+        [['edit'], true, ['Play 1']],
+      ];
+      for (const [hiddenActions, playAll, expected] of cases) {
+        TestBed.resetTestingModule();
+        const { fixture, grid } = await mount({
+          source: createFakeMediaList({ rows: fakeMediaRows('track', 3) }),
+          hiddenActions,
+        });
+        expect(!!playAllButton(fixture)).toBe(playAll);
+        await (await rowAt(grid, 1)).click();
+        await settle(fixture);
+        expect(actions(fixture)).toEqual(expected);
+      }
+    });
+
+    it('S4.2.10: inbox', async () => {
+      const { fixture, grid } = await mount({
+        source: createFakeMediaList({ kind: 'inbox' }),
+        columns: 'inbox',
+      });
+      await (await rowAt(grid, 1)).click();
+      await settle(fixture);
+      expect(actions(fixture)).toEqual(['Edit 1']);
     });
 
     it('S4.2.2: row opens editor', async () => {
