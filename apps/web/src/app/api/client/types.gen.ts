@@ -628,6 +628,26 @@ export type InboxDetailOut = {
 };
 
 /**
+ * InboxDiscardIn
+ *
+ * Staged files to move to trash; a dry run unless `dry_run` is false.
+ */
+export type InboxDiscardIn = {
+    /**
+     * Dryrun
+     */
+    dryRun?: boolean;
+    /**
+     * Paths
+     */
+    paths: Array<string>;
+    /**
+     * Plantoken
+     */
+    planToken?: string | null;
+};
+
+/**
  * InboxEditIn
  *
  * A tag edit of one staged file; a dry run unless `dry_run` is false.
@@ -2877,6 +2897,85 @@ export type FieldsListResponses = {
 };
 
 export type FieldsListResponse = FieldsListResponses[keyof FieldsListResponses];
+
+export type InboxDiscardData = {
+    body: InboxDiscardIn;
+    path?: never;
+    query?: never;
+    url: '/v1/inbox';
+};
+
+export type InboxDiscardErrors = {
+    /**
+     * Bad Request
+     */
+    400: ProblemDetail;
+    /**
+     * Unauthorized
+     */
+    401: ProblemDetail;
+    /**
+     * Forbidden
+     */
+    403: ProblemDetail;
+    /**
+     * Not Found
+     */
+    404: ProblemDetail;
+    /**
+     * Conflict
+     */
+    409: ProblemDetail;
+    /**
+     * Precondition Failed
+     */
+    412: ProblemDetail;
+    /**
+     * Content Too Large
+     */
+    413: ProblemDetail;
+    /**
+     * Unsupported Media Type
+     */
+    415: ProblemDetail;
+    /**
+     * Unprocessable Content
+     */
+    422: ProblemDetail;
+    /**
+     * Precondition Required
+     */
+    428: ProblemDetail;
+    /**
+     * Too Many Requests
+     */
+    429: ProblemDetail;
+    /**
+     * Internal Server Error
+     */
+    500: ProblemDetail;
+    /**
+     * Bad Gateway
+     */
+    502: ProblemDetail;
+    /**
+     * Service Unavailable
+     */
+    503: ProblemDetail;
+};
+
+export type InboxDiscardError = InboxDiscardErrors[keyof InboxDiscardErrors];
+
+export type InboxDiscardResponses = {
+    /**
+     * Response Inboxdiscard
+     *
+     * Successful Response
+     */
+    200: InboxPlanOut | InboxBulkApplyOut;
+};
+
+export type InboxDiscardResponse = InboxDiscardResponses[keyof InboxDiscardResponses];
 
 export type InboxListData = {
     body?: never;

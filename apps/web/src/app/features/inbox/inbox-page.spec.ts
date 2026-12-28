@@ -18,6 +18,8 @@ import { GridHarness } from '@rn-forge/ng-tailwind/testing';
 import type { InboxFileOut } from '../../api/client';
 import { provideApiClient } from '../../core/api-client';
 import { LiveState } from '../../core/live/live-state';
+import { ApiUndoAdapter } from '../../domain/dry-run/api-undo-adapter';
+import { UNDO_ADAPTER } from '../../domain/dry-run/dry-run-flow';
 import { inboxEditorProviders } from '../../domain/media-editor/inbox-editor-providers';
 import { Player } from '../../domain/player/player';
 import { InboxPage } from './inbox-page';
@@ -103,6 +105,7 @@ describe('inbox page', () => {
         provideCommandRegistry({}),
         provideRnfToasts({ closeLabel: 'Dismiss' }),
         provideRnForgeCoreConfig({ appName: 'apollo' }),
+        { provide: UNDO_ADAPTER, useClass: ApiUndoAdapter },
         {
           provide: LiveState,
           useValue: { status: signal(null), lastFrames: signal(new Map()) },
@@ -364,5 +367,66 @@ describe('inbox page', () => {
     await settle(harness.fixture);
     const rows = await grid.getRows();
     expect((await rows[2].getCellTexts())[1]).toContain('new.mp3');
+  });
+
+  it('S8.1.4: discard', async () => {
+    const { harness, el, grid } = await open();
+    const isDiscard = (r: { method: string; url: string }) =>
+      r.method === 'DELETE' && r.url.endsWith('/v1/inbox');
+    const rows = await grid.getRows();
+    await rows[0].toggleCheckbox();
+    await rows[1].toggleCheckbox();
+    await settle(harness.fixture);
+
+    const actions = Array.from(
+      el.querySelectorAll('rnf-toolbar button'),
+    ).filter((b) => /^(Edit|Play|Discard) /.test(b.textContent!.trim()));
+    const last = actions[actions.length - 1];
+    expect(last.textContent?.trim()).toBe('Discard 2');
+    expect(last.getAttribute('data-variant')).toBe('danger');
+
+    (last as HTMLButtonElement).click();
+    await settle(harness.fixture);
+    const preview = http.expectOne(isDiscard);
+    expect(preview.request.body).toEqual({
+      paths: ['a/b.mp3', 'c d.mp3'],
+      dryRun: true,
+    });
+    preview.flush({
+      items: [f1, f2].map((f) => ({
+        target: `inbox:${f.path}`,
+        path: f.path,
+        before: {},
+        after: {},
+      })),
+      refusals: [],
+      affected: 2,
+      truncated: false,
+      planToken: 't1',
+    });
+    await settle(harness.fixture);
+    const dialog = document.body.querySelector('app-dry-run-dialog')!;
+    expect(dialog.querySelector('h2')?.textContent?.trim()).toBe(
+      'Discard 2 files',
+    );
+    expect(dialog.textContent).toContain('a/b.mp3');
+    expect(dialog.textContent).toContain('Trash');
+
+    button(dialog, 'Apply')!.click();
+    await settle(harness.fixture);
+    const apply = http.expectOne(isDiscard);
+    expect(apply.request.body).toEqual({
+      paths: ['a/b.mp3', 'c d.mp3'],
+      dryRun: false,
+      planToken: 't1',
+    });
+    apply.flush({ batchId: 'b1', changed: 2, failed: [] });
+    await settle(harness.fixture);
+
+    const toasts = TestBed.inject(RnfToasts).toasts();
+    expect(toasts[0].options.action?.label).toBe('Undo');
+    http.expectOne(isList).flush(page([]));
+    await settle(harness.fixture);
+    expect(el.querySelector('rnf-toolbar')).toBeNull();
   });
 });

@@ -288,6 +288,11 @@ async def _undo_item_remove(
     assert entry.backup_path is not None
     path = Path(entry.path_before)
     backup = Path(entry.backup_path)
+    inbox = ctx.settings.inbox_path
+    if entry.item_id is None and path.is_relative_to(inbox.resolve()):
+        staged = _staged_path(entry, ctx.settings)
+        await asyncio.to_thread(restore_into, backup, staged, root=inbox)
+        return
     root = ctx.settings.library_root
 
     def act(lib: Any) -> None:

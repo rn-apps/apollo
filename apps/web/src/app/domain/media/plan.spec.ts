@@ -49,4 +49,22 @@ describe('plan', () => {
       ],
     });
   });
+
+  it('S8.1.4: staged undo', () => {
+    const plan = toPlan({
+      affected: 1,
+      truncated: false,
+      planToken: 'tok',
+      items: [{ id: 0, path: '/s/inbox/a.mp3', before: {}, after: {} }],
+      refusals: [{ id: 0, code: 'changed-since', message: 'Held' }],
+    });
+    expect(plan.items[0].target).toEqual({
+      kind: 'inbox',
+      path: '/s/inbox/a.mp3',
+    });
+    expect(plan.refusals[0].target).toEqual({
+      kind: 'inbox',
+      path: 'Staged file',
+    });
+  });
 });

@@ -22,7 +22,9 @@ CHANGED_SINCE: Final = "changed-since"
 NOT_UNDOABLE: Final = "not-undoable"
 
 #: Ops that, with no item id, act on a staged file and not on the library.
-_STAGED_OPS: Final = frozenset({AuditOp.TAG_WRITE, AuditOp.FILE_REPLACE})
+_STAGED_OPS: Final = frozenset(
+    {AuditOp.TAG_WRITE, AuditOp.FILE_REPLACE, AuditOp.ITEM_REMOVE}
+)
 
 #: Ops whose `path_after` is a file on disk that must still exist.
 _FILE_OPS: Final = frozenset(
@@ -65,6 +67,11 @@ def _refusal(
         return NOT_UNDOABLE, EXPORT_UNDO_REFUSED
     if op in _FILE_OPS and (path is None or not Path(path).exists()):
         return CHANGED_SINCE, f"{path} no longer exists"
+    if op == AuditOp.ITEM_REMOVE:
+        if entry.backup_path is None or not Path(entry.backup_path).exists():
+            return CHANGED_SINCE, f"the trashed copy of {entry.path_before} is gone"
+        if entry.path_before is not None and Path(entry.path_before).exists():
+            return CHANGED_SINCE, f"{entry.path_before} exists again"
     changed = (CHANGED_SINCE, f"track {entry.item_id} changed since this batch")
     if op == AuditOp.TAG_WRITE and entry.item_id is None:
         assert path is not None  # a file op without a path was refused above
@@ -82,6 +89,18 @@ def _refusal(
         if item is None or str(item.filepath) != entry.path_after:
             return changed
     return None
+
+
+def _relocation(entry: AuditEntry) -> Relocation | None:
+    """Return the file move that reversing the entry makes, if it makes one."""
+    source: str | None = None
+    if entry.op in (AuditOp.FILE_MOVE, AuditOp.INBOX_PROMOTE):
+        source = entry.path_after
+    elif entry.op in (AuditOp.ITEM_REMOVE, AuditOp.FILE_REPLACE):
+        source = entry.backup_path
+    if source is None or entry.path_before is None:
+        return None
+    return Relocation.model_validate({"from": source, "to": entry.path_before})
 
 
 def _check(lib: Library, *, entries: list[AuditEntry]) -> UndoPlan:
@@ -111,20 +130,13 @@ def _check(lib: Library, *, entries: list[AuditEntry]) -> UndoPlan:
             plan.refused.append(entry.id)
             continue
         is_tag = entry.op == AuditOp.TAG_WRITE
-        relocation = (
-            Relocation.model_validate(
-                {"from": entry.path_after, "to": entry.path_before}
-            )
-            if entry.op == AuditOp.FILE_MOVE
-            else None
-        )
         plan.items.append(
             PlanItemOut(
                 id=entry.item_id or 0,
                 path=path or entry.path_before or "",
                 before=dict(entry.tags_after or {}) if is_tag else {},
                 after=dict(entry.tags_before or {}) if is_tag else {},
-                relocation=relocation,
+                relocation=_relocation(entry),
             )
         )
     return plan

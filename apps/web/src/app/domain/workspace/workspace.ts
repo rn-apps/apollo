@@ -88,6 +88,8 @@ export interface WorkspaceAction {
   id: string;
   /** Fixed text, or text for the number of selected items. */
   label: string | ((count: number) => string);
+  /** How the button looks; a `danger` action is set apart and comes last. */
+  variant?: 'primary' | 'danger';
   /** Whether the action can run on these targets; unavailable renders it disabled. */
   capability(targets: readonly MediaTarget[]): Capability;
   /** `rows` are the selected rows the grid holds, in grid order. */
@@ -205,11 +207,17 @@ export const PLAY_ALL_LIMIT = 500;
                 Play {{ count() }}
               </button>
             }
-            @for (action of bulkActions(); track action.id) {
+            @for (action of orderedActions(); track action.id) {
+              @if (action === firstDanger()) {
+                <span
+                  aria-hidden="true"
+                  class="ml-3 h-6 border-l border-border pr-3"></span>
+              }
               <button
                 type="button"
                 rnfButton
                 rnfToolbarItem
+                [variant]="action.variant ?? 'secondary'"
                 [disabled]="!action.capability(targets()).available"
                 [disabledReason]="action.capability(targets()).reason"
                 (click)="
@@ -395,6 +403,15 @@ export class Workspace implements OnInit {
   /** Replaces the search box's placeholder. */
   readonly searchPlaceholder = input<string | null>(null);
   readonly bulkActions = input<readonly WorkspaceAction[]>([]);
+  /** The screen's actions with the `danger` ones last. */
+  protected readonly orderedActions = computed(() =>
+    [...this.bulkActions()].sort(
+      (a, b) => Number(a.variant === 'danger') - Number(b.variant === 'danger'),
+    ),
+  );
+  protected readonly firstDanger = computed(() =>
+    this.orderedActions().find((a) => a.variant === 'danger'),
+  );
   /** Standard actions this screen turns off. */
   readonly hiddenActions = input<readonly StandardAction[]>([]);
   /** When true, no source call is made until the URL carries a `q`. */

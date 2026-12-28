@@ -39,6 +39,11 @@ from apollo_api.workflows.inbox import (
     count_checks,
     list_inbox,
 )
+from apollo_api.workflows.inbox_discard import (
+    InboxDiscardIn,
+    apply_discard,
+    plan_inbox_discard,
+)
 from apollo_api.workflows.inbox_edit import (
     STAGED_FIELDS,
     InboxApplyOut,
@@ -110,6 +115,34 @@ async def get_inbox(
         total_size=len(rows),
         states=states,
         missing=lacking,
+    )
+
+
+@router.delete("", operation_id="inboxDiscard")
+async def discard_inbox_files(
+    request: Request, body: InboxDiscardIn
+) -> InboxPlanOut | InboxBulkApplyOut:
+    """Dry-run the discard of staged files into a plan, or move them to trash."""
+    inbox: InboxFiles = request.app.state.inbox
+    plan = await asyncio.to_thread(plan_inbox_discard, inbox, body.paths)
+    token = plan_token(
+        "inbox.discard",
+        body.model_dump(by_alias=True),
+        [discard.state for discard in plan],
+    )
+    if body.dry_run:
+        return InboxPlanOut(
+            items=[discard.item for discard in plan[:PREVIEW_LIMIT]],
+            refusals=[],
+            affected=len(plan),
+            truncated=len(plan) > PREVIEW_LIMIT,
+            plan_token=token,
+        )
+    require_plan_token(token, body.plan_token)
+    async with AuditBatch(request.app.state.sessions) as batch:
+        failed = await apply_discard(batch, plan, settings=get_settings())
+    return InboxBulkApplyOut(
+        batch_id=batch.id, changed=len(plan) - len(failed), failed=failed
     )
 
 
