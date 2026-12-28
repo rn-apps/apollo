@@ -32,4 +32,17 @@ describe('url state', () => {
     expect(url).toContain('sort=year-');
     expect(harness.routeDebugElement?.componentInstance).toBe(host);
   });
+
+  it('S5.1.6: quick filter params', async () => {
+    TestBed.configureTestingModule({
+      providers: [provideRouter([{ path: 'library', component: Host }])],
+    });
+    const harness = await RouterTestingHarness.create();
+    const host = await harness.navigateByUrl(
+      '/library?genre=Rock&artist=Ann',
+      Host,
+    );
+    expect(host.state.genre()).toBe('Rock');
+    expect(host.state.artist()).toBe('Ann');
+  });
 });

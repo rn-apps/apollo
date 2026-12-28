@@ -72,7 +72,7 @@ import { playerItem } from '../player/track-item';
 import { loadColumns, saveColumns } from './column-store';
 import { COLUMN_SETS, ColumnSetName } from './columns';
 import { FilterPanel, FilterPanelData } from './filter-panel';
-import { MediaListSource, MediaRow } from './media-list';
+import { ExactFilters, MediaListSource, MediaRow } from './media-list';
 import { Filters, readFilters, writeFilters } from './query-filters';
 import { fromBeetsSort, toBeetsSort } from './sort';
 
@@ -170,6 +170,7 @@ export const PLAY_ALL_LIMIT = 500;
           </button>
         }
       </form>
+      <ng-content select="[workspaceFilters]" />
     </div>
     <div
       data-testid="workspace-bar"
@@ -396,6 +397,8 @@ export class Workspace implements OnInit {
   readonly source = input.required<MediaListSource>();
   readonly columns = input.required<ColumnSetName>();
   readonly baseQuery = input('');
+  /** The route's own filters, sent beside the query. */
+  readonly exact = input<ExactFilters>({});
   readonly emptyText = input('Nothing to show');
   readonly emptyLink = input<WorkspaceEmptyLink | null>(null);
   /** A line under the empty heading. */
@@ -489,6 +492,11 @@ export class Workspace implements OnInit {
       .filter((part) => part !== '')
       .join(' '),
   );
+  /** The list's filter: the query and each exact filter. */
+  private readonly listFilter = computed((): Record<string, string> => ({
+    ...(this.exact() as Record<string, string>),
+    q: this.query(),
+  }));
   protected readonly sort = computed(() => fromBeetsSort(this.url.sort()));
   protected list!: WindowedList<MediaRow, string>;
   /** The rows a running refresh asks for; 0 otherwise. */
@@ -521,10 +529,14 @@ export class Workspace implements OnInit {
   constructor() {
     afterNextRender(() => this.columnsReady.set(true));
     effect(() => {
-      const q = this.query();
+      const next = this.listFilter();
       if (!this.list) return;
       untracked(() => {
-        if (q !== this.list.filter()['q']) this.list.setFilter({ q });
+        const current = this.list.filter();
+        const names = Object.keys({ ...current, ...next });
+        if (names.some((name) => current[name] !== next[name])) {
+          this.list.setFilter(next);
+        }
       });
     });
   }
@@ -535,13 +547,16 @@ export class Workspace implements OnInit {
         if (this.requireNothing()) {
           return Promise.resolve({ items: [], totalSize: 0 });
         }
-        const fetch = (request: GridLoadRequest) =>
-          this.source().fetch(
+        const fetch = (request: GridLoadRequest) => {
+          const { q, ...exact } = request.filter;
+          return this.source().fetch(
             request.pageToken ?? null,
             request.pageSize,
-            String(request.filter['q'] ?? ''),
+            String(q ?? ''),
             toBeetsSort(request.sort),
+            exact as ExactFilters,
           );
+        };
         return this.refill > r.pageSize
           ? refillPages(fetch, r, this.refill)
           : fetch(r);
@@ -550,7 +565,7 @@ export class Workspace implements OnInit {
         rowId: (row: MediaRow) => encodeTarget(row.target),
         pageSize: WORKSPACE_PAGE_SIZE,
         sort: this.sort(),
-        filter: { q: this.query() },
+        filter: this.listFilter(),
         injector: this.injector,
       },
     );
@@ -634,6 +649,7 @@ export class Workspace implements OnInit {
         PLAY_ALL_LIMIT,
         this.query(),
         toBeetsSort(this.list.sort()),
+        this.exact(),
       );
       this.player.play(items.map(playerItem));
       if (totalSize && totalSize > PLAY_ALL_LIMIT) {

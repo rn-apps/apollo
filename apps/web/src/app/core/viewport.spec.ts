@@ -27,4 +27,14 @@ describe('viewport', () => {
     setWidth(1000);
     expect(viewport.layout()).toBe('icons');
   });
+
+  it('S5.1.6: wide from 1440', () => {
+    setWidth(1439);
+    const viewport = TestBed.inject(Viewport);
+    expect(viewport.wide()).toBe(false);
+    setWidth(1440);
+    expect(viewport.wide()).toBe(true);
+    setWidth(1024);
+    expect(viewport.wide()).toBe(false);
+  });
 });

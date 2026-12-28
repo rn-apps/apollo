@@ -26,7 +26,7 @@ import {
   fakeMediaRows,
 } from '../testing/fake-media-list';
 import { ColumnSetName, defaultColumnState } from './columns';
-import { MediaListSource, MediaRow } from './media-list';
+import { ExactFilters, MediaListSource, MediaRow } from './media-list';
 import { fromBeetsSort, toBeetsSort } from './sort';
 import { StandardAction, Workspace, WorkspaceAction } from './workspace';
 
@@ -54,6 +54,29 @@ class Host {
   constructor() {
     Object.assign(this, Host.setup);
   }
+}
+
+@Component({
+  imports: [Workspace],
+  template: `<app-workspace
+    style="height: 300px"
+    columns="library"
+    [source]="source"
+    [exact]="exact()" />`,
+})
+class ExactHost {
+  readonly calls: { pageToken: string | null; exact?: ExactFilters }[] = [];
+  readonly exact = signal<ExactFilters>({ genre: 'Rock' });
+  private readonly fake = createFakeMediaList({
+    rows: fakeMediaRows('track', 3),
+  });
+  readonly source: MediaListSource = {
+    kind: 'track',
+    fetch: (pageToken, pageSize, query, sort, exact) => {
+      this.calls.push({ pageToken, exact });
+      return this.fake.fetch(pageToken, pageSize, query, sort);
+    },
+  };
 }
 
 async function settle(fixture: ComponentFixture<unknown>, rounds = 3) {
@@ -129,6 +152,49 @@ describe('workspace', () => {
         'rnf-toolbar button',
       ),
     ).find((b) => b.textContent?.trim() === text);
+
+  it('S5.1.6: exact', async () => {
+    TestBed.configureTestingModule({
+      providers: [
+        provideRouter([]),
+        provideRnfToasts({ closeLabel: 'Dismiss' }),
+        provideRnForgeCoreConfig({ appName: 'apollo' }),
+      ],
+    });
+    const fixture = TestBed.createComponent(ExactHost);
+    await settle(fixture);
+    const host = fixture.componentInstance;
+    vi.spyOn(TestBed.inject(Player), 'play').mockImplementation(
+      () => undefined,
+    );
+    expect(host.calls).toEqual([{ pageToken: null, exact: { genre: 'Rock' } }]);
+
+    host.exact.set({ genre: 'Rock', artist: 'Ann' });
+    await settle(fixture);
+    expect(host.calls.slice(1)).toEqual([
+      { pageToken: null, exact: { genre: 'Rock', artist: 'Ann' } },
+    ]);
+
+    host.exact.set({ genre: 'Rock', artist: 'Ann' });
+    await settle(fixture);
+    expect(host.calls).toHaveLength(2);
+
+    host.exact.set({ artist: 'Ann' });
+    await settle(fixture);
+    expect(host.calls.slice(2)).toEqual([
+      { pageToken: null, exact: { artist: 'Ann' } },
+    ]);
+
+    Array.from(
+      (fixture.nativeElement as HTMLElement).querySelectorAll('button'),
+    )
+      .find((b) => b.textContent?.trim() === 'Play all')!
+      .click();
+    await settle(fixture);
+    expect(host.calls.slice(3)).toEqual([
+      { pageToken: null, exact: { artist: 'Ann' } },
+    ]);
+  });
 
   it('S4.9.2: follows focus', async () => {
     setWidth(1280);

@@ -4,7 +4,7 @@ import {
   HttpTestingController,
   provideHttpClientTesting,
 } from '@angular/common/http/testing';
-import { ApplicationInitStatus, Component } from '@angular/core';
+import { ApplicationInitStatus, Component, signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter, Router, UrlTree } from '@angular/router';
 import { provideRnForgeCoreConfig } from '@rn-forge/ng/core';
@@ -43,6 +43,24 @@ class Host {
   constructor() {
     Object.assign(this, Host.setup);
   }
+}
+
+@Component({
+  imports: [FacetView],
+  template: `<app-facet-view
+    variant="list"
+    label="genres"
+    current="Films"
+    [rows]="rows()"
+    [choosable]="true"
+    [filterable]="true"
+    (choose)="chosen.push($event)"
+    (filterChange)="typed.push($event)" />`,
+})
+class ChooseHost {
+  readonly rows = signal<FacetRow[]>(ROWS);
+  readonly chosen: string[] = [];
+  readonly typed: string[] = [];
 }
 
 async function settle(fixture: ComponentFixture<unknown>, rounds = 3) {
@@ -162,6 +180,42 @@ describe('facet view', () => {
       ).toBe('No genres indexed');
       expect(el.querySelector('rnf-grid, ul, input')).toBeNull();
     }
+  });
+
+  it('S5.1.6: keyboard', async () => {
+    TestBed.configureTestingModule({ providers: [provideRouter([])] });
+    const fixture = TestBed.createComponent(ChooseHost);
+    await settle(fixture);
+    const host = fixture.componentInstance;
+    const el = fixture.nativeElement as HTMLElement;
+    const buttons = Array.from(el.querySelectorAll('button'));
+    expect(buttons.map((b) => b.textContent?.trim())).toEqual(
+      ROWS.map((r) => r.value),
+    );
+    expect(buttons.map((b) => b.getAttribute('aria-pressed'))).toEqual(
+      ROWS.map((r) => String(r.value === 'Films')),
+    );
+    expect(el.querySelector('a')).toBeNull();
+
+    buttons[0].click();
+    expect(host.chosen).toEqual(['Rock']);
+
+    const input = () => el.querySelector<HTMLInputElement>('input')!;
+    expect(el.querySelector('rnf-field label')?.textContent?.trim()).toBe(
+      'Filter genres',
+    );
+    input().value = 'zz';
+    input().dispatchEvent(new Event('input'));
+    await settle(fixture);
+    expect(host.typed).toEqual(['zz']);
+    expect(el.querySelectorAll('button')).toHaveLength(ROWS.length);
+
+    host.rows.set([]);
+    await settle(fixture);
+    expect(input().value).toBe('zz');
+    expect(
+      el.querySelector('[data-testid=facet-empty]')?.textContent?.trim(),
+    ).toBe('No genres match');
   });
 
   describe('in the list frame', () => {

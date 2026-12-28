@@ -7,6 +7,9 @@ export interface MediaRow {
   values: Readonly<Record<string, TagValue>>;
 }
 
+/** A route's own exact-value filters, by parameter name. */
+export type ExactFilters = Readonly<Partial<Record<string, string>>>;
+
 /** Where a workspace gets its rows; `query` is a beets query, `sort` beets sort terms. */
 export interface MediaListSource {
   readonly kind: MediaTarget['kind'];
@@ -15,5 +18,6 @@ export interface MediaListSource {
     pageSize: number,
     query: string,
     sort: string,
+    exact?: ExactFilters,
   ): Promise<CursorPage<MediaRow>>;
 }

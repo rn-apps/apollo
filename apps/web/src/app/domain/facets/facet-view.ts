@@ -7,6 +7,7 @@ import {
   Injector,
   input,
   OnInit,
+  output,
   signal,
   untracked,
 } from '@angular/core';
@@ -18,6 +19,7 @@ import {
   WindowedList,
 } from '@rn-forge/ng/data';
 import {
+  RnfButton,
   RnfControl,
   RnfField,
   RnfGrid,
@@ -42,6 +44,7 @@ import { FacetRow, SortState, sortFacets, toggleSort } from './facet-sort';
   imports: [
     RouterLink,
     ListFrame,
+    RnfButton,
     RnfField,
     RnfControl,
     RnfGrid,
@@ -50,15 +53,42 @@ import { FacetRow, SortState, sortFacets, toggleSort } from './facet-sort';
     RnfGridEmpty,
   ],
   template: `
-    @if (rows().length === 0) {
+    @if (rows().length === 0 && !searchable()) {
       <p data-testid="facet-empty">No {{ label() }} indexed</p>
     } @else if (variant() === 'list') {
+      @if (searchable()) {
+        <rnf-field class="pb-2" [label]="'Filter ' + label()">
+          <input
+            rnfControl
+            type="search"
+            [value]="filter()"
+            (input)="onFilter($any($event.target).value)" />
+        </rnf-field>
+      }
+      @if (rows().length === 0) {
+        <p data-testid="facet-empty">
+          No {{ label() }} {{ filter() ? 'match' : 'indexed' }}
+        </p>
+      }
       <ul>
-        @for (row of visible(); track row.value) {
-          <li>
-            <a data-testid="facet-link" [routerLink]="target(row.value)">{{
-              row.value
-            }}</a>
+        @for (row of listed(); track row.value) {
+          <li [class]="choosable() ? 'flex items-center gap-2' : ''">
+            @if (choosable()) {
+              <button
+                type="button"
+                rnfButton
+                variant="ghost"
+                class="min-w-0 flex-1 justify-start"
+                [class.font-semibold]="row.value === current()"
+                [attr.aria-pressed]="row.value === current()"
+                (click)="choose.emit(row.value)">
+                <span class="truncate">{{ row.value }}</span>
+              </button>
+            } @else {
+              <a data-testid="facet-link" [routerLink]="target(row.value)">{{
+                row.value
+              }}</a>
+            }
             <span data-testid="facet-count">{{ row.count }}</span>
           </li>
         }
@@ -122,10 +152,20 @@ export class FacetView implements OnInit {
   readonly variant = input.required<'list' | 'table'>();
   /** The field's plural label, used in the filter box and the empty text. */
   readonly label = input.required<string>();
-  /** The drill-down URL for a value. */
-  readonly link = input.required<(value: string) => string>();
+  /** The drill-down URL for a value; needed only for links. */
+  readonly link = input<(value: string) => string>(() => '');
   /** The API field of the values; null leaves the table without a panel. */
   readonly field = input<string | null>(null);
+  /** `list` only: rows are buttons that emit `choose`, not links. */
+  readonly choosable = input(false);
+  /** `list` only: the chosen value, shown pressed. */
+  readonly current = input<string | null>(null);
+  /** `list` only: a filter box; the caller filters the rows. */
+  readonly filterable = input(false);
+  /** The value pressed. */
+  readonly choose = output<string>();
+  /** The filter box's text. */
+  readonly filterChange = output<string>();
 
   protected readonly sort = signal<SortState>({ key: 'count', dir: 'desc' });
   protected readonly filter = signal('');
@@ -136,6 +176,13 @@ export class FacetView implements OnInit {
       this.sort(),
     );
   });
+  protected readonly searchable = computed(
+    () => this.variant() === 'list' && this.filterable(),
+  );
+  /** The list's rows; as given when the caller filters or chooses them. */
+  protected readonly listed = computed(() =>
+    this.filterable() || this.choosable() ? this.rows() : this.visible(),
+  );
   protected readonly gridSort = computed((): GridSortState[] => [
     { key: this.sort().key, direction: this.sort().dir },
   ]);
@@ -158,6 +205,11 @@ export class FacetView implements OnInit {
       sort: [{ key: 'count', direction: 'desc' }],
       injector: this.injector,
     });
+  }
+
+  protected onFilter(text: string): void {
+    this.filter.set(text);
+    this.filterChange.emit(text);
   }
 
   /** Parsed, so the already-encoded `link` URL is not encoded a second time. */

@@ -11,6 +11,9 @@ export function layoutFor(width: number): ShellLayout {
   return 'tabs';
 }
 
+/** Whether a viewport has room for a column beside a list. */
+const isWide = (width: number) => width >= 1440;
+
 /** The current shell layout, following window resizes. */
 @Injectable({ providedIn: 'root' })
 export class Viewport {
@@ -20,5 +23,13 @@ export class Viewport {
       takeUntilDestroyed(inject(DestroyRef)),
     ),
     { initialValue: layoutFor(window.innerWidth) },
+  );
+  /** True from 1440 px. */
+  readonly wide: Signal<boolean> = toSignal(
+    fromEvent(window, 'resize').pipe(
+      map(() => isWide(window.innerWidth)),
+      takeUntilDestroyed(inject(DestroyRef)),
+    ),
+    { initialValue: isWide(window.innerWidth) },
   );
 }

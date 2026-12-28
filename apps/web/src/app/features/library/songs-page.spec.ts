@@ -591,6 +591,125 @@ describe('songs page', () => {
     ).toBe('Every indexed track');
   });
 
+  describe('quick filters', () => {
+    let width: number;
+    const setWidth = (value: number) => {
+      Object.defineProperty(window, 'innerWidth', {
+        configurable: true,
+        value,
+      });
+      window.dispatchEvent(new Event('resize'));
+    };
+    beforeEach(() => {
+      width = window.innerWidth;
+    });
+    afterEach(() => setWidth(width));
+
+    const isFacet = (r: { url: string }) => /\/v1\/facets\//.test(r.url);
+    const next = async (harness: RouterTestingHarness) => {
+      await settle(harness.fixture);
+      await new Promise((r) => setTimeout(r));
+      await settle(harness.fixture);
+    };
+    const answerFacets = async (harness: RouterTestingHarness) => {
+      await next(harness);
+      const reqs = http.match(isFacet);
+      for (const req of reqs) {
+        req.flush({ field: 'genres', truncated: false, total: 0, values: [] });
+      }
+      await next(harness);
+      return reqs.length;
+    };
+    const root = (harness: RouterTestingHarness) =>
+      harness.fixture.nativeElement as HTMLElement;
+    const params = (req: TestRequest) =>
+      new URL(req.request.urlWithParams, 'http://x').searchParams;
+    const chips = (harness: RouterTestingHarness) =>
+      Array.from(root(harness).querySelectorAll('rnf-selection-chip')).map(
+        (c) => c.textContent?.trim(),
+      );
+
+    it('S5.1.6: url state', async () => {
+      const writeText = vi.fn().mockResolvedValue(undefined);
+      Object.defineProperty(navigator, 'clipboard', {
+        value: { writeText },
+        configurable: true,
+      });
+      const { harness, req } = await open(
+        '/library?genre=Rock&artist=X&q=love',
+        empty,
+      );
+      expect(params(req).get('genre')).toBe('Rock');
+      expect(params(req).get('artist')).toBe('X');
+      expect(params(req).get('q')).toBe('love');
+      const none = root(harness).querySelector('[data-testid=workspace-empty]');
+      expect(none?.textContent?.trim()).toBe('No tracks match');
+      expect(
+        root(harness).querySelector('[data-testid=workspace-empty-link]'),
+      ).toBeNull();
+
+      Array.from(root(harness).querySelectorAll('button'))
+        .find((b) => b.textContent?.trim() === 'Copy link')!
+        .click();
+      await next(harness);
+      const copied = new URL(writeText.mock.calls[0][0]).searchParams;
+      expect(copied.get('genre')).toBe('Rock');
+      expect(copied.get('artist')).toBe('X');
+      expect(copied.get('q')).toBe('love');
+    });
+
+    it('S5.1.6: visible when set', async () => {
+      setWidth(1024);
+      const { harness } = await open(
+        '/library?genre=Rock&artist=X&q=love',
+        empty,
+      );
+      const both = [
+        expect.stringContaining('Genre: Rock'),
+        expect.stringContaining('Artist: X'),
+      ];
+      expect(chips(harness)).toEqual(both);
+
+      setWidth(1440);
+      expect(await answerFacets(harness)).toBe(2);
+      expect(chips(harness)).toEqual(both);
+      expect(
+        root(harness).querySelector('[aria-label="Remove artist X"]'),
+      ).not.toBeNull();
+
+      root(harness)
+        .querySelector<HTMLElement>('[aria-label="Remove genre Rock"]')!
+        .click();
+      await next(harness);
+      const req = http.expectOne(isList);
+      expect(params(req).has('genre')).toBe(false);
+      expect(params(req).get('artist')).toBe('X');
+      expect(params(req).get('q')).toBe('love');
+      req.flush(empty);
+      await next(harness);
+      expect(TestBed.inject(Router).url).not.toContain('genre=');
+      expect(chips(harness)).toEqual([both[1]]);
+    });
+
+    it('S5.1.6: wide only', async () => {
+      setWidth(1440);
+      const { harness } = await open('/library', empty);
+      expect(await answerFacets(harness)).toBe(2);
+      const column = root(harness).querySelector('app-quick-filters')!;
+      expect(column).not.toBeNull();
+      expect(
+        column.compareDocumentPosition(
+          root(harness).querySelector('app-workspace')!,
+        ) & Node.DOCUMENT_POSITION_FOLLOWING,
+      ).toBeTruthy();
+
+      setWidth(1439);
+      await next(harness);
+      expect(root(harness).querySelector('app-quick-filters')).toBeNull();
+      http.expectNone(isFacet);
+    });
+  });
+
   const scanButtons = (harness: RouterTestingHarness) =>
     Array.from(
       (
