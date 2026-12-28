@@ -1,5 +1,6 @@
 import { Route } from '@angular/router';
 import { provideMediaDetails } from './domain/details/media-details';
+import { inboxEditorProviders } from './domain/media-editor/inbox-editor-providers';
 import { trackEditorProviders } from './domain/media-editor/track-editor-providers';
 import { FACETS } from './features/facets/facets';
 
@@ -45,6 +46,12 @@ export const appRoutes: Route[] = [
       import('./features/library/searches-page').then((m) => m.SearchesPage),
   },
   {
+    path: 'inbox',
+    providers: inboxEditorProviders(),
+    loadComponent: () =>
+      import('./features/inbox/inbox-page').then((m) => m.InboxPage),
+  },
+  {
     path: 'settings',
     loadComponent: () =>
       import('./features/settings/settings-page').then((m) => m.SettingsPage),
@@ -71,7 +78,6 @@ export const appRoutes: Route[] = [
     'playlists',
     'playlists/:id',
     'errors',
-    'inbox',
     'history',
     'apple',
     'maintenance',

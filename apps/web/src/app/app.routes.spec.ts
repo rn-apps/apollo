@@ -31,6 +31,7 @@ import { AlbumPage } from './features/albums/album-page';
 import { AlbumsPage } from './features/albums/albums-page';
 import { FacetPage } from './features/facets/facet-page';
 import { FacetTracksPage } from './features/facets/facet-tracks-page';
+import { InboxPage } from './features/inbox/inbox-page';
 import { JobDetailPage } from './features/jobs/job-detail-page';
 import { JobsPage } from './features/jobs/jobs-page';
 import { SearchesPage } from './features/library/searches-page';
@@ -107,6 +108,11 @@ it('S5.1.2: lists tracks (route)', async () => {
 it('S5.3.2: lists albums (route)', async () => {
   const albums = appRoutes.find((route) => route.path === 'albums');
   expect(await albums?.loadComponent?.()).toBe(AlbumsPage);
+});
+
+it('S8.1.3: inbox (route)', async () => {
+  const inbox = appRoutes.find((route) => route.path === 'inbox');
+  expect(await inbox?.loadComponent?.()).toBe(InboxPage);
 });
 
 it('S5.3.3: album (route)', async () => {

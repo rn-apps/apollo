@@ -42,6 +42,7 @@ import {
   RnfGridColumnManager,
   RnfGridEmpty,
   RnfGridError,
+  RnfGridHeader,
   RnfModals,
   RnfSelectionChip,
   RnfStateActions,
@@ -62,11 +63,12 @@ import { BULK_ADAPTERS } from '../bulk-edit/bulk';
 import { BulkEdit } from '../bulk-edit/bulk-edit';
 import { ItemTarget } from '../details/details';
 import { ListFrame } from '../details/list-frame';
+import { Artwork } from '../media/artwork';
 import { Capability, MediaTarget, TagValue } from '../media/media';
 import { displayTitle } from '../media/display-title';
 import { decodeTarget, encodeTarget } from '../media/target-codec';
 import { Player } from '../player/player';
-import { trackPlayerItem } from '../player/track-item';
+import { playerItem } from '../player/track-item';
 import { loadColumns, saveColumns } from './column-store';
 import { COLUMN_SETS, ColumnSetName } from './columns';
 import { FilterPanel, FilterPanelData } from './filter-panel';
@@ -114,6 +116,7 @@ export const PLAY_ALL_LIMIT = 500;
     RnfGridCell,
     RnfGridEmpty,
     RnfGridError,
+    RnfGridHeader,
     RnfEmptyState,
     RnfStateHeading,
     RnfStateBlock,
@@ -127,6 +130,7 @@ export const PLAY_ALL_LIMIT = 500;
     RnfStatusBadge,
     RouterLink,
     DurationPipe,
+    Artwork,
   ],
   template: `
     <div class="flex flex-wrap items-end gap-x-4 gap-y-2 pb-3">
@@ -192,7 +196,7 @@ export const PLAY_ALL_LIMIT = 500;
                 Edit {{ count() }}
               </button>
             }
-            @if (source().kind === 'track' && shows('play')) {
+            @if (shows('play')) {
               <button
                 type="button"
                 rnfButton
@@ -222,7 +226,7 @@ export const PLAY_ALL_LIMIT = 500;
             class="whitespace-nowrap text-sm text-muted">
             {{ matches() }} matches
           </span>
-          @if (source().kind === 'track' && shows('play-all')) {
+          @if (shows('play-all')) {
             <button
               type="button"
               rnfButton
@@ -290,7 +294,12 @@ export const PLAY_ALL_LIMIT = 500;
             [sortable]="col.sortable"
             [align]="col.align"
             [visible]="col.visible"
-            [hideable]="col.hideable">
+            [hideable]="col.hideable || (phone() && col.id !== 'title')">
+            @if (col.cell === 'artwork') {
+              <ng-template rnfGridHeader>
+                <span class="sr-only">{{ col.header }}</span>
+              </ng-template>
+            }
             <ng-template [rnfGridCell]="list" let-row>
               @let value = row.values[col.id];
               @if (col.cell === 'title') {
@@ -314,6 +323,11 @@ export const PLAY_ALL_LIMIT = 500;
                       [label]="format" />
                   }
                 </div>
+              } @else if (col.cell === 'artwork') {
+                <app-artwork
+                  class="aspect-square w-full"
+                  [url]="artworkUrl(row)"
+                  [size]="64" />
               } @else if (value === null || value === undefined) {
                 {{ missing }}
               } @else {
@@ -343,6 +357,9 @@ export const PLAY_ALL_LIMIT = 500;
             <h2 rnfStateHeading data-testid="workspace-empty">
               {{ emptyMessage() }}
             </h2>
+            @if (!requireNothing() && emptyHint(); as hint) {
+              <p data-testid="workspace-empty-hint">{{ hint }}</p>
+            }
             @if (!requireNothing() && emptyLink(); as link) {
               <div rnfStateActions>
                 <a
@@ -373,6 +390,10 @@ export class Workspace implements OnInit {
   readonly baseQuery = input('');
   readonly emptyText = input('Nothing to show');
   readonly emptyLink = input<WorkspaceEmptyLink | null>(null);
+  /** A line under the empty heading. */
+  readonly emptyHint = input<string | null>(null);
+  /** Replaces the search box's placeholder. */
+  readonly searchPlaceholder = input<string | null>(null);
   readonly bulkActions = input<readonly WorkspaceAction[]>([]);
   /** Standard actions this screen turns off. */
   readonly hiddenActions = input<readonly StandardAction[]>([]);
@@ -400,16 +421,18 @@ export class Workspace implements OnInit {
   protected readonly hasQuery = computed(
     () => (this.url.q() ?? '').trim() !== '',
   );
-  private readonly requireNothing = computed(
+  protected readonly requireNothing = computed(
     () => this.requireQuery() && !this.hasQuery(),
   );
   protected readonly emptyMessage = computed(() =>
     this.requireNothing() ? 'Nothing searched yet' : this.emptyText(),
   );
-  protected readonly placeholder = computed(() =>
-    this.baseQuery().trim() !== ''
-      ? 'Search within this view…'
-      : 'Search the library…',
+  protected readonly placeholder = computed(
+    () =>
+      this.searchPlaceholder() ??
+      (this.baseQuery().trim() !== ''
+        ? 'Search within this view…'
+        : 'Search the library…'),
   );
   protected readonly matches = computed(() =>
     this.requireNothing() || this.list.error() !== undefined
@@ -595,7 +618,7 @@ export class Workspace implements OnInit {
         this.query(),
         toBeetsSort(this.list.sort()),
       );
-      this.player.play(items.map(trackPlayerItem));
+      this.player.play(items.map(playerItem));
       if (totalSize && totalSize > PLAY_ALL_LIMIT) {
         this.toasts.show({
           message: `Playing the first ${PLAY_ALL_LIMIT} of ${totalSize}`,
@@ -623,7 +646,7 @@ export class Workspace implements OnInit {
   }
 
   protected playSelected(): void {
-    this.player.play(this.selectedRows().map(trackPlayerItem));
+    this.player.play(this.selectedRows().map(playerItem));
   }
 
   protected label(action: WorkspaceAction): string {
@@ -638,10 +661,9 @@ export class Workspace implements OnInit {
 
   /** Plays the row the details panel shows. */
   protected playTarget(target: ItemTarget): void {
-    if (this.source().kind !== 'track') return;
     const id = encodeTarget(target as MediaTarget);
     const row = this.list.rows().find((r) => this.list.rowId(r) === id);
-    if (row) this.player.play([trackPlayerItem(row)]);
+    if (row) this.player.play([playerItem(row)]);
   }
 
   protected onSort(sorts: readonly SortState[] | undefined): void {
@@ -656,6 +678,10 @@ export class Workspace implements OnInit {
     if (state === undefined || this.phone()) return;
     this.columnState.set([...state]);
     saveColumns(this.storage, this.columns(), state);
+  }
+
+  protected artworkUrl(row: MediaRow): string | null {
+    return playerItem(row).artworkSrc;
   }
 
   protected title(row: MediaRow): string {

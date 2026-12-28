@@ -39,14 +39,32 @@ describe('columns', () => {
     expect(state).toHaveLength(15);
     expect(state[0]).toEqual({ id: 'title', visible: true, width: '2fr' });
     expect(state.filter((c) => !c.visible)).toHaveLength(9);
-    expect(COLUMN_SETS.inbox.map((c) => c.id)).toEqual([
-      'path',
+    const inbox = COLUMN_SETS.inbox;
+    expect(inbox.map((c) => c.id)).toEqual([
+      'artwork',
       'title',
-      'artist',
       'album',
+      'length',
+      'name',
       'format',
+      'path',
     ]);
-    expect(COLUMN_SETS.inbox.every((c) => c.visible)).toBe(true);
+    expect(inbox.filter((c) => c.visible).map((c) => c.id)).toEqual([
+      'artwork',
+      'title',
+      'album',
+      'length',
+    ]);
+    expect(inbox.filter((c) => !c.hideable).map((c) => c.id)).toEqual([
+      'artwork',
+      'title',
+    ]);
+    expect(inbox[0]).toMatchObject({
+      header: 'Artwork',
+      cell: 'artwork',
+      width: '40px',
+      sortable: false,
+    });
   });
 
   it('S5.3.3: album set', () => {

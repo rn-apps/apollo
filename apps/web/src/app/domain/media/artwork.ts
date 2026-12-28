@@ -15,6 +15,16 @@ export function trackArtworkUrl(
   return hasArtwork === false ? null : `/v1/tracks/${id}/artwork`;
 }
 
+/** A staged file's artwork URL, without a size; null only when the file is known to have none. */
+export function inboxArtworkUrl(
+  path: string,
+  hasArtwork: TagValue | undefined,
+): string | null {
+  return hasArtwork === false
+    ? null
+    : `/v1/inbox/artwork?path=${encodeURIComponent(path)}`;
+}
+
 /** An artwork thumbnail, or ♫ where there is none; the parent's class sizes it. */
 @Component({
   selector: 'app-artwork',

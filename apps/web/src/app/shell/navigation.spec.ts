@@ -60,12 +60,17 @@ describe('navigation model', () => {
   });
 });
 
+it('S8.1.3: inbox shown', () => {
+  expect(
+    BUILT_SECTIONS.flatMap((section) => section.items).map((i) => i.href),
+  ).toContain('/inbox');
+});
+
 it('S2.5.6: hidden (model)', () => {
   const unbuilt = NAV_ITEMS.filter((item) => item.unbuilt).map((i) => i.href);
   expect(unbuilt).toEqual([
     '/playlists',
     '/errors',
-    '/inbox',
     '/history',
     '/apple',
     '/maintenance',

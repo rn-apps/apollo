@@ -537,11 +537,10 @@ describe('workspace', () => {
         columns: 'inbox',
       });
       expect(await inbox.grid.getHeaders()).toEqual([
-        'Path',
+        'Artwork',
         'Title',
-        'Artist',
         'Album',
-        'Format',
+        'Time',
       ]);
       expect(localStorage.getItem('apollo.columns.inbox')).toBeNull();
     });
@@ -668,19 +667,14 @@ describe('workspace', () => {
       columns: 'inbox',
     });
     expect(await grid.getHeaders()).toEqual([
-      'Path',
+      'Artwork',
       'Title',
-      'Artist',
       'Album',
-      'Format',
+      'Time',
     ]);
-    expect(await (await grid.getRows())[0].getCellTexts()).toEqual([
-      'inbox/0.flac',
-      'File 0',
-      'Artist 0',
-      'Album 0',
-      'FLAC',
-    ]);
+    const cells = await (await grid.getRows())[0].getCellTexts();
+    expect(cells[1]).toContain('File 0');
+    expect(cells.slice(2)).toEqual(['Album 0', '—']);
   });
 
   it('S4.2.1: columns from set (null value)', async () => {
@@ -1112,7 +1106,7 @@ describe('workspace', () => {
       });
       await (await rowAt(grid, 1)).toggleCheckbox();
       await settle(fixture);
-      expect(actions(fixture)).toEqual(['Edit 1']);
+      expect(actions(fixture)).toEqual(['Edit 1', 'Play 1']);
     });
 
     it('S4.2.2: row opens editor', async () => {
@@ -1379,7 +1373,7 @@ describe('workspace', () => {
         columns: 'inbox',
       });
       expect(bar(inbox.fixture).textContent).toContain('3 matches');
-      expect(playAll(inbox.fixture)).toBeUndefined();
+      expect(playAll(inbox.fixture)!.disabled).toBe(false);
     });
 
     it('S4.2.8: selection', async () => {

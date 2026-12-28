@@ -142,7 +142,6 @@ export const NAV_SECTIONS: NavSection[] = [
         href: '/inbox',
         label: 'Inbox',
         icon: [...ICONS.inbox],
-        unbuilt: true,
       },
       { href: '/jobs', label: 'Jobs', icon: [...ICONS.jobs] },
       {

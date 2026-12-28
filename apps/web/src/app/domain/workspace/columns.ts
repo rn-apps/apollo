@@ -2,7 +2,14 @@ import type { GridColumnState } from '@rn-forge/ng/data';
 
 /** How a column renders its field's value. */
 export type CellKind =
-  'text' | 'title' | 'number' | 'duration' | 'list' | 'bitrate' | 'path';
+  | 'text'
+  | 'title'
+  | 'number'
+  | 'duration'
+  | 'list'
+  | 'bitrate'
+  | 'path'
+  | 'artwork';
 
 /** One column of a set; `id` is the field key in `MediaRow.values` and the sort key. */
 export interface WorkspaceColumn {
@@ -77,11 +84,13 @@ export const COLUMN_SETS: Readonly<
     col('path', 'Path', 'path', '2fr', true, 'start', false),
   ],
   inbox: [
-    text('path', 'Path', '2fr'),
-    fixed(text('title', 'Title', '1fr')),
-    text('artist', 'Artist', '1fr'),
+    fixed(col('artwork', 'Artwork', 'artwork', '40px', false, 'start')),
+    fixed(title('2fr')),
     text('album', 'Album', '1fr'),
-    text('format', 'Format', '80px'),
+    col('length', 'Time', 'duration', '72px', true, 'end'),
+    text('name', 'File name', '1fr', false),
+    text('format', 'Format', '80px', false),
+    col('path', 'Path', 'path', '2fr', true, 'start', false),
   ],
   album: [
     col('track', '#', 'number', '56px', true, 'end'),
