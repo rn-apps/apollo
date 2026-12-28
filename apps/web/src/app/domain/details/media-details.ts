@@ -4,6 +4,7 @@ import { duration, MISSING, quality } from '../../core/format';
 import { displayTitle } from '../media/display-title';
 import { MEDIA_ADAPTERS, MediaItem, MediaTarget } from '../media/media';
 import { Details, DETAILS_SOURCES, DetailsSource, Fact } from './details';
+import { facetSource } from './facet-details';
 
 function fact(key: string, label: string, value: unknown): Fact {
   const text = String(value ?? '');
@@ -28,19 +29,23 @@ export function mediaDetails(item: MediaItem): Details {
   };
 }
 
-/** Details for tracks and inbox files, loaded through MEDIA_ADAPTERS. */
+/**
+ * Details for facet values, and for tracks and inbox files where
+ * MEDIA_ADAPTERS is provided to load them.
+ */
 export function provideMediaDetails(): Provider {
   return {
     provide: DETAILS_SOURCES,
     useFactory: () => {
-      const adapters = inject(MEDIA_ADAPTERS);
+      const adapters = inject(MEDIA_ADAPTERS, { optional: true });
+      if (!adapters) return { facet: facetSource };
       const source: DetailsSource = {
         load: (target) => {
           const media = target as MediaTarget;
           return adapters[media.kind].load(media).pipe(map(mediaDetails));
         },
       };
-      return { track: source, inbox: source };
+      return { track: source, inbox: source, facet: facetSource };
     },
   };
 }

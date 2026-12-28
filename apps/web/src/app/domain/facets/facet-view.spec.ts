@@ -1,8 +1,16 @@
 import { TestbedHarnessEnvironment } from '@angular/cdk/testing/testbed';
-import { Component } from '@angular/core';
+import { provideHttpClient } from '@angular/common/http';
+import {
+  HttpTestingController,
+  provideHttpClientTesting,
+} from '@angular/common/http/testing';
+import { ApplicationInitStatus, Component } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { provideRouter } from '@angular/router';
+import { provideRouter, Router, UrlTree } from '@angular/router';
+import { provideRnForgeCoreConfig } from '@rn-forge/ng/core';
 import { GridHarness } from '@rn-forge/ng-tailwind/testing';
+import { provideApiClient } from '../../core/api-client';
+import { provideMediaDetails } from '../details/media-details';
 import { FacetRow } from './facet-sort';
 import { FacetView } from './facet-view';
 
@@ -21,13 +29,15 @@ const ROWS: FacetRow[] = [
     [rows]="rows"
     [variant]="variant"
     [label]="label"
-    [link]="link" />`,
+    [link]="link"
+    [field]="field" />`,
 })
 class Host {
   static setup: Partial<Host> = {};
   rows: FacetRow[] = ROWS;
   variant: 'list' | 'table' = 'table';
   label = 'genres';
+  field: string | null = null;
   link = (v: string) => '/genres/' + encodeURIComponent(v);
 
   constructor() {
@@ -152,5 +162,156 @@ describe('facet view', () => {
       ).toBe('No genres indexed');
       expect(el.querySelector('rnf-grid, ul, input')).toBeNull();
     }
+  });
+
+  describe('in the list frame', () => {
+    const SPECIAL = 'Rock/Pop (Live)';
+    const link = (v: string) =>
+      '/genres/' +
+      encodeURIComponent(v).replace(/\(/g, '%28').replace(/\)/g, '%29');
+    const URL = '/genres/Rock%2FPop%20%28Live%29';
+    const rows: FacetRow[] = [
+      { value: 'Jazz', count: 10 },
+      { value: SPECIAL, count: 5 },
+    ];
+
+    const setWidth = (value: number) => {
+      Object.defineProperty(window, 'innerWidth', {
+        configurable: true,
+        value,
+      });
+      window.dispatchEvent(new Event('resize'));
+    };
+    afterEach(() => setWidth(1024));
+
+    async function frame(width: number) {
+      setWidth(width);
+      TestBed.resetTestingModule();
+      TestBed.configureTestingModule({
+        providers: [
+          provideRouter([]),
+          provideHttpClient(),
+          provideHttpClientTesting(),
+          ...provideApiClient(),
+          provideRnForgeCoreConfig({ appName: 'apollo' }),
+          provideMediaDetails(),
+        ],
+      });
+      await TestBed.inject(ApplicationInitStatus).donePromise;
+      const navigate = vi
+        .spyOn(TestBed.inject(Router), 'navigateByUrl')
+        .mockResolvedValue(true);
+      Host.setup = { rows, field: 'genres', link };
+      const fixture = TestBed.createComponent(Host);
+      await settle(fixture);
+      const grid = await TestbedHarnessEnvironment.harnessForFixture(
+        fixture,
+        GridHarness,
+      );
+      const el = fixture.nativeElement as HTMLElement;
+      /** The row of SPECIAL: fewer tracks, so the second. */
+      const row = async () => (await grid.getRows())[1];
+      const panel = () => el.querySelector<HTMLElement>('app-details-panel');
+      const buttons = () =>
+        Array.from(panel()?.querySelectorAll('button') ?? []);
+      /** Waits past the panel's load delay and answers the summary. */
+      const answer = async () => {
+        await settle(fixture);
+        await new Promise((r) => setTimeout(r, 200));
+        const req = TestBed.inject(HttpTestingController).expectOne((r) =>
+          /\/v1\/facets\/genres\/summary(\?|$)/.test(r.url),
+        );
+        req.flush({
+          field: 'genres',
+          value: SPECIAL,
+          trackCount: 5,
+          albumCount: 2,
+          totalLength: 605,
+        });
+        await settle(fixture);
+        return req;
+      };
+      const urls = () =>
+        navigate.mock.calls.map(([url]) =>
+          TestBed.inject(Router).serializeUrl(url as UrlTree),
+        );
+      return { fixture, el, row, panel, buttons, answer, urls };
+    }
+
+    it('S5.4.3: click shows', async () => {
+      const m = await frame(1280);
+      await (await m.row()).clickCell(1);
+      const req = await m.answer();
+      expect(
+        new window.URL(
+          req.request.urlWithParams,
+          'http://apollo.local',
+        ).searchParams.get('value'),
+      ).toBe(SPECIAL);
+      expect(m.panel()!.querySelector('h2')?.textContent?.trim()).toBe(SPECIAL);
+      expect(
+        Array.from(m.panel()!.querySelectorAll('dl > div')).map((fact) => [
+          fact.querySelector('dt')?.textContent?.trim(),
+          fact.querySelector('dd')?.textContent?.trim(),
+        ]),
+      ).toEqual([
+        ['Tracks', '5'],
+        ['Albums', '2'],
+        ['Length', '10:05'],
+      ]);
+      expect(m.buttons().map((b) => b.textContent?.trim())).toEqual(['Open']);
+      expect(m.urls()).toEqual([]);
+    });
+
+    it('S5.4.3: opens', async () => {
+      type Frame = Awaited<ReturnType<typeof frame>>;
+      const gestures: Record<string, (m: Frame) => Promise<void>> = {
+        'double-click': async (m) => (await m.row()).doubleClickCell(1),
+        enter: async (m) => {
+          await (await m.row()).clickCell(1);
+          await settle(m.fixture);
+          m.el
+            .querySelector('[role=row][data-row-index="1"]')!
+            .dispatchEvent(
+              new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }),
+            );
+        },
+        name: async (m) =>
+          Array.from(
+            m.el.querySelectorAll<HTMLAnchorElement>(
+              '[data-testid=facet-link]',
+            ),
+          )
+            .find((a) => a.textContent?.trim() === SPECIAL)!
+            .click(),
+        open: async (m) => {
+          await (await m.row()).clickCell(1);
+          await m.answer();
+          m.buttons()[0].click();
+        },
+      };
+      for (const [name, gesture] of Object.entries(gestures)) {
+        const m = await frame(1280);
+        await gesture(m);
+        await settle(m.fixture);
+        expect(m.urls(), name).toEqual([URL]);
+      }
+    });
+
+    it('S5.4.3: narrow', async () => {
+      const m = await frame(1100);
+      expect(m.panel()).toBeNull();
+      await (await m.row()).clickCell(1);
+      await settle(m.fixture);
+      expect(m.urls()).toEqual([URL]);
+    });
+
+    it('S5.4.3: link kept', async () => {
+      const m = await frame(1280);
+      expect(shown(m.el).map((r) => [r.value, r.href])).toEqual([
+        ['Jazz', '/genres/Jazz'],
+        [SPECIAL, URL],
+      ]);
+    });
   });
 });

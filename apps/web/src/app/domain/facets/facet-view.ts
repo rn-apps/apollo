@@ -25,11 +25,15 @@ import {
   RnfGridColumn,
   RnfGridEmpty,
 } from '@rn-forge/ng-tailwind';
+import { ItemTarget } from '../details/details';
+import { ListFrame } from '../details/list-frame';
 import { FacetRow, SortState, sortFacets, toggleSort } from './facet-sort';
 
 /**
  * Counted values of a field, as a compact `list` or a sortable, filterable
- * `table` on ngkit's grid. Both share one sort and one drill-down link.
+ * `table` on ngkit's grid. Both share one sort and one drill-down link. The
+ * table is in the list frame, so with a `field` a click shows the value's
+ * details.
  */
 @Component({
   selector: 'app-facet-view',
@@ -37,6 +41,7 @@ import { FacetRow, SortState, sortFacets, toggleSort } from './facet-sort';
   host: { class: 'flex flex-col' },
   imports: [
     RouterLink,
+    ListFrame,
     RnfField,
     RnfControl,
     RnfGrid,
@@ -66,34 +71,47 @@ import { FacetRow, SortState, sortFacets, toggleSort } from './facet-sort';
           [value]="filter()"
           (input)="filter.set($any($event.target).value)" />
       </rnf-field>
-      <rnf-grid
+      <app-list-frame
+        #frame
         class="min-h-0 flex-1"
-        [list]="list"
-        sortCycle="bi"
-        [sort]="gridSort()"
-        (sortChange)="onGridSort($event)">
-        <rnf-grid-column id="value" header="Name" sortKey="name" sortable>
-          <ng-template [rnfGridCell]="list" let-row>
-            <a data-testid="facet-link" [routerLink]="target(row.value)">{{
-              row.value
-            }}</a>
+        [drawer]="false"
+        [panel]="field() !== null"
+        (opened)="open($event)">
+        <rnf-grid
+          class="min-h-0 min-w-0 flex-1"
+          [list]="list"
+          [rowClick]="frame.rowClick()"
+          (rowFocus)="frame.show(itemOf($event?.row))"
+          (rowActivate)="frame.activate(itemOf($event.row))"
+          sortCycle="bi"
+          [sort]="gridSort()"
+          (sortChange)="onGridSort($event)">
+          <rnf-grid-column id="value" header="Name" sortKey="name" sortable>
+            <ng-template [rnfGridCell]="list" let-row>
+              <a
+                class="hover:underline focus-visible:underline"
+                data-testid="facet-link"
+                [routerLink]="target(row.value)"
+                >{{ row.value }}</a
+              >
+            </ng-template>
+          </rnf-grid-column>
+          <rnf-grid-column
+            id="count"
+            header="Tracks"
+            sortKey="count"
+            sortable
+            align="end"
+            width="96px">
+            <ng-template [rnfGridCell]="list" let-row>
+              <span data-testid="facet-count">{{ row.count }}</span>
+            </ng-template>
+          </rnf-grid-column>
+          <ng-template rnfGridEmpty>
+            <p data-testid="facet-empty">No {{ label() }} match</p>
           </ng-template>
-        </rnf-grid-column>
-        <rnf-grid-column
-          id="count"
-          header="Tracks"
-          sortKey="count"
-          sortable
-          align="end"
-          width="96px">
-          <ng-template [rnfGridCell]="list" let-row>
-            <span data-testid="facet-count">{{ row.count }}</span>
-          </ng-template>
-        </rnf-grid-column>
-        <ng-template rnfGridEmpty>
-          <p data-testid="facet-empty">No {{ label() }} match</p>
-        </ng-template>
-      </rnf-grid>
+        </rnf-grid>
+      </app-list-frame>
     }
   `,
 })
@@ -106,6 +124,8 @@ export class FacetView implements OnInit {
   readonly label = input.required<string>();
   /** The drill-down URL for a value. */
   readonly link = input.required<(value: string) => string>();
+  /** The API field of the values; null leaves the table without a panel. */
+  readonly field = input<string | null>(null);
 
   protected readonly sort = signal<SortState>({ key: 'count', dir: 'desc' });
   protected readonly filter = signal('');
@@ -143,6 +163,20 @@ export class FacetView implements OnInit {
   /** Parsed, so the already-encoded `link` URL is not encoded a second time. */
   protected target(value: string) {
     return this.router.parseUrl(this.link()(value));
+  }
+
+  /** The frame's target for a row; without a panel its field is never read. */
+  protected itemOf(row: FacetRow): ItemTarget;
+  protected itemOf(row: FacetRow | undefined): ItemTarget | null;
+  protected itemOf(row: FacetRow | undefined): ItemTarget | null {
+    return row
+      ? { kind: 'facet', field: this.field() ?? '', value: row.value }
+      : null;
+  }
+
+  protected open(item: ItemTarget): void {
+    if (item.kind !== 'facet') return;
+    void this.router.navigateByUrl(this.target(item.value));
   }
 
   protected onGridSort(sorts: readonly GridSortState[] | undefined): void {

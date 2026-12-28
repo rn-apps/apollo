@@ -10,6 +10,7 @@ import { RouterTestingHarness } from '@angular/router/testing';
 import { Invalidation } from '@rn-forge/ng/core';
 import type { FacetOut } from '../../api/client';
 import { provideApiClient } from '../../core/api-client';
+import { provideMediaDetails } from '../../domain/details/media-details';
 import { FacetPage } from './facet-page';
 import { FACETS } from './facets';
 
@@ -47,6 +48,7 @@ describe('facet page', () => {
         provideHttpClient(),
         provideHttpClientTesting(),
         ...provideApiClient(),
+        provideMediaDetails(),
       ],
     });
     await TestBed.inject(ApplicationInitStatus).donePromise;
@@ -177,6 +179,38 @@ describe('facet page', () => {
       expect(byId('hero-meta')?.textContent?.trim()).toBe('');
       await flush(field, { ...answer(field, true), total: 812 });
       expect(byId('hero-meta')?.textContent?.trim()).toBe(`812 ${word}`);
+    }
+  });
+
+  it('S5.4.3: page', async () => {
+    const setWidth = (value: number) => {
+      Object.defineProperty(window, 'innerWidth', {
+        configurable: true,
+        value,
+      });
+      window.dispatchEvent(new Event('resize'));
+    };
+    setWidth(1280);
+    try {
+      await mount('/library/genres');
+      await flush('genres');
+      el().querySelector<HTMLElement>('[data-testid=facet-count]')!.click();
+      await settle();
+      await new Promise((r) => setTimeout(r, 200));
+      const req = http.expectOne((r) =>
+        /\/v1\/facets\/genres\/summary(\?|$)/.test(r.url),
+      );
+      expect(req.request.urlWithParams).toContain('value=Jazz');
+      req.flush({
+        field: 'genres',
+        value: 'Jazz',
+        trackCount: 7,
+        albumCount: 2,
+        totalLength: 605,
+      });
+      await next();
+    } finally {
+      setWidth(1024);
     }
   });
 });

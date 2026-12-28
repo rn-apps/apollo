@@ -44,7 +44,8 @@ const LIMIT = 500;
           variant="table"
           [rows]="a.values"
           [label]="facet.label"
-          [link]="link" />
+          [link]="link"
+          [field]="facet.field" />
       }
       @if (error() !== null) {
         <rnf-state-block tone="danger" live="assertive">
