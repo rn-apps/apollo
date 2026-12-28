@@ -16,6 +16,18 @@
     <main id="main-content" class="min-h-0 min-w-0 flex-1 overflow-y-auto">
       <ng-content />
     </main>
+    @if (layout() === 'tabs') {
+      <div class="relative">
+        <button
+          type="button"
+          [rnfCommandPaletteTrigger]="palette"
+          aria-label="Open menu"
+          data-testid="menu-button"
+          class="absolute bottom-1 right-3.5 z-5 grid size-12 cursor-pointer place-items-center rounded-2xl bg-accent font-data text-lg font-extrabold text-(--rnf-on-accent) shadow-lg focus-visible:outline-2 focus-visible:outline-offset-2">
+          <span aria-hidden="true">⌘</span>
+        </button>
+      </div>
+    }
     <app-bottom-bar />
   </div>
   @if (layout() === 'tabs') {
@@ -46,6 +58,7 @@
     </nav>
   }
   <rnf-command-palette
+    #palette
     ariaLabel="Command palette"
     placeholder="Go to…"
     emptyText="No matches" />

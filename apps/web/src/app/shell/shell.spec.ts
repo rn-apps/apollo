@@ -1,6 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import { provideRnfToasts } from '@rn-forge/ng-tailwind';
+import { BUILT_SECTIONS } from './navigation';
 import { Shell } from './shell';
 
 const render = (width: number) => {
@@ -129,5 +130,23 @@ describe('shell', () => {
       expect(a.classList).toContain('text-muted');
       expect(a.classList).not.toContain('text-accent');
     }
+  });
+
+  it('S2.8.5: menu button', async () => {
+    expect(
+      render(1000).querySelector('[data-testid="menu-button"]'),
+    ).toBeNull();
+    const button = render(700).querySelector<HTMLButtonElement>(
+      '[data-testid="menu-button"]',
+    )!;
+    expect(button.getAttribute('aria-label')).toBe('Open menu');
+    button.click();
+    await vi.waitFor(() => {
+      TestBed.tick();
+      const options = [...document.body.querySelectorAll('[role="option"]')];
+      expect(options.map((o) => o.textContent?.trim())).toEqual(
+        BUILT_SECTIONS.flatMap((s) => s.items.map((i) => i.label)),
+      );
+    });
   });
 });
