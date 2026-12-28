@@ -232,7 +232,11 @@ describe('album editor', () => {
       '/art/a?size=256',
     );
     expect(panel().querySelector('app-check-badge')).toBeNull();
-    expect(button('Preview')).toBeUndefined();
+    expect(
+      panel().querySelector(
+        ':is([aria-label="Play preview"], [aria-label="Pause preview"])',
+      ),
+    ).toBeNull();
 
     await click('Next');
     expect(h2()).toBe('Beta');

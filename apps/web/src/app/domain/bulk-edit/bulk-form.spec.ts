@@ -190,6 +190,51 @@ describe('BulkForm', () => {
     expect(form.labels()).toEqual(['Title', 'Language', 'Genres']);
   });
 
+  it('S2.9.3: spacing', async () => {
+    const form = create(lacking([{ key: 'genres', count: 3 }]), targets);
+    await settle();
+    const wrapper = form.el.querySelector(':scope > div') as HTMLElement;
+    expect(wrapper.classList).toContain('gap-y-3');
+    expect(wrapper.querySelectorAll('rnf-field').length).toBe(3);
+    expect(wrapper.querySelector('fieldset')?.classList).toContain('gap-y-3');
+  });
+
+  it('S2.9.3: moves file in bulk', async () => {
+    const keys = ['title', 'album', 'genres', 'language'];
+    const form = create(
+      {
+        common: () =>
+          Promise.resolve({
+            fields: keys.map((key) => ({
+              key,
+              label: key,
+              kind: 'text' as const,
+              affectsPath: key !== 'language',
+            })),
+            values: Object.fromEntries(
+              keys.map((key) => [key, { value: null }]),
+            ),
+            missing: [
+              { key: 'genres', count: 3 },
+              { key: 'language', count: 3 },
+            ],
+          }),
+      } as unknown as BulkAdapter,
+      targets,
+    );
+    await settle();
+    const hints = Array.from(form.el.querySelectorAll('rnf-field')).map((f) => [
+      f.querySelector('label')?.textContent?.trim(),
+      f.querySelector('.rnf-field-hint')?.textContent?.trim() ?? null,
+    ]);
+    expect(hints).toEqual([
+      ['genres, missing on 3', 'moves file'],
+      ['language, missing on 3', null],
+      ['title', 'moves file'],
+      ['album', 'moves file'],
+    ]);
+  });
+
   it('S4.1.10: form', async () => {
     const fake = createFakeBulkAdapter({
       items: [{ target: first[0], tags: { title: 'A', year: 1958 } }],

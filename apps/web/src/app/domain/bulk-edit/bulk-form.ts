@@ -19,6 +19,7 @@ import {
   RnfTriStateField,
   RnfTriStateInitial,
 } from '@rn-forge/ng-tailwind';
+import { MOVES_FILE_HINT } from '../media/fields';
 import { FieldDescriptor, MediaTarget, TagValue } from '../media/media';
 import {
   BulkAdapter,
@@ -54,43 +55,53 @@ const asText = (v: TagValue): string => (v === null ? '' : String(v));
     }
     @if (common(); as c) {
       @let shown = groups(c);
-      @if (shown.missing.length > 0) {
-        <fieldset>
-          <legend class="font-semibold">Missing</legend>
-          @for (entry of shown.missing; track entry.field.key) {
-            <ng-container
-              [ngTemplateOutlet]="control"
-              [ngTemplateOutletContext]="{
-                $implicit: entry.field,
-                common: c,
-                label: entry.field.label + ', missing on ' + entry.count,
-              }" />
-            @if (entry.count < targets().length) {
-              <label class="flex items-center gap-2 pb-2">
-                <input
-                  type="checkbox"
-                  [checked]="!everywhere().has(entry.field.key)"
-                  (change)="
-                    setOnlyMissing(entry.field.key, $any($event.target).checked)
-                  " />
-                Only where missing
-              </label>
+      <div class="grid grid-cols-1 gap-y-3">
+        @if (shown.missing.length > 0) {
+          <fieldset class="grid grid-cols-1 gap-y-3">
+            <legend class="font-semibold">Missing</legend>
+            @for (entry of shown.missing; track entry.field.key) {
+              <div>
+                <ng-container
+                  [ngTemplateOutlet]="control"
+                  [ngTemplateOutletContext]="{
+                    $implicit: entry.field,
+                    common: c,
+                    label: entry.field.label + ', missing on ' + entry.count,
+                  }" />
+                @if (entry.count < targets().length) {
+                  <label class="flex items-center gap-2 pb-2">
+                    <input
+                      type="checkbox"
+                      [checked]="!everywhere().has(entry.field.key)"
+                      (change)="
+                        setOnlyMissing(
+                          entry.field.key,
+                          $any($event.target).checked
+                        )
+                      " />
+                    Only where missing
+                  </label>
+                }
+              </div>
             }
-          }
-        </fieldset>
-      }
-      @for (field of shown.others; track field.key) {
-        <ng-container
-          [ngTemplateOutlet]="control"
-          [ngTemplateOutletContext]="{
-            $implicit: field,
-            common: c,
-            label: field.label,
-          }" />
-      }
+          </fieldset>
+        }
+        @for (field of shown.others; track field.key) {
+          <ng-container
+            [ngTemplateOutlet]="control"
+            [ngTemplateOutletContext]="{
+              $implicit: field,
+              common: c,
+              label: field.label,
+            }" />
+        }
+      </div>
     }
     <ng-template #control let-field let-c="common" let-label="label">
-      <rnf-field [label]="label">
+      <rnf-field
+        [class]="movesFileHint"
+        [label]="label"
+        [hint]="field.affectsPath ? 'moves file' : undefined">
         @if (field.kind === 'list') {
           <rnf-tri-state
             #f
@@ -159,6 +170,7 @@ export class BulkForm {
   protected readonly everywhere = signal<ReadonlySet<string>>(new Set());
   protected readonly loadFailure = signal<{ error: unknown } | null>(null);
   protected readonly message = problemMessage;
+  protected readonly movesFileHint = MOVES_FILE_HINT;
   protected readonly untouched: RnfTriState<FieldDraft> = {
     state: 'untouched',
   };

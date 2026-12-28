@@ -423,13 +423,15 @@ describe('MediaEditor', () => {
   });
 
   const previewButton = () =>
-    Array.from(
-      document.body.querySelectorAll<HTMLButtonElement>(
-        'app-media-editor-panel button',
-      ),
-    ).find((b) =>
-      ['Preview', 'Pause preview'].includes(b.textContent?.trim() ?? ''),
+    document.body.querySelector<HTMLButtonElement>(
+      'app-media-editor-panel :is(button[aria-label="Play preview"], button[aria-label="Pause preview"])',
     );
+
+  const pressPreview = async (name: string) => {
+    expect(previewButton()?.getAttribute('aria-label')).toBe(name);
+    previewButton()?.click();
+    await settle();
+  };
 
   it('S5.6.3: preview in editor', async () => {
     configure();
@@ -443,7 +445,7 @@ describe('MediaEditor', () => {
 
     void TestBed.inject(MediaEditor).open(track42.target);
     await settle();
-    await click('Preview');
+    await pressPreview('Play preview');
     expect(play).toHaveBeenCalledTimes(1);
     expect(play).toHaveBeenCalledWith([
       {
@@ -457,7 +459,7 @@ describe('MediaEditor', () => {
 
     audio.dispatchEvent(new Event('play'));
     await settle();
-    await click('Pause preview');
+    await pressPreview('Pause preview');
     expect(toggle).toHaveBeenCalledTimes(1);
     expect(play).toHaveBeenCalledTimes(1);
   });
@@ -472,9 +474,54 @@ describe('MediaEditor', () => {
     void TestBed.inject(MediaEditor).open(track(1), [track(1), track(2)]);
     await settle();
     expect(h2()).toBe('So What');
-    expect(previewButton()).toBeUndefined();
+    expect(previewButton()).toBeNull();
     await mod('ArrowDown');
-    expect(previewButton()?.textContent?.trim()).toBe('Preview');
+    expect(previewButton()?.getAttribute('aria-label')).toBe('Play preview');
+  });
+
+  it('S2.9.3: drawer width', async () => {
+    const width = window.innerWidth;
+    const setWidth = (value: number) => {
+      Object.defineProperty(window, 'innerWidth', {
+        configurable: true,
+        value,
+      });
+      window.dispatchEvent(new Event('resize'));
+    };
+    try {
+      setWidth(1024);
+      configure();
+      void TestBed.inject(MediaEditor).open(track42.target);
+      await settle();
+      const modal = document.body.querySelector('rnf-modal') as HTMLElement;
+      expect(modal.classList).toContain('[--rnf-drawer-width:640px]');
+      setWidth(390);
+      await settle();
+      expect(modal.classList).toContain('[--rnf-drawer-width:100vw]');
+      expect(modal.classList).not.toContain('[--rnf-drawer-width:640px]');
+    } finally {
+      setWidth(width);
+    }
+  });
+
+  it('S2.9.3: play icon', async () => {
+    configure();
+    const player = TestBed.inject(Player);
+    const audio = document.createElement('audio');
+    audio.play = () => Promise.resolve();
+    audio.pause = () => undefined;
+    player.attach(audio);
+    void TestBed.inject(MediaEditor).open(track42.target);
+    await settle();
+    expect(previewButton()?.getAttribute('aria-label')).toBe('Play preview');
+    expect(previewButton()?.querySelector('app-play-icon svg')).toBeTruthy();
+    expect(previewButton()?.classList).toContain('pointer-coarse:size-11');
+    expect(previewButton()?.textContent?.trim()).toBe('');
+
+    await pressPreview('Play preview');
+    audio.dispatchEvent(new Event('play'));
+    await settle();
+    expect(previewButton()?.getAttribute('aria-label')).toBe('Pause preview');
   });
 
   function fieldInput(label: string): HTMLInputElement {

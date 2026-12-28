@@ -3,12 +3,15 @@ import {
   ChangeDetectionStrategy,
   Component,
   computed,
+  inject,
   input,
   linkedSignal,
   output,
 } from '@angular/core';
 import { RnfControl, RnfField } from '@rn-forge/ng-tailwind';
+import { Viewport } from '../../core/viewport';
 import { splitArtists } from '../media/artists';
+import { MOVES_FILE_HINT } from '../media/fields';
 import {
   FieldDescriptor,
   MediaItem,
@@ -19,6 +22,18 @@ import { ArtistField } from './artist-field';
 import { SuggestChips } from './suggest-chips';
 
 type Draft = string | string[] | boolean;
+
+/** The API's field groups, in the order shown. */
+const GROUPS = [
+  { id: 'identity', heading: 'Identity' },
+  { id: 'credits', heading: 'Credits' },
+  { id: 'release', heading: 'Release' },
+  { id: 'classification', heading: 'Classification' },
+  { id: 'content', heading: 'Content' },
+];
+
+/** The fields that take both columns. */
+const SPANNING = ['artist', 'composers', 'lyricists', 'genres'];
 
 function toDraft(field: FieldDescriptor, item: MediaItem): Draft {
   const value = item.tags[field.key] ?? null;
@@ -36,26 +51,32 @@ function sameArtists(a: string, b: string): boolean {
   return sameList(x.main, y.main) && sameList(x.featured, y.featured);
 }
 
-/** The tags form: one control per field descriptor, missing tags first; emits the edited fields only. */
+/** The tags form: one control per field descriptor, missing tags first and the rest by group; emits the edited fields only. */
 @Component({
   selector: 'app-media-tags-form',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [ArtistField, NgTemplateOutlet, RnfControl, RnfField, SuggestChips],
   template: `
-    @if (groups().missing.length > 0) {
-      <div role="group" aria-labelledby="media-tags-missing" class="pb-4">
-        <h3 id="media-tags-missing" class="font-semibold">Missing</h3>
-        @for (field of groups().missing; track field.key) {
-          <ng-container
-            [ngTemplateOutlet]="control"
-            [ngTemplateOutletContext]="{ $implicit: field }" />
+    @for (section of sections(); track section.id) {
+      <div
+        class="pb-4"
+        [attr.role]="section.heading ? 'group' : null"
+        [attr.aria-labelledby]="
+          section.heading ? 'media-tags-' + section.id : null
+        ">
+        @if (section.heading) {
+          <h3 [id]="'media-tags-' + section.id" class="font-semibold">
+            {{ section.heading }}
+          </h3>
         }
+        <div [class]="grid()">
+          @for (field of section.fields; track field.key) {
+            <ng-container
+              [ngTemplateOutlet]="control"
+              [ngTemplateOutletContext]="{ $implicit: field }" />
+          }
+        </div>
       </div>
-    }
-    @for (field of groups().others; track field.key) {
-      <ng-container
-        [ngTemplateOutlet]="control"
-        [ngTemplateOutletContext]="{ $implicit: field }" />
     }
     <ng-template #control let-field>
       @if (field.key === 'artist' && !field.readOnly) {
@@ -63,7 +84,11 @@ function sameArtists(a: string, b: string): boolean {
           [value]="text(field)"
           (valueChange)="editArtist(field, $event)" />
       } @else {
-        <rnf-field [label]="field.label">
+        <rnf-field
+          [class]="movesFileHint"
+          [class.col-span-full]="spans(field)"
+          [label]="field.label"
+          [hint]="field.affectsPath ? 'moves file' : undefined">
           @if (field.readOnly) {
             <input rnfControl readonly [value]="shown(field)" />
           } @else if (field.kind === 'list') {
@@ -98,18 +123,43 @@ export class MediaTagsForm {
       Object.fromEntries(item.fields.map((f) => [f.key, toDraft(f, item)])),
   });
 
+  private readonly viewport = inject(Viewport);
+  protected readonly grid = computed(
+    () =>
+      `grid gap-x-4 gap-y-3 ${this.viewport.layout() === 'tabs' ? 'grid-cols-1' : 'grid-cols-2'}`,
+  );
+  protected readonly movesFileHint = MOVES_FILE_HINT;
+
   /** From the item alone, so typing never moves a field. */
-  protected readonly groups = computed(() => {
+  protected readonly sections = computed(() => {
     const { fields, check } = this.item();
     const keys = new Set(
       check.issues.filter((i) => i.code === MISSING_TAG).map((i) => i.field),
     );
     const isMissing = (f: FieldDescriptor) => !f.readOnly && keys.has(f.key);
-    return {
-      missing: fields.filter(isMissing),
-      others: fields.filter((f) => !isMissing(f)),
-    };
+    const others = fields.filter((f) => !isMissing(f));
+    return [
+      {
+        id: 'missing',
+        heading: 'Missing',
+        fields: fields.filter(isMissing),
+      },
+      ...GROUPS.map(({ id, heading }) => ({
+        id,
+        heading,
+        fields: others.filter((f) => f.group === id),
+      })),
+      {
+        id: 'ungrouped',
+        heading: null,
+        fields: others.filter((f) => !GROUPS.some((g) => g.id === f.group)),
+      },
+    ].filter((section) => section.fields.length > 0);
   });
+
+  protected spans(field: FieldDescriptor): boolean {
+    return SPANNING.includes(field.key);
+  }
 
   protected text(field: FieldDescriptor): string {
     return this.drafts()[field.key] as string;

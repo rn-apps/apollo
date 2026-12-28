@@ -67,10 +67,13 @@ export function inboxAudioUrl(path: string): string {
   return `/v1/inbox/audio?path=${encodeURIComponent(path)}`;
 }
 
-/** The fields a staged file has: the API cannot stage a mood. */
+/** The fields a staged file has: the API cannot stage a mood, and saving moves no file. */
 export const stagedFields = (
   fields: readonly FieldDescriptor[],
-): FieldDescriptor[] => fields.filter((d) => d.key !== 'mood');
+): FieldDescriptor[] =>
+  fields
+    .filter((d) => d.key !== 'mood')
+    .map((d) => ({ ...d, affectsPath: false }));
 
 function toCheck(
   file: InboxDetailOut,

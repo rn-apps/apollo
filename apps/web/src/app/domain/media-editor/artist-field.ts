@@ -16,13 +16,13 @@ import { SuggestChips } from './suggest-chips';
   imports: [RnfField, SuggestChips],
   host: { class: 'contents' },
   template: `
-    <rnf-field label="Main artists">
+    <rnf-field class="col-span-full" label="Main artists">
       <app-suggest-chips
         facet="contributors"
         [values]="artists().main"
         (valuesChange)="edit({ main: $event })" />
     </rnf-field>
-    <rnf-field label="Featured artists">
+    <rnf-field class="col-span-full" label="Featured artists">
       <app-suggest-chips
         facet="contributors"
         [values]="artists().featured"

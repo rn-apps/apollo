@@ -18,6 +18,7 @@ import {
 import { duration } from '../../core/format/format';
 import { Viewport } from '../../core/viewport';
 import { Artwork } from '../media/artwork';
+import { PlayIcon } from './play-icon';
 import { Player } from './player';
 
 /**
@@ -28,6 +29,7 @@ import { Player } from './player';
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     Artwork,
+    PlayIcon,
     RnfButton,
     RnfMenu,
     RnfMenuItem,
@@ -58,14 +60,7 @@ import { Player } from './player';
       [attr.aria-label]="player.playing() ? 'Pause' : 'Play'"
       [disabled]="!player.current()"
       (click)="player.toggle()">
-      <svg viewBox="0 0 24 24" aria-hidden="true" class="size-4 fill-current">
-        <path
-          [attr.d]="
-            player.playing()
-              ? 'M7 5h3.5v14H7zM13.5 5H17v14h-3.5z'
-              : 'M8 5v14l11-7z'
-          " />
-      </svg>
+      <app-play-icon [playing]="player.playing()" />
     </button>
     <button
       type="button"

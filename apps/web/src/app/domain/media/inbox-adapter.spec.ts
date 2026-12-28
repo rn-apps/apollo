@@ -157,6 +157,31 @@ describe('inbox adapter', () => {
     http.verify();
   });
 
+  it('S2.9.3: staged files', async () => {
+    const { http, adapter } = await create();
+    let loaded: MediaItem | undefined;
+    adapter.load(target).subscribe((i) => (loaded = i));
+    await tick();
+    http
+      .expectOne((r) => r.url.includes('/v1/inbox/probe'))
+      .flush({
+        path: PATH,
+        name: 'x.mp3',
+        filesize: 1,
+        mtime: 1,
+        check: { state: 'ready', missing: [], leftovers: [] },
+      });
+    http
+      .expectOne((r) => r.url.includes('/v1/fields'))
+      .flush({
+        items: [{ ...descriptor('title', 'Title'), affectsPath: true }],
+      });
+    await tick();
+    expect(loaded?.fields.map((f) => f.key)).toEqual(['title']);
+    expect(loaded?.fields.some((f) => f.affectsPath)).toBe(false);
+    http.verify();
+  });
+
   it('S8.1.3: unavailable', async () => {
     const { http, adapter } = await create();
     const caps = adapter.capabilities(target)();

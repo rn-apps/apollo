@@ -48,6 +48,7 @@ import {
 import type { JobState } from '../../api/client';
 import { QualityPipe } from '../../core/format';
 import type { ApolloKey } from '../../core/live/invalidation-keys';
+import { Viewport } from '../../core/viewport';
 import { BulkOperation } from '../bulk-edit/bulk';
 import { DryRunFlow, DryRunRequest } from '../dry-run/dry-run-flow';
 import { Artwork } from '../media/artwork';
@@ -67,6 +68,7 @@ import {
   TrimRange,
 } from '../media/media';
 import { encodeTarget } from '../media/target-codec';
+import { PlayIcon } from '../player/play-icon';
 import { Player } from '../player/player';
 import { AlbumAdapter } from './album-adapter';
 import { AlbumForm } from './album-form';
@@ -135,6 +137,7 @@ const SAVE_INVALIDATES: Record<MediaTarget['kind'], readonly ApolloKey[]> = {
     MediaReplaceForm,
     MediaTagsForm,
     MediaTrimForm,
+    PlayIcon,
     QualityPipe,
     RnfButton,
     RnfModal,
@@ -150,7 +153,12 @@ const SAVE_INVALIDATES: Record<MediaTarget['kind'], readonly ApolloKey[]> = {
     RnfTooltip,
   ],
   template: `
-    <rnf-modal [dirty]="dirty()" [discard]="discard">
+    <rnf-modal
+      [class]="
+        phone() ? '[--rnf-drawer-width:100vw]' : '[--rnf-drawer-width:640px]'
+      "
+      [dirty]="dirty()"
+      [discard]="discard">
       <div ngProjectAs="[rnfModalTitle]" class="flex items-center gap-2">
         <h2 rnfModalTitle class="min-w-0 flex-1 truncate">
           {{ head()?.title }}
@@ -196,11 +204,15 @@ const SAVE_INVALIDATES: Record<MediaTarget['kind'], readonly ApolloKey[]> = {
                   [state]="item.check.state ?? null"
                   [missing]="missing()" />
                 @if (item.audioUrl !== null) {
+                  @let previewLabel =
+                    previewing() ? 'Pause preview' : 'Play preview';
                   <button
                     type="button"
-                    rnfButton
+                    class="grid size-8 flex-none cursor-pointer place-items-center rounded-full border border-border-strong bg-surface-2 text-accent hover:border-accent disabled:pointer-events-none disabled:opacity-50 pointer-coarse:size-11"
+                    [attr.aria-label]="previewLabel"
+                    [rnfTooltip]="previewLabel"
                     (click)="preview(item, item.audioUrl)">
-                    {{ previewing() ? 'Pause preview' : 'Preview' }}
+                    <app-play-icon [playing]="previewing()" />
                   </button>
                 }
               </div>
@@ -341,6 +353,8 @@ export class MediaEditorPanel {
   private readonly flow = inject(DryRunFlow);
   private readonly invalidation = injectInvalidation<ApolloKey>();
   private readonly player = inject(Player);
+  private readonly viewport = inject(Viewport);
+  protected readonly phone = computed(() => this.viewport.layout() === 'tabs');
   private readonly injector = inject(Injector);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly previousButton = viewChild<

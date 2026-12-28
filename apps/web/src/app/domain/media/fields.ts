@@ -13,6 +13,10 @@ const KINDS: Record<ApiFieldDescriptor['kind'], FieldDescriptor['kind']> = {
   boolean: 'boolean',
 };
 
+/** Draws an `rnf-field`'s hint at the end of its label's line, in the warning colour. */
+export const MOVES_FILE_HINT =
+  'relative [&>.rnf-field-hint]:absolute [&>.rnf-field-hint]:right-0 [&>.rnf-field-hint]:top-0 [&>.rnf-field-hint]:text-warning';
+
 /** Maps an API field descriptor to the editor's. */
 export function toFieldDescriptor(d: ApiFieldDescriptor): FieldDescriptor {
   return {
