@@ -9,7 +9,7 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-from beets.library import Album, Item
+from beets.library import Album, Item, Library
 from fastapi.testclient import TestClient
 from pydantic import BaseModel
 from rn_forge.commons import AppException, ThreadActor
@@ -115,3 +115,23 @@ def test_s1_5_1_4_lifespan_owns_actor() -> None:
         assert isinstance(library, ThreadActor)
     with pytest.raises(AppException):
         asyncio.run(library.run(lambda _lib: 1))
+
+
+def test_s1_5_1_4_indexed_paths_absolute(
+    actor: LibraryActor,
+    fixture_library: Callable[[Sequence[TrackSpec]], Path],
+) -> None:
+    root = fixture_library(_TRACKS)
+    actor.submit(lambda lib: scan_paths(lib, root)).result()
+
+    def stored(lib: Library) -> list[str]:
+        with lib.transaction() as tx:
+            return [
+                bytes(row[0]).decode() for row in tx.query("SELECT path FROM items")
+            ]
+
+    paths = [Path(track.path) for track in actor.submit(all_tracks).result()]
+    assert len(paths) == len(_TRACKS)
+    assert all(path.is_file() and path.is_relative_to(root) for path in paths)
+    # beets stores a path under its music directory relative to it.
+    assert not any(Path(path).is_absolute() for path in actor.submit(stored).result())
