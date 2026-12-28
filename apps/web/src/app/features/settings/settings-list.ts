@@ -8,6 +8,7 @@ import { RnfStateBlock, RnfStateHeading } from '@rn-forge/ng-tailwind';
 import { problemMessage } from '@rn-forge/ng/core';
 import { settingsGet, type SettingsOut } from '../../api/client';
 import { MISSING } from '../../core/format';
+import { SettingsCard } from './settings-card';
 
 const PATHS = [
   ['config', 'Beets configuration'],
@@ -50,9 +51,9 @@ const rows = (s: SettingsOut) =>
 /** The settings apollo resolved at start, read-only. */
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RnfStateBlock, RnfStateHeading],
+  imports: [RnfStateBlock, RnfStateHeading, SettingsCard],
   selector: 'app-settings-list',
-  host: { class: 'mt-8 block' },
+  host: { class: 'block' },
   template: `
     <section class="flex flex-col gap-4">
       <h2 class="text-xl font-semibold">Settings</h2>
@@ -63,49 +64,55 @@ const rows = (s: SettingsOut) =>
         </rnf-state-block>
       }
       @if (settings(); as s) {
-        <p>
-          Change these in
-          <code>.env</code>
-          and restart apollo.
-        </p>
-        <table class="self-start text-left">
-          <thead>
-            <tr>
-              <th scope="col" class="pr-6">Setting</th>
-              <th scope="col" class="pr-6">Value</th>
-              <th scope="col">Variable</th>
-            </tr>
-          </thead>
-          <tbody>
-            @for (row of configured(); track row.id) {
-              <tr [attr.data-testid]="'setting-' + row.id">
-                <th scope="row" class="pr-6 font-normal">{{ row.label }}</th>
-                <td class="pr-6 break-all">{{ row.value }}</td>
-                <td class="font-mono break-all">{{ row.variable }}</td>
+        <app-settings-card heading="Configuration">
+          <p class="px-4 pb-3 text-sm text-muted">
+            Change these in
+            <code>.env</code>
+            and restart apollo.
+          </p>
+          <table class="apollo-table">
+            <thead>
+              <tr>
+                <th scope="col">Setting</th>
+                <th scope="col">Value</th>
+                <th scope="col">Variable</th>
               </tr>
-            }
-          </tbody>
-        </table>
-        <h3 class="font-semibold">Folders and files</h3>
-        <table class="self-start text-left">
-          <thead>
-            <tr>
-              <th scope="col" class="pr-6">Name</th>
-              <th scope="col">Path</th>
-            </tr>
-          </thead>
-          <tbody>
-            @for (path of paths; track path[0]) {
-              <tr [attr.data-testid]="'path-' + path[0]">
-                <th scope="row" class="pr-6 font-normal">{{ path[1] }}</th>
-                <td class="break-all">{{ s.paths[path[0]] }}</td>
+            </thead>
+            <tbody>
+              @for (row of configured(); track row.id) {
+                <tr [attr.data-testid]="'setting-' + row.id">
+                  <th scope="row">{{ row.label }}</th>
+                  <td class="font-mono">{{ row.value }}</td>
+                  <td class="font-mono">{{ row.variable }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </app-settings-card>
+        <app-settings-card heading="Folders and files">
+          <p class="px-4 pb-3 text-sm text-muted">
+            These sit in the state folder.
+          </p>
+          <table class="apollo-table">
+            <thead>
+              <tr>
+                <th scope="col">Name</th>
+                <th scope="col">Path</th>
               </tr>
-            }
-          </tbody>
-        </table>
-        <p class="text-muted">These sit in the state folder.</p>
-        <h3 class="font-semibold">File path template</h3>
-        <p class="font-mono break-all">{{ s.pathTemplate }}</p>
+            </thead>
+            <tbody>
+              @for (path of paths; track path[0]) {
+                <tr [attr.data-testid]="'path-' + path[0]">
+                  <th scope="row">{{ path[1] }}</th>
+                  <td class="font-mono">{{ s.paths[path[0]] }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </app-settings-card>
+        <app-settings-card heading="File path template">
+          <p class="px-4 pb-4 font-mono break-all">{{ s.pathTemplate }}</p>
+        </app-settings-card>
       }
     </section>
   `,

@@ -194,4 +194,31 @@ describe('settings list', () => {
       el(fixture).querySelector('app-system-status [data-testid="health"]'),
     ).not.toBeNull();
   });
+
+  const loaded = async () => {
+    const fixture = TestBed.createComponent(SettingsList);
+    (await request(fixture)).flush(fullSettings());
+    await settle(fixture);
+    return fixture;
+  };
+
+  it('S12.3.3: cards (settings)', async () => {
+    const fixture = await loaded();
+    expect(
+      [...el(fixture).querySelectorAll('h3')].map((h) => h.textContent?.trim()),
+    ).toEqual(['Configuration', 'Folders and files', 'File path template']);
+    expect(el(fixture).querySelectorAll('app-settings-card h3')).toHaveLength(
+      3,
+    );
+  });
+
+  it('S12.3.3: tables (settings)', async () => {
+    const fixture = await loaded();
+    const tables = [...el(fixture).querySelectorAll('table')];
+    expect(tables).toHaveLength(2);
+    for (const table of tables) {
+      expect(table.classList).toContain('apollo-table');
+      expect(table.closest('app-settings-card')).not.toBeNull();
+    }
+  });
 });

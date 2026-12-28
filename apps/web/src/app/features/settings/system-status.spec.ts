@@ -115,13 +115,21 @@ describe('system status', () => {
     }
     expect(cells(fixture, 'tool-ffmpeg')).toEqual(['ffmpeg', 'Yes', '7.1']);
     expect(cells(fixture, 'tool-yt-dlp')).toEqual(['yt-dlp', 'No', '—']);
-    expect(text(fixture, 'capability-library_mutation')).toBe(
-      'Edit the library: Available',
-    );
-    expect(text(fixture, 'capability-download')).toBe(
-      'Download: Unavailable — yt-dlp is missing',
-    );
-    expect(text(fixture, 'capability-mystery')).toBe('mystery: Available');
+    expect(cells(fixture, 'capability-library_mutation')).toEqual([
+      'Edit the library',
+      'Available',
+      '—',
+    ]);
+    expect(cells(fixture, 'capability-download')).toEqual([
+      'Download',
+      'Unavailable',
+      'yt-dlp is missing',
+    ]);
+    expect(cells(fixture, 'capability-mystery')).toEqual([
+      'mystery',
+      'Available',
+      '—',
+    ]);
     expect(q(fixture, 'status-waiting')).toBeNull();
   });
 
@@ -215,5 +223,39 @@ describe('system status', () => {
     await settle(fixture);
     expect(text(fixture, 'health')).toBe('Degraded');
     expect(q(fixture, 'status-waiting')).toBeNull();
+  });
+
+  it('S12.3.3: cards (system)', async () => {
+    const fixture = await mount();
+    const el = fixture.nativeElement as HTMLElement;
+    expect(
+      [...el.querySelectorAll('app-settings-card h3')].map((h) =>
+        h.textContent?.trim(),
+      ),
+    ).toEqual(['Status', 'Tools', 'Capabilities']);
+  });
+
+  it('S12.3.3: tables (system)', async () => {
+    const fixture = await mount();
+    const tables = [
+      ...(fixture.nativeElement as HTMLElement).querySelectorAll('table'),
+    ];
+    expect(tables).toHaveLength(2);
+    for (const table of tables) {
+      expect(table.classList).toContain('apollo-table');
+      expect(table.closest('app-settings-card')).not.toBeNull();
+    }
+  });
+
+  it('S12.3.3: badges', async () => {
+    const fixture = await mount();
+    const tone = (id: string) =>
+      q(fixture, id)
+        ?.querySelector('rnf-status-badge')
+        ?.getAttribute('data-tone');
+    expect(tone('tool-ffmpeg')).toBe('success');
+    expect(tone('tool-yt-dlp')).toBe('warning');
+    expect(tone('capability-library_mutation')).toBe('success');
+    expect(tone('capability-download')).toBe('warning');
   });
 });

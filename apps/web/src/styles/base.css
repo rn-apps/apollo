@@ -31,4 +31,41 @@
   input[rnfcontrol]:focus-visible {
     outline: 2px solid var(--rnf-focus);
   }
+
+  /* The grid's look for a short, static table. */
+  .apollo-table {
+    inline-size: 100%;
+    border-collapse: collapse;
+    font-size: var(--rnf-text-sm);
+    text-align: start;
+  }
+
+  .apollo-table th,
+  .apollo-table td {
+    block-size: var(--rnf-grid-row-height);
+    padding: 0.25rem 1rem;
+    text-align: start;
+    font-weight: 400;
+    overflow-wrap: anywhere;
+  }
+
+  .apollo-table thead th {
+    background-color: var(--rnf-grid-header-bg);
+    color: var(--rnf-text-muted);
+    font-weight: 600;
+    border-block-end: 1px solid var(--rnf-border-strong);
+  }
+
+  .apollo-table tbody tr + tr {
+    border-block-start: 1px solid var(--rnf-border);
+  }
+
+  .apollo-table tbody tr:hover {
+    background-color: var(--rnf-grid-row-hover);
+  }
+
+  .apollo-table th:first-child,
+  .apollo-table td:first-child {
+    inline-size: 30%;
+  }
 }

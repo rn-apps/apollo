@@ -17,6 +17,7 @@ import { refreshCreate } from '../../api/client';
 import { MISSING, RelativePipe } from '../../core/format';
 import type { StatusFrame } from '../../core/live/frames';
 import { LiveState } from '../../core/live/live-state';
+import { SettingsCard } from './settings-card';
 
 const HEALTH = {
   ok: { label: 'OK', tone: 'success' },
@@ -35,6 +36,8 @@ const CAPABILITY_LABELS: Record<string, string> = {
 
 const yesNo = (value: boolean) => (value ? 'Yes' : 'No');
 
+const tone = (available: boolean) => (available ? 'success' : 'warning');
+
 const onOff = (value: boolean | null) => {
   if (value === null) return 'Unknown';
   return value ? 'On' : 'Off';
@@ -52,6 +55,7 @@ const onOff = (value: boolean | null) => {
     RnfStateBlock,
     RnfStateHeading,
     RnfStatusBadge,
+    SettingsCard,
   ],
   selector: 'app-system-status',
   template: `
@@ -80,65 +84,103 @@ const onOff = (value: boolean | null) => {
         </rnf-state-block>
       }
       @if (status(); as s) {
-        <dl class="grid grid-cols-[max-content_1fr] gap-x-6 gap-y-1">
-          <dt class="text-muted">Version</dt>
-          <dd data-testid="version">{{ s.version }}</dd>
-          <dt class="text-muted">Library root</dt>
-          <dd data-testid="library-root" class="break-all">
-            {{ s.libraryRoot }}
-          </dd>
-          <dt class="text-muted">Tracks</dt>
-          <dd data-testid="tracks">{{ s.tracks }}</dd>
-          <dt class="text-muted">Errors</dt>
-          <dd data-testid="errors">{{ s.errors }}</dd>
-          @if (s.checks; as c) {
-            <dt class="text-muted">ID3v2.4 tags</dt>
-            <dd data-testid="check-id3v24">{{ yesNo(c.id3v24Enforced) }}</dd>
-            <dt class="text-muted">Library folder writable</dt>
-            <dd data-testid="check-writable">
-              {{ yesNo(c.libraryRootWritable) }}
-            </dd>
-            <dt class="text-muted">iCloud Sync Library</dt>
-            <dd data-testid="check-icloud">
-              {{ onOff(c.icloudSyncLibrary) }}
-            </dd>
-          }
-        </dl>
-        @if (s.checks; as c) {
-          <p class="text-xs text-muted">
-            Checked {{ c.detectedAt | relative }}
-          </p>
-        }
-        <table class="self-start text-left">
-          <thead>
-            <tr>
-              <th scope="col" class="pr-6">Tool</th>
-              <th scope="col" class="pr-6">Available</th>
-              <th scope="col">Version</th>
-            </tr>
-          </thead>
-          <tbody>
-            @for (tool of tools(); track tool.name) {
-              <tr [attr.data-testid]="'tool-' + tool.name">
-                <th scope="row" class="pr-6 font-normal">{{ tool.name }}</th>
-                <td class="pr-6">{{ yesNo(tool.available) }}</td>
-                <td>{{ tool.version ?? missing }}</td>
-              </tr>
+        <app-settings-card heading="Status">
+          <dl class="grid gap-x-6 gap-y-4 px-4 pb-4 text-sm sm:grid-cols-3">
+            <div class="col-span-full">
+              <dt class="text-xs text-muted">Library root</dt>
+              <dd data-testid="library-root" class="break-all">
+                {{ s.libraryRoot }}
+              </dd>
+            </div>
+            <div>
+              <dt class="text-xs text-muted">Version</dt>
+              <dd data-testid="version">{{ s.version }}</dd>
+            </div>
+            <div>
+              <dt class="text-xs text-muted">Tracks</dt>
+              <dd data-testid="tracks">{{ s.tracks }}</dd>
+            </div>
+            <div>
+              <dt class="text-xs text-muted">Errors</dt>
+              <dd data-testid="errors">{{ s.errors }}</dd>
+            </div>
+            @if (s.checks; as c) {
+              <div>
+                <dt class="text-xs text-muted">ID3v2.4 tags</dt>
+                <dd data-testid="check-id3v24">
+                  {{ yesNo(c.id3v24Enforced) }}
+                </dd>
+              </div>
+              <div>
+                <dt class="text-xs text-muted">Library folder writable</dt>
+                <dd data-testid="check-writable">
+                  {{ yesNo(c.libraryRootWritable) }}
+                </dd>
+              </div>
+              <div>
+                <dt class="text-xs text-muted">iCloud Sync Library</dt>
+                <dd data-testid="check-icloud">
+                  {{ onOff(c.icloudSyncLibrary) }}
+                </dd>
+              </div>
             }
-          </tbody>
-        </table>
-        <ul class="m-0 list-none p-0">
-          @for (capability of capabilities(); track capability.name) {
-            <li [attr.data-testid]="'capability-' + capability.name">
-              {{ capability.label }}:
-              @if (capability.available) {
-                Available
-              } @else {
-                Unavailable — {{ capability.reason }}
-              }
-            </li>
+          </dl>
+          @if (s.checks; as c) {
+            <p class="px-4 pb-4 text-xs text-muted">
+              Checked {{ c.detectedAt | relative }}
+            </p>
           }
-        </ul>
+        </app-settings-card>
+        <app-settings-card heading="Tools">
+          <table class="apollo-table">
+            <thead>
+              <tr>
+                <th scope="col">Tool</th>
+                <th scope="col">Available</th>
+                <th scope="col">Version</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (tool of tools(); track tool.name) {
+                <tr [attr.data-testid]="'tool-' + tool.name">
+                  <th scope="row">{{ tool.name }}</th>
+                  <td>
+                    <rnf-status-badge
+                      [label]="yesNo(tool.available)"
+                      [tone]="tone(tool.available)" />
+                  </td>
+                  <td>{{ tool.version ?? missing }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </app-settings-card>
+        <app-settings-card heading="Capabilities">
+          <table class="apollo-table">
+            <thead>
+              <tr>
+                <th scope="col">Capability</th>
+                <th scope="col">State</th>
+                <th scope="col">Reason</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (capability of capabilities(); track capability.name) {
+                <tr [attr.data-testid]="'capability-' + capability.name">
+                  <th scope="row">{{ capability.label }}</th>
+                  <td>
+                    <rnf-status-badge
+                      [label]="
+                        capability.available ? 'Available' : 'Unavailable'
+                      "
+                      [tone]="tone(capability.available)" />
+                  </td>
+                  <td>{{ capability.reason ?? missing }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </app-settings-card>
       } @else {
         <p data-testid="status-waiting" class="text-muted">
           Waiting for the API
@@ -161,6 +203,7 @@ export class SystemStatus {
   protected readonly missing = MISSING;
   protected readonly yesNo = yesNo;
   protected readonly onOff = onOff;
+  protected readonly tone = tone;
 
   protected readonly health = computed(() => {
     const health = this.status()?.health;

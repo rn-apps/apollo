@@ -12,8 +12,10 @@ import { SystemStatus } from './system-status';
   template: `
     <app-page-hero title="Settings" />
     <div class="min-h-0 flex-1 overflow-auto px-4 py-4 md:px-8 md:py-5">
-      <app-system-status />
-      <app-settings-list />
+      <div class="flex max-w-5xl flex-col gap-8">
+        <app-system-status />
+        <app-settings-list />
+      </div>
     </div>
   `,
 })
