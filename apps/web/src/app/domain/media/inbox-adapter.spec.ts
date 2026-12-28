@@ -6,7 +6,7 @@ import {
 import { ApplicationInitStatus } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { firstValueFrom, Observable } from 'rxjs';
-import type { CheckOut } from '../../api/client';
+import type { CheckOut, InboxPlanOut } from '../../api/client';
 import { provideApiClient } from '../../core/api-client';
 import { InboxMediaAdapter } from './inbox-adapter';
 import { MediaItem, MediaTarget } from './media';
@@ -160,22 +160,16 @@ describe('inbox adapter', () => {
       'tags',
       'trim',
     ]);
-    for (const [op, cap] of Object.entries(caps)) {
-      expect(cap, op).toEqual({
+    for (const op of ['artwork', 'check', 'trim'] as const) {
+      expect(caps[op], op).toEqual({
         available: false,
-        reason:
-          op === 'replace'
-            ? 'Replace works on library tracks only'
-            : 'Not available yet',
+        reason: 'Not available yet',
       });
     }
     const source = { path: '/x' };
     const range = { startMs: 0, endMs: 1 };
     const calls: Observable<unknown>[] = [
       adapter.probe(target, source),
-      adapter.saveTags(target, {}, true),
-      adapter.saveTags(target, {}, false, 't'),
-      adapter.cleanTags(target, true),
       adapter.tagsFromPath(target, true),
       adapter.trim(target, range, true),
       adapter.replace(target, source, true),
@@ -183,6 +177,98 @@ describe('inbox adapter', () => {
     for (const call of calls) {
       await expect(firstValueFrom(call)).rejects.toThrow('Not available yet');
     }
+    http.verify();
+  });
+
+  const planOut: InboxPlanOut = {
+    affected: 2,
+    truncated: true,
+    planToken: 'tok',
+    items: [
+      {
+        target: `inbox:${PATH}`,
+        path: PATH,
+        before: { title: 'T' },
+        after: { title: 'U' },
+      },
+    ],
+    refusals: [
+      { target: 'inbox:other/x.mp3', code: 'unreadable', message: 'No' },
+    ],
+  };
+  const plan = {
+    token: 'tok',
+    affected: 2,
+    truncated: true,
+    items: [{ target, before: { title: 'T' }, after: { title: 'U' } }],
+    refusals: [
+      {
+        target: { kind: 'inbox', path: 'other/x.mp3' },
+        code: 'unreadable',
+        message: 'No',
+      },
+    ],
+  };
+
+  it('S8.2.3: save', async () => {
+    const { http, adapter } = await create();
+    const changes = { title: 'U' };
+    const preview = firstValueFrom(adapter.saveTags(target, changes, true));
+    await tick();
+    const dry = http.expectOne('/v1/inbox/edit');
+    expect(dry.request.method).toBe('POST');
+    expect(dry.request.body).toEqual({ path: PATH, changes, dryRun: true });
+    dry.flush(planOut);
+    expect(await preview).toEqual(plan);
+
+    const applied = firstValueFrom(
+      adapter.saveTags(target, changes, false, 'tok'),
+    );
+    await tick();
+    const apply = http.expectOne('/v1/inbox/edit');
+    expect(apply.request.body).toEqual({
+      path: PATH,
+      changes,
+      dryRun: false,
+      planToken: 'tok',
+    });
+    apply.flush({ batchId: 'b1' });
+    expect(await applied).toEqual({ batchId: 'b1' });
+    http.verify();
+  });
+
+  it('S8.2.3: clean', async () => {
+    const { http, adapter } = await create();
+    const preview = firstValueFrom(adapter.cleanTags(target, true));
+    await tick();
+    const dry = http.expectOne('/v1/inbox/clean-tags');
+    expect(dry.request.method).toBe('POST');
+    expect(dry.request.body).toEqual({ path: PATH, dryRun: true });
+    dry.flush(planOut);
+    expect(await preview).toEqual(plan);
+
+    const applied = firstValueFrom(adapter.cleanTags(target, false, 'tok'));
+    await tick();
+    const apply = http.expectOne('/v1/inbox/clean-tags');
+    expect(apply.request.body).toEqual({
+      path: PATH,
+      dryRun: false,
+      planToken: 'tok',
+    });
+    apply.flush({ batchId: 'b2' });
+    expect(await applied).toEqual({ batchId: 'b2' });
+    http.verify();
+  });
+
+  it('S8.2.3: lacking operations', async () => {
+    const { http, adapter } = await create();
+    const caps = adapter.capabilities(target)();
+    expect(caps.replace).toEqual({
+      available: false,
+      reason: 'Replace works on library tracks only',
+    });
+    expect(caps.tags).toEqual({ available: true });
+    expect(caps.clean).toEqual({ available: true });
     http.verify();
   });
 });

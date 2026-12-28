@@ -1,6 +1,12 @@
 import { inject, Injectable, Signal, signal } from '@angular/core';
-import { forkJoin, from, map, Observable } from 'rxjs';
-import { InboxDetailOut, inboxProbe } from '../../api/client';
+import { defer, forkJoin, from, map, Observable } from 'rxjs';
+import {
+  inboxCleanTags,
+  InboxDetailOut,
+  inboxEdit,
+  InboxPlanOut,
+  inboxProbe,
+} from '../../api/client';
 import {
   camel,
   NOT_AVAILABLE_YET,
@@ -24,28 +30,37 @@ import {
   TagValues,
   TrimRange,
 } from './media';
+import { toInboxPlan } from './plan';
 
-const OPERATIONS: MediaOp[] = [
-  'tags',
-  'clean',
-  'artwork',
-  'trim',
-  'replace',
-  'check',
-];
+/** The operations with no inbox route. */
+const PENDING: MediaOp[] = ['artwork', 'trim', 'replace', 'check'];
 
-const CAPABILITIES = Object.fromEntries(
-  OPERATIONS.map((op) => [
-    op,
-    {
-      available: false,
-      reason:
-        op === 'replace'
-          ? 'Replace works on library tracks only'
-          : NOT_AVAILABLE_YET,
-    },
-  ]),
-) as Capabilities;
+// The tag routes need no server capability.
+const CAPABILITIES: Capabilities = {
+  ...(Object.fromEntries(
+    PENDING.map((op) => [
+      op,
+      {
+        available: false,
+        reason:
+          op === 'replace'
+            ? 'Replace works on library tracks only'
+            : NOT_AVAILABLE_YET,
+      },
+    ]),
+  ) as Capabilities),
+  tags: { available: true },
+  clean: { available: true },
+};
+
+/** A mutation route's answer: the plan on a dry run, else the batch. */
+const toOutcome = (data: unknown, dryRun: boolean): Plan | ApplyResult =>
+  dryRun
+    ? toInboxPlan(data as InboxPlanOut)
+    : { batchId: (data as { batchId: string }).batchId };
+
+const pathOf = (target: MediaTarget): string =>
+  (target as Extract<MediaTarget, { kind: 'inbox' }>).path;
 
 /** A staged file's audio URL. */
 export function inboxAudioUrl(path: string): string {
@@ -72,14 +87,14 @@ function toCheck(
   };
 }
 
-/** Loads staged inbox files into the media editor; nothing can be changed yet. */
+/** Loads staged inbox files into the media editor and saves or cleans their tags. */
 @Injectable()
 export class InboxMediaAdapter implements MediaAdapter {
   private readonly fields = inject(TrackFields);
   private readonly caps = signal(CAPABILITIES).asReadonly();
 
   load(target: MediaTarget): Observable<MediaItem> {
-    const { path } = target as Extract<MediaTarget, { kind: 'inbox' }>;
+    const path = pathOf(target);
     return forkJoin([
       from(inboxProbe({ query: { path }, throwOnError: true })),
       this.fields.descriptors(),
@@ -130,8 +145,23 @@ export class InboxMediaAdapter implements MediaAdapter {
     dryRun: false,
     token: string,
   ): Observable<ApplyResult>;
-  saveTags(): Observable<Plan | ApplyResult> {
-    return unavailable();
+  saveTags(
+    target: MediaTarget,
+    changes: TagValues,
+    dryRun: boolean,
+    token?: string,
+  ): Observable<Plan | ApplyResult> {
+    const path = pathOf(target);
+    return defer(() =>
+      from(
+        inboxEdit({
+          body: dryRun
+            ? { path, changes, dryRun }
+            : { path, changes, dryRun, planToken: token },
+          throwOnError: true,
+        }),
+      ).pipe(map((res) => toOutcome(res.data, dryRun))),
+    );
   }
 
   cleanTags(t: MediaTarget, dryRun: true): Observable<Plan>;
@@ -140,8 +170,20 @@ export class InboxMediaAdapter implements MediaAdapter {
     dryRun: false,
     token: string,
   ): Observable<ApplyResult>;
-  cleanTags(): Observable<Plan | ApplyResult> {
-    return unavailable();
+  cleanTags(
+    target: MediaTarget,
+    dryRun: boolean,
+    token?: string,
+  ): Observable<Plan | ApplyResult> {
+    const path = pathOf(target);
+    return defer(() =>
+      from(
+        inboxCleanTags({
+          body: dryRun ? { path, dryRun } : { path, dryRun, planToken: token },
+          throwOnError: true,
+        }),
+      ).pipe(map((res) => toOutcome(res.data, dryRun))),
+    );
   }
 
   tagsFromPath(t: MediaTarget, dryRun: true): Observable<Plan>;
