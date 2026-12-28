@@ -5,7 +5,7 @@ import {
   provideHttpClientTesting,
   TestRequest,
 } from '@angular/common/http/testing';
-import { ApplicationInitStatus, Component } from '@angular/core';
+import { ApplicationInitStatus, Component, signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
@@ -16,6 +16,7 @@ import type { AlbumOut } from '../../api/client';
 import { provideApiClient } from '../../core/api-client';
 import { provideMediaDetails } from '../../domain/details/media-details';
 import { MediaEditor } from '../../domain/media-editor/media-editor';
+import { EditorTarget } from '../../domain/media/media';
 import { Player } from '../../domain/player/player';
 import { AlbumsPage } from './albums-page';
 
@@ -58,6 +59,7 @@ describe('albums page', () => {
   let http: HttpTestingController;
   let fixture: ComponentFixture<unknown>;
   const openEditor = vi.fn();
+  const editing = signal<EditorTarget | null>(null);
   const play = vi.fn();
 
   beforeAll(() => {
@@ -66,6 +68,7 @@ describe('albums page', () => {
 
   beforeEach(async () => {
     openEditor.mockReset().mockResolvedValue(undefined);
+    editing.set(null);
     play.mockReset();
     TestBed.configureTestingModule({
       providers: [
@@ -79,7 +82,10 @@ describe('albums page', () => {
         ...provideApiClient(),
         provideRnfToasts({ closeLabel: 'Dismiss' }),
         provideMediaDetails(),
-        { provide: MediaEditor, useValue: { open: openEditor } },
+        {
+          provide: MediaEditor,
+          useValue: { open: openEditor, current: editing },
+        },
         { provide: Player, useValue: { play } },
       ],
     });
@@ -412,6 +418,20 @@ describe('albums page', () => {
       panelButton('Open').click();
       await settle();
       expect(url()).toBe('/albums/a2');
+    });
+
+    it('S4.9.3: albums', async () => {
+      await mountAt(1280);
+      editing.set({ kind: 'album', id: 'a2' });
+      await delay();
+      expect(rows()[1].classList).toContain('rnf-grid-row-focused');
+      expect(rows()[0].classList).not.toContain('rnf-grid-row-focused');
+      http.expectOne(isAlbum).flush(album('a2'));
+      http
+        .expectOne(isTracks)
+        .flush({ items: [], nextPageToken: null, totalSize: 0 });
+      await tick();
+      await settle();
     });
 
     it('S5.3.5: narrow', async () => {

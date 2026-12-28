@@ -1290,6 +1290,14 @@ describe('MediaEditor', () => {
     expectReason('Save and next', 'This is the last item');
   });
 
+  it('S4.9.3: save and next', async () => {
+    await openItems(pair);
+    await type(fieldInput('Title'), 'Edited');
+    await click('Save and next');
+    await applyInDialog();
+    expect(TestBed.inject(MediaEditor).current()).toEqual(track(1));
+  });
+
   it('S4.1.8: save and next (stays)', async () => {
     const fakes = {
       track: createFakeMediaAdapter({ items: pair }),

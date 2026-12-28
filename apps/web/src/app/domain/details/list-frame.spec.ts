@@ -1,3 +1,4 @@
+import { CdkVirtualScrollViewport } from '@angular/cdk/scrolling';
 import { TestbedHarnessEnvironment } from '@angular/cdk/testing/testbed';
 import { HttpErrorResponse, HttpHeaders } from '@angular/common/http';
 import { Component, inject, Injector, signal } from '@angular/core';
@@ -25,6 +26,13 @@ const ROWS: Row[] = [
 ];
 const [TRACK, ALBUM] = ROWS.map((r) => r.target);
 
+const trackRows = (count: number): Row[] =>
+  Array.from({ length: count }, (_, i) => ({
+    id: `t${i + 1}`,
+    title: `Track ${i + 1}`,
+    target: { kind: 'track', id: i + 1 },
+  }));
+
 @Component({
   imports: [ListFrame, RnfGrid, RnfGridColumn, RnfGridCell],
   template: `<app-list-frame
@@ -47,15 +55,17 @@ const [TRACK, ALBUM] = ROWS.map((r) => r.target);
   </app-list-frame>`,
 })
 class Host {
+  static rows: Row[] = ROWS;
+  private readonly rows = Host.rows;
   readonly panel = signal(true);
   readonly drawer = signal(true);
-  readonly siblings = ROWS.map((r) => r.target);
+  readonly siblings = this.rows.map((r) => r.target);
   readonly opened: ItemTarget[] = [];
   readonly list = createWindowedList(
     fromCursorPages<Row>(() =>
-      Promise.resolve({ items: ROWS, totalSize: ROWS.length }),
+      Promise.resolve({ items: this.rows, totalSize: this.rows.length }),
     ),
-    { rowId: (row: Row) => row.id, pageSize: 10, injector: inject(Injector) },
+    { rowId: (row: Row) => row.id, pageSize: 100, injector: inject(Injector) },
   );
 }
 
@@ -83,9 +93,10 @@ async function settle(fixture: ComponentFixture<unknown>) {
 
 async function mount(
   width: number,
-  inputs: { panel?: boolean; drawer?: boolean } = {},
+  inputs: { panel?: boolean; drawer?: boolean; rows?: Row[] } = {},
 ) {
   setWidth(width);
+  Host.rows = inputs.rows ?? ROWS;
   const loads: ItemTarget[] = [];
   const answer: { next: () => Observable<Details> } = {
     next: () =>
@@ -97,7 +108,17 @@ async function mount(
       return answer.next();
     },
   };
-  const editor = { open: vi.fn().mockResolvedValue(undefined) };
+  const current = signal<EditorTarget | null>(null);
+  const closing: { resolve: () => void } = { resolve: () => undefined };
+  const editor = {
+    current,
+    open: vi.fn(
+      () =>
+        new Promise<void>((resolve) => {
+          closing.resolve = resolve;
+        }),
+    ),
+  };
   TestBed.configureTestingModule({
     providers: [
       provideRnForgeCoreConfig({ appName: 'apollo' }),
@@ -143,6 +164,7 @@ async function mount(
     loads,
     answer,
     editor,
+    closing,
   };
 }
 
@@ -247,5 +269,143 @@ describe('list frame', () => {
     const panel = m.panel()!;
     expect(panel.classList).toContain('overflow-y-auto');
     expect(panel.contains(m.el.querySelector('rnf-grid'))).toBe(false);
+  });
+
+  const rowEl = (el: HTMLElement, index: number) =>
+    el.querySelector<HTMLElement>(`[role=row][data-row-index="${index}"]`)!;
+  const focusedRows = (el: HTMLElement) =>
+    [...el.querySelectorAll<HTMLElement>('.rnf-grid-row-focused')].map((r) =>
+      Number(r.dataset['rowIndex']),
+    );
+  const button = (panel: HTMLElement, text: string) =>
+    [...panel.querySelectorAll('button')].find(
+      (b) => b.textContent?.trim() === text,
+    )!;
+  /** A button outside the frame, holding the keyboard focus. */
+  const outside = () => {
+    const other = document.body.appendChild(document.createElement('button'));
+    other.focus();
+    return other;
+  };
+
+  it('S4.9.3: follows the drawer', async () => {
+    const rows = trackRows(3);
+    const m = await mount(1280, { rows });
+    await (await m.row(1)).doubleClickCell();
+    await m.loaded();
+    for (const index of [2, 1]) {
+      m.editor.current.set(rows[index].target);
+      await m.loaded();
+      expect(focusedRows(m.el)).toEqual([index]);
+      expect(m.loads[m.loads.length - 1]).toEqual(rows[index].target);
+    }
+  });
+
+  it('S4.9.3: scrolls', async () => {
+    const rows = trackRows(100);
+    const m = await mount(1280, { rows });
+    const second = rowEl(m.el, 1);
+    const intoView = vi.fn();
+    second.scrollIntoView = intoView;
+    const toIndex = vi.spyOn(
+      CdkVirtualScrollViewport.prototype,
+      'scrollToIndex',
+    );
+    try {
+      m.editor.current.set(rows[1].target);
+      await settle(m.fixture);
+      expect(intoView).toHaveBeenCalledWith({ block: 'nearest' });
+      expect(toIndex).not.toHaveBeenCalled();
+
+      expect(rowEl(m.el, 99)).toBeNull();
+      m.editor.current.set(rows[99].target);
+      await settle(m.fixture);
+      expect(toIndex).toHaveBeenCalledWith(99);
+    } finally {
+      toIndex.mockRestore();
+      delete (second as Partial<HTMLElement>).scrollIntoView;
+    }
+  });
+
+  it('S4.9.3: keyboard focus', async () => {
+    const rows = trackRows(3);
+    const m = await mount(1280, { rows });
+    await (await m.row(0)).click();
+    rowEl(m.el, 0).focus();
+    await m.enter(0);
+    expect(m.editor.open).toHaveBeenCalledTimes(1);
+    const other = outside();
+    try {
+      m.editor.current.set(rows[1].target);
+      await settle(m.fixture);
+      expect(document.activeElement).toBe(other);
+
+      m.editor.current.set(null);
+      m.closing.resolve();
+      await settle(m.fixture);
+      expect(document.activeElement).toBe(rowEl(m.el, 1));
+      rowEl(m.el, 1).dispatchEvent(
+        new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true }),
+      );
+      await settle(m.fixture);
+      expect(document.activeElement).toBe(rowEl(m.el, 2));
+    } finally {
+      other.remove();
+    }
+  });
+
+  it('S4.9.3: keyboard focus (Edit)', async () => {
+    const rows = trackRows(3);
+    const m = await mount(1280, { rows });
+    await (await m.row(0)).click();
+    await m.loaded();
+    const edit = button(m.panel()!, 'Edit');
+    edit.focus();
+    edit.click();
+    await settle(m.fixture);
+    expect(m.editor.open).toHaveBeenCalledTimes(1);
+    m.editor.current.set(rows[1].target);
+    await settle(m.fixture);
+    m.editor.current.set(null);
+    edit.focus();
+    m.closing.resolve();
+    await settle(m.fixture);
+    expect(document.activeElement?.closest('[data-row-index]')).toBeNull();
+  });
+
+  it('S4.9.3: after a checkbox', async () => {
+    const rows = trackRows(3);
+    const m = await mount(1280, { rows });
+    await (await m.row(0)).click();
+    await m.loaded();
+    // As a checkbox click: the panel stays on the first row.
+    const box = document.createElement('input');
+    box.type = 'checkbox';
+    const cell = rowEl(m.el, 1).querySelector('[role=gridcell]')!;
+    cell.appendChild(box);
+    box.click();
+    box.remove();
+    await m.loaded();
+    expect(focusedRows(m.el)).toEqual([1]);
+    expect(m.loads[m.loads.length - 1]).toEqual(rows[0].target);
+
+    button(m.panel()!, 'Edit').click();
+    m.editor.current.set(rows[0].target);
+    await m.loaded();
+    expect(focusedRows(m.el)).toEqual([0]);
+    m.editor.current.set(rows[2].target);
+    await m.loaded();
+    expect(m.loads[m.loads.length - 1]).toEqual(rows[2].target);
+  });
+
+  it('S4.9.3: not in the list', async () => {
+    const m = await mount(1280, { rows: trackRows(3) });
+    await (await m.row(1)).click();
+    await m.loaded();
+    const loads = [...m.loads];
+    m.editor.current.set({ kind: 'track', id: 99 });
+    await m.loaded();
+    expect(focusedRows(m.el)).toEqual([1]);
+    expect(m.loads).toEqual(loads);
   });
 });

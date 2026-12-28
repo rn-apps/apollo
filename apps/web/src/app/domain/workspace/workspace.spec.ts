@@ -2,12 +2,21 @@ import { Dialog } from '@angular/cdk/dialog';
 import { CdkVirtualScrollViewport } from '@angular/cdk/scrolling';
 import { TestbedHarnessEnvironment } from '@angular/cdk/testing/testbed';
 import { HttpErrorResponse, HttpHeaders } from '@angular/common/http';
-import { Component, Provider, signal } from '@angular/core';
+import {
+  Component,
+  EnvironmentProviders,
+  Provider,
+  signal,
+} from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { provideRnfToasts, RnfToasts } from '@rn-forge/ng-tailwind';
-import { Invalidation, provideRnForgeCoreConfig } from '@rn-forge/ng/core';
+import {
+  Invalidation,
+  provideCommandRegistry,
+  provideRnForgeCoreConfig,
+} from '@rn-forge/ng/core';
 import {
   ColumnManagerHarness,
   GridHarness,
@@ -17,6 +26,7 @@ import { BulkEdit } from '../bulk-edit/bulk-edit';
 import { provideMediaDetails } from '../details/media-details';
 import { MEDIA_ADAPTERS } from '../media/media';
 import { MediaEditor } from '../media-editor/media-editor';
+import { MediaEditorPanel } from '../media-editor/media-editor-panel';
 import { Player } from '../player/player';
 import { trackPlayerItem } from '../player/track-item';
 import { fakeAdapters, fakeItems } from '../testing/fake-media-adapter';
@@ -89,7 +99,7 @@ async function settle(fixture: ComponentFixture<unknown>, rounds = 3) {
 async function mount(
   setup: Partial<Host>,
   url = '/library',
-  providers: Provider[] = [],
+  providers: (Provider | EnvironmentProviders)[] = [],
 ): Promise<{
   fixture: ComponentFixture<unknown>;
   harness: RouterTestingHarness;
@@ -377,6 +387,87 @@ describe('workspace', () => {
       await settle(fixture);
       expect(await selected()).toEqual([0, 1]);
       expect(open).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('S4.9.3', () => {
+    afterEach(() => {
+      TestBed.inject(Dialog).closeAll();
+      setWidth(1024);
+    });
+
+    const mountAt = async () => {
+      setWidth(1280);
+      const rows = fakeMediaRows('track', 3);
+      const items = rows.map((row) => ({
+        ...fakeItems()[0],
+        target: row.target,
+        title: String(row.values['title']),
+      }));
+      const mounted = await mount(
+        { source: createFakeMediaList({ rows }) },
+        '/library',
+        [
+          provideCommandRegistry({}),
+          { provide: MEDIA_ADAPTERS, useValue: fakeAdapters({ items }) },
+          provideMediaDetails(),
+          MediaEditor,
+        ],
+      );
+      const { fixture } = mounted;
+      const el = fixture.nativeElement as HTMLElement;
+      const loaded = async () => {
+        await settle(fixture);
+        await new Promise((r) => setTimeout(r, 200));
+        await settle(fixture);
+      };
+      const press = async (label: string) => {
+        const found = [...document.body.querySelectorAll('button')].find(
+          (b) => b.textContent?.trim() === label,
+        );
+        expect(found, `button ${label}`).toBeTruthy();
+        found!.click();
+        await loaded();
+      };
+      const focused = () =>
+        [...el.querySelectorAll<HTMLElement>('.rnf-grid-row-focused')].map(
+          (r) => Number(r.dataset['rowIndex']),
+        );
+      const panel = () =>
+        el.querySelector('app-details-panel h2')?.textContent?.trim();
+      return { ...mounted, loaded, press, focused, panel };
+    };
+
+    it('S4.9.3: refused move', async () => {
+      const { grid, loaded, press, focused, panel } = await mountAt();
+      await (await rowAt(grid, 0)).doubleClickCell(0);
+      await loaded();
+      await press('Next');
+      expect(focused()).toEqual([1]);
+      expect(panel()).toBe('Track 1');
+
+      const editor = TestBed.inject(Dialog).openDialogs[0]
+        .componentInstance as MediaEditorPanel;
+      editor.dirty.set(true);
+      await loaded();
+      await press('Next');
+      await press('Keep editing');
+      expect(focused()).toEqual([1]);
+      expect(panel()).toBe('Track 1');
+    });
+
+    it('S4.9.3: selection', async () => {
+      const { grid, loaded, press, focused } = await mountAt();
+      await (await rowAt(grid, 2)).toggleCheckbox();
+      await (await rowAt(grid, 0)).doubleClickCell(0);
+      await loaded();
+      await press('Next');
+      expect(focused()).toEqual([1]);
+      const selected: number[] = [];
+      for (const row of await grid.getRows()) {
+        if (await row.isSelected()) selected.push(await row.getIndex());
+      }
+      expect(selected).toEqual([2]);
     });
   });
 

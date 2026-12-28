@@ -2,19 +2,24 @@ import {
   ChangeDetectionStrategy,
   Component,
   computed,
+  contentChild,
   DestroyRef,
+  effect,
   ElementRef,
   inject,
   input,
   output,
   Renderer2,
   signal,
+  untracked,
 } from '@angular/core';
+import { RnfGrid } from '@rn-forge/ng-tailwind';
 import { injectInvalidation } from '@rn-forge/ng/core';
 import type { ApolloKey } from '../../core/live/invalidation-keys';
 import { Viewport } from '../../core/viewport';
 import { MediaEditor } from '../media-editor/media-editor';
 import { EditorTarget } from '../media/media';
+import { encodeTarget } from '../media/target-codec';
 import { DetailsAction, ItemTarget } from './details';
 import { DetailsPanel } from './details-panel';
 
@@ -56,7 +61,10 @@ export class ListFrame {
   /** Whether the page's items can be edited. */
   readonly drawer = input(true);
   readonly facts = input<readonly string[] | null>(null);
-  /** What the drawer's previous and next walk. */
+  /**
+   * What the drawer's previous and next walk: the grid's loaded rows, in grid
+   * order, so a target's index here is its row.
+   */
   readonly siblings = input<readonly EditorTarget[]>([]);
 
   /** A target whose page the page component navigates to. */
@@ -67,6 +75,8 @@ export class ListFrame {
   private readonly layout = inject(Viewport).layout;
   private readonly editor = inject(MediaEditor, { optional: true });
   private readonly invalidation = injectInvalidation<ApolloKey>();
+  private readonly host: HTMLElement = inject(ElementRef).nativeElement;
+  private readonly grid = contentChild(RnfGrid);
 
   readonly showing = computed(() => this.panel() && this.layout() === 'full');
   /** For the grid's `rowClick`. */
@@ -90,7 +100,7 @@ export class ListFrame {
   });
 
   constructor() {
-    const host: HTMLElement = inject(ElementRef).nativeElement;
+    const host = this.host;
     const renderer = inject(Renderer2);
     // Capture: the grid's checkbox cell stops its click from bubbling, and
     // the panel must be pinned before the grid focuses the row.
@@ -103,6 +113,13 @@ export class ListFrame {
       }),
     ];
     inject(DestroyRef).onDestroy(() => stop.forEach((off) => off()));
+    // The list follows the drawer's current item.
+    effect(() => {
+      const target = this.editor?.current();
+      untracked(() => {
+        if (target) this.follow(target);
+      });
+    });
   }
 
   /** The grid's focused row changed. */
@@ -130,8 +147,43 @@ export class ListFrame {
   }
 
   protected edit(target: ItemTarget): void {
-    if (!this.editable(target)) return;
-    void this.editor?.open(target, this.siblings());
+    if (!this.editable(target) || !this.editor) return;
+    const row = document.activeElement?.closest('[data-row-index]') ?? null;
+    const fromRow = this.host.contains(row);
+    void this.editor.open(target, this.siblings()).then(() => {
+      if (fromRow) this.revealRow();
+    });
+  }
+
+  private follow(target: EditorTarget): void {
+    const key = encodeTarget(target);
+    const index = this.siblings().findIndex((t) => encodeTarget(t) === key);
+    if (index < 0) return;
+    this.pinned.set(null);
+    this.focusRow(index);
+  }
+
+  /**
+   * Makes a row the grid's focused one and scrolls it in; the keyboard focus
+   * stays. Stand-in for a public grid API: S4.9.4 removes it.
+   */
+  private focusRow(index: number): void {
+    const grid = this.grid();
+    if (!grid) return;
+    grid['focus']().focus(index);
+    const row = this.host
+      .querySelector('rnf-grid')
+      ?.querySelector(`[data-row-index="${index}"]`);
+    if (row) row.scrollIntoView?.({ block: 'nearest' });
+    else grid['viewport']().scrollToIndex(index);
+  }
+
+  /**
+   * Moves the keyboard focus to the grid's focused row. Stand-in for a public
+   * grid API: S4.9.4 removes it.
+   */
+  private revealRow(): void {
+    this.grid()?.['revealFocused']();
   }
 
   private editable(target: ItemTarget): target is EditorTarget {
