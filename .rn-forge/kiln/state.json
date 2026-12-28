@@ -154,7 +154,7 @@
     },
     "Taskfile.yml": {
       "begin_marker": null,
-      "content_hash": "32b39a5c78d196480854e06dad23855a4b7754c10ee5ad4b0befc92234b70996",
+      "content_hash": "5d1c4331138255fd0841abf80297b6c298bb8639114cb9347d4fe535ea0af046",
       "end_marker": null,
       "key_paths": null,
       "kind": "managed",
@@ -167,14 +167,6 @@
       "key_paths": null,
       "kind": "seeded",
       "path": "apollo.code-workspace"
-    },
-    "apps/web/proxy.conf.json": {
-      "begin_marker": null,
-      "content_hash": null,
-      "end_marker": null,
-      "key_paths": null,
-      "kind": "seeded",
-      "path": "apps/web/proxy.conf.json"
     },
     "apps/web/src/app/app.config.spec.ts": {
       "begin_marker": null,
@@ -199,6 +191,14 @@
       "key_paths": null,
       "kind": "seeded",
       "path": "apps/web/src/app/app.html"
+    },
+    "apps/web/src/app/app.spec.ts": {
+      "begin_marker": null,
+      "content_hash": null,
+      "end_marker": null,
+      "key_paths": null,
+      "kind": "seeded",
+      "path": "apps/web/src/app/app.spec.ts"
     },
     "apps/web/src/app/app.ts": {
       "begin_marker": null,
@@ -472,6 +472,14 @@
       "kind": "managed",
       "path": "tasks/ci.yml"
     },
+    "tasks/dev.yml": {
+      "begin_marker": null,
+      "content_hash": null,
+      "end_marker": null,
+      "key_paths": null,
+      "kind": "seeded",
+      "path": "tasks/dev.yml"
+    },
     "tasks/docs.yml": {
       "begin_marker": null,
       "content_hash": "59cbe1dae5c692af52243348290ee6a8e35a30fcda7394e61a1815f12bcfd8ef",
@@ -538,7 +546,7 @@
     }
   },
   "metadata": {
-    "config_hash": "c91dddfe5a3efc11c8044e642d56a39dbe90ef43096da60e4140de1829101e22",
+    "config_hash": "38f2050fe596370e57204db61b87a7abb6a825f6ab37e78b97f01188f6958f0e",
     "kiln_version": "0.1.0",
     "scaffolded": [
       ".nvmrc",

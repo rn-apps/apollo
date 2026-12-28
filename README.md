@@ -29,6 +29,17 @@ from rn_forge.fastapi import AppConfig, FastApiApp
 app = FastApiApp(AppConfig())
 ```
 
+## Running beside other apps
+
+`task dev` uses ports 8000 and 4200, as every kiln web app does by default. To
+run apollo while another one is up, use its own ports:
+
+| Task | Runs |
+| -- | -- |
+| `task dev:all` | Both servers |
+| `task dev:api` | The API on <http://localhost:8010> |
+| `task dev:web` | The frontend on <http://localhost:4210>, calling the API on 8010 |
+
 ## Logging
 
 The API writes its log to `<state dir>/logs/apollo.log`.

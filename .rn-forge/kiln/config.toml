@@ -87,11 +87,16 @@ backend = "fastapi"
 # Default: ".docs-site".
 # site_dir = ".docs-site"
 
-# What the repo adds to the generated task surface.
-[tasks]
 # Repo-owned taskfiles the generated `Taskfile.yml` includes. Changing
 # the list rewrites `Taskfile.yml` on `kiln apply`.
-includes = []
+[[tasks.includes]]
+# The namespace its tasks are called under (`task <namespace>:<task>`).
+# Changing it rewrites the include in `Taskfile.yml` on `kiln apply`.
+namespace = "dev"
+
+# The taskfile's path, relative to the repository root. Changing it
+# rewrites the include in `Taskfile.yml` on `kiln apply`.
+taskfile = "tasks/dev.yml"
 
 # Extra tasks a root verb calls, keyed by that verb (`validate`, `test`, ...).
 # Changing it rewrites the root verb in `Taskfile.yml` on `kiln apply`.

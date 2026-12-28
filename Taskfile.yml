@@ -37,6 +37,7 @@ includes:
   api: tasks/api.yml
   web: tasks/web.yml
   node: tasks/node.yml
+  dev: tasks/dev.yml
 
 tasks:
   setup:
