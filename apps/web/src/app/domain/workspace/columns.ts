@@ -2,7 +2,7 @@ import type { GridColumnState } from '@rn-forge/ng/data';
 
 /** How a column renders its field's value. */
 export type CellKind =
-  'text' | 'number' | 'duration' | 'list' | 'bitrate' | 'path';
+  'text' | 'title' | 'number' | 'duration' | 'list' | 'bitrate' | 'path';
 
 /** One column of a set; `id` is the field key in `MediaRow.values` and the sort key. */
 export interface WorkspaceColumn {
@@ -47,6 +47,9 @@ const text = (
   visible = true,
 ): WorkspaceColumn => col(id, header, 'text', width, true, 'start', visible);
 
+const title = (width: string): WorkspaceColumn =>
+  col('title', 'Title', 'title', width, true, 'start');
+
 const fixed = (column: WorkspaceColumn): WorkspaceColumn => ({
   ...column,
   hideable: false,
@@ -57,18 +60,18 @@ export const COLUMN_SETS: Readonly<
   Record<ColumnSetName, readonly WorkspaceColumn[]>
 > = {
   library: [
-    fixed(text('title', 'Title', '2fr')),
-    text('artist', 'Artist', '1fr'),
+    fixed(title('2fr')),
     text('album', 'Album', '1fr'),
     col('year', 'Year', 'number', '72px', true, 'end'),
-    col('length', 'Time', 'duration', '72px', true, 'end'),
     col('genres', 'Genres', 'list', '1fr', false, 'start'),
+    col('bitrate', 'Bitrate', 'bitrate', '96px', true, 'end'),
+    col('length', 'Time', 'duration', '72px', true, 'end'),
+    text('artist', 'Artist', '1fr', false),
+    text('format', 'Format', '80px', false),
     text('albumartist', 'Album artist', '1fr', false),
     col('composers', 'Composers', 'list', '1fr', false, 'start', false),
     col('track', '#', 'number', '56px', true, 'end', false),
     col('disc', 'Disc', 'number', '56px', true, 'end', false),
-    col('bitrate', 'Bitrate', 'bitrate', '96px', true, 'end', false),
-    text('format', 'Format', '80px', false),
     col('labels', 'Labels', 'list', '1fr', false, 'start', false),
     text('language', 'Language', '96px', false),
     col('path', 'Path', 'path', '2fr', true, 'start', false),
@@ -83,7 +86,7 @@ export const COLUMN_SETS: Readonly<
   album: [
     col('track', '#', 'number', '56px', true, 'end'),
     col('disc', 'Disc', 'number', '56px', true, 'end'),
-    fixed(text('title', 'Title', '2fr')),
+    fixed(title('2fr')),
     text('artist', 'Artist', '1fr'),
     col('length', 'Length', 'duration', '72px', true, 'end'),
   ],

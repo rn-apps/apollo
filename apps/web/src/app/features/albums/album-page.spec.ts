@@ -207,7 +207,10 @@ describe('album page', () => {
       'Artist',
       'Length',
     ]);
-    expect(titles()).toEqual(['Freddie Freeloader', 'So What']);
+    expect(titles()).toEqual([
+      'Freddie Freeloader Miles Davis',
+      'So What Miles Davis',
+    ]);
 
     const input = el().querySelector('input[type=search]') as HTMLInputElement;
     input.value = 'title:So';
@@ -285,7 +288,7 @@ describe('album page', () => {
     await answerAlbum(album({ id: 'def', album: 'Blue Train' }));
     await answerTracks([t2], 'def');
     expect(h1()).toBe('Blue Train');
-    expect(titles()).toEqual(['Freddie Freeloader']);
+    expect(titles()).toEqual(['Freddie Freeloader Miles Davis']);
   });
 
   it('S4.2.10: play selection', async () => {

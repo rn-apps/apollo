@@ -130,12 +130,12 @@ describe('songs page', () => {
     expect(rows).toHaveLength(3);
     const cells = await rows[0].getCellTexts();
     expect(cells[0]).toContain('One');
-    expect(cells[1]).toContain('Ann');
-    expect(cells[2]).toContain('First');
+    expect(cells[0]).toContain('Ann');
+    expect(cells[1]).toContain('First');
     const headers = await grid.getHeaders();
     expect(headers[0]).toContain('Title');
-    expect(headers[1]).toContain('Artist');
-    expect(headers[2]).toContain('Album');
+    expect(headers[1]).toContain('Album');
+    expect(headers[2]).toContain('Year');
     await settle(harness.fixture);
     http.expectNone(isList);
   });

@@ -6,17 +6,17 @@ describe('columns', () => {
     const ids = lib.map((c) => c.id);
     expect(ids).toEqual([
       'title',
-      'artist',
       'album',
       'year',
-      'length',
       'genres',
+      'bitrate',
+      'length',
+      'artist',
+      'format',
       'albumartist',
       'composers',
       'track',
       'disc',
-      'bitrate',
-      'format',
       'labels',
       'language',
       'path',
@@ -24,11 +24,11 @@ describe('columns', () => {
     expect(new Set(ids).size).toBe(15);
     expect(lib.filter((c) => c.visible).map((c) => c.id)).toEqual([
       'title',
-      'artist',
       'album',
       'year',
-      'length',
       'genres',
+      'bitrate',
+      'length',
     ]);
     expect(lib.filter((c) => !c.sortable).map((c) => c.id)).toEqual([
       'genres',

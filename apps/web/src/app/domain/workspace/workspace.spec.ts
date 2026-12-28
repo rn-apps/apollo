@@ -23,7 +23,7 @@ import {
   fakeMediaRows,
 } from '../testing/fake-media-list';
 import { ColumnSetName, defaultColumnState } from './columns';
-import { MediaListSource } from './media-list';
+import { MediaListSource, MediaRow } from './media-list';
 import { fromBeetsSort, toBeetsSort } from './sort';
 import { StandardAction, Workspace, WorkspaceAction } from './workspace';
 
@@ -113,6 +113,13 @@ describe('workspace', () => {
     }
     throw new Error(`row ${index} not rendered`);
   };
+  const setWidth = (value: number) => {
+    Object.defineProperty(window, 'innerWidth', {
+      configurable: true,
+      value,
+    });
+    window.dispatchEvent(new Event('resize'));
+  };
   const button = (fixture: ComponentFixture<unknown>, text: string) =>
     Array.from<HTMLButtonElement>(
       (fixture.nativeElement as HTMLElement).querySelectorAll(
@@ -126,20 +133,20 @@ describe('workspace', () => {
     });
     expect(await grid.getHeaders()).toEqual([
       'Title',
-      'Artist',
       'Album',
       'Year',
-      'Time',
       'Genres',
+      'Bitrate',
+      'Time',
     ]);
     const rows = await grid.getRows();
     expect(await rows[0].getCellTexts()).toEqual([
-      'Track 0',
-      'Artist 0',
+      'Track 0 Artist 0',
       'Album 0',
       '2000',
-      '3:00',
       'Jazz, Bop',
+      '—',
+      '3:00',
     ]);
   });
 
@@ -157,25 +164,120 @@ describe('workspace', () => {
     );
   });
 
+  describe('old look', () => {
+    afterEach(() => setWidth(1024));
+
+    const headers = ['Title', 'Album', 'Year', 'Genres', 'Bitrate', 'Time'];
+    const track = (id: number, values: MediaRow['values']): MediaRow => ({
+      target: { kind: 'track', id },
+      values,
+    });
+
+    it('S4.2.7: title cell', async () => {
+      const rows = [
+        track(1, { title: 'So What', artist: 'Miles', format: 'FLAC' }),
+        track(2, { title: ' ', path: '/m/a/song.mp3', artist: 'Monk' }),
+        track(3, { title: 'Bare', artist: ' ', format: null }),
+      ];
+      for (const columns of ['library', 'album'] as const) {
+        TestBed.resetTestingModule();
+        const { fixture } = await mount({
+          source: createFakeMediaList({ rows }),
+          columns,
+        });
+        const cell = (index: number) =>
+          (fixture.nativeElement as HTMLElement).querySelector<HTMLElement>(
+            `[role=row][data-row-index="${index}"] [data-testid=title-cell]`,
+          )!;
+
+        const full = cell(0).textContent!;
+        expect(full.indexOf('So What')).toBeGreaterThanOrEqual(0);
+        expect(full.indexOf('Miles')).toBeGreaterThan(full.indexOf('So What'));
+        expect(full.indexOf('FLAC')).toBeGreaterThan(full.indexOf('Miles'));
+        expect(
+          cell(0).querySelector('rnf-status-badge')?.textContent?.trim(),
+        ).toBe('FLAC');
+
+        expect(cell(1).textContent).toContain('song.mp3');
+
+        expect(cell(2).textContent?.trim()).toBe('Bare');
+        expect(cell(2).querySelector('[data-testid=title-artist]')).toBeNull();
+        expect(cell(2).querySelector('rnf-status-badge')).toBeNull();
+      }
+    });
+
+    it('S4.2.7: defaults', async () => {
+      const source = () =>
+        createFakeMediaList({ rows: fakeMediaRows('track', 3) });
+      const first = await mount({ source: source() });
+      expect(await first.grid.getHeaders()).toEqual(headers);
+      const manager = await TestbedHarnessEnvironment.harnessForFixture(
+        first.fixture,
+        ColumnManagerHarness,
+      );
+      const listed = await manager.getColumns();
+      expect(listed).toContainEqual({ name: 'Artist', visible: false });
+      expect(listed).toContainEqual({ name: 'Format', visible: false });
+
+      localStorage.setItem(
+        'apollo.columns.library',
+        JSON.stringify(
+          defaultColumnState('library').map((c) =>
+            c.id === 'artist' ? { ...c, visible: true } : c,
+          ),
+        ),
+      );
+      TestBed.resetTestingModule();
+      const again = await mount({ source: source() });
+      expect(await again.grid.getHeaders()).toEqual([...headers, 'Artist']);
+    });
+
+    it('S4.2.7: phone', async () => {
+      const stored = JSON.stringify(
+        defaultColumnState('library').map((c) =>
+          c.id === 'artist' ? { ...c, visible: true } : c,
+        ),
+      );
+      localStorage.setItem('apollo.columns.library', stored);
+      setWidth(390);
+      const { fixture, grid } = await mount({
+        source: createFakeMediaList({ rows: fakeMediaRows('track', 3) }),
+      });
+      const manager = () =>
+        (fixture.nativeElement as HTMLElement).querySelector(
+          'rnf-grid-column-manager',
+        );
+      expect(await grid.getHeaders()).toEqual(['Title']);
+      expect(manager()).toBeNull();
+      expect(localStorage.getItem('apollo.columns.library')).toBe(stored);
+
+      setWidth(1024);
+      await settle(fixture);
+      expect(await grid.getHeaders()).toEqual([...headers, 'Artist']);
+      expect(manager()).not.toBeNull();
+      expect(localStorage.getItem('apollo.columns.library')).toBe(stored);
+    });
+  });
+
   describe('column manager', () => {
     const catalogue = [
       'Title',
-      'Artist',
       'Album',
       'Year',
-      'Time',
       'Genres',
+      'Bitrate',
+      'Time',
+      'Artist',
+      'Format',
       'Album artist',
       'Composers',
       '#',
       'Disc',
-      'Bitrate',
-      'Format',
       'Labels',
       'Language',
       'Path',
     ];
-    const defaults = ['Title', 'Artist', 'Album', 'Year', 'Time', 'Genres'];
+    const defaults = ['Title', 'Album', 'Year', 'Genres', 'Bitrate', 'Time'];
 
     async function mountLibrary() {
       const m = await mount({
@@ -197,21 +299,21 @@ describe('workspace', () => {
       await settle(m.fixture);
       expect(await m.grid.getHeaders()).toEqual([
         'Title',
-        'Artist',
         'Year',
-        'Time',
         'Genres',
+        'Bitrate',
+        'Time',
       ]);
-      await m.manager.moveUp('Year');
+      await m.manager.moveUp('Genres');
       await settle(m.fixture);
-      await m.manager.moveUp('Year');
+      await m.manager.moveUp('Genres');
       await settle(m.fixture);
       expect(await m.grid.getHeaders()).toEqual([
         'Title',
-        'Year',
-        'Artist',
-        'Time',
         'Genres',
+        'Year',
+        'Bitrate',
+        'Time',
       ]);
     }
 
@@ -225,7 +327,7 @@ describe('workspace', () => {
       expect(saved).toHaveLength(15);
       expect(saved.find((c) => c.id === 'album')?.visible).toBe(false);
       const ids = saved.map((c) => c.id);
-      expect(ids.indexOf('year')).toBeLessThan(ids.indexOf('artist'));
+      expect(ids.indexOf('genres')).toBeLessThan(ids.indexOf('year'));
 
       TestBed.resetTestingModule();
       const again = await mount({
@@ -233,10 +335,10 @@ describe('workspace', () => {
       });
       expect(await again.grid.getHeaders()).toEqual([
         'Title',
-        'Year',
-        'Artist',
-        'Time',
         'Genres',
+        'Year',
+        'Bitrate',
+        'Time',
       ]);
 
       TestBed.resetTestingModule();
@@ -326,7 +428,7 @@ describe('workspace', () => {
       await settle(m.fixture);
       await m.manager.toggle('Path');
       await settle(m.fixture);
-      await m.grid.resizeColumn('artist', 200);
+      await m.grid.resizeColumn('genres', 200);
       await settle(m.fixture);
       await m.manager.reset();
       await settle(m.fixture);
@@ -364,10 +466,10 @@ describe('workspace', () => {
       });
       expect(await grid.getHeaders()).toEqual([
         'Title',
-        'Artist',
         'Album',
-        'Time',
         'Genres',
+        'Bitrate',
+        'Time',
       ]);
     });
   });
@@ -400,7 +502,7 @@ describe('workspace', () => {
     const { grid } = await mount({
       source: createFakeMediaList({ rows }),
     });
-    expect((await (await grid.getRows())[0].getCellTexts())[3]).toBe('—');
+    expect((await (await grid.getRows())[0].getCellTexts())[2]).toBe('—');
   });
 
   it('S4.2.1: url owns sort', async () => {
@@ -409,13 +511,13 @@ describe('workspace', () => {
     expect(source.calls[0].sort).toBe('title-');
     expect(await grid.getSort('Title')).toBe('descending');
 
-    await grid.sortBy('Artist');
+    await grid.sortBy('Album');
     await settle(fixture);
     expect(decodeURIComponent(TestBed.inject(Router).url)).toContain(
-      'sort=artist+',
+      'sort=album+',
     );
     const last = source.calls[source.calls.length - 1];
-    expect(last.sort).toBe('artist+');
+    expect(last.sort).toBe('album+');
     expect(last.pageToken).toBeNull();
   });
 
@@ -514,7 +616,7 @@ describe('workspace', () => {
 
       await invalidate(fixture, 'tracks');
       expect(source.calls).toHaveLength(2);
-      expect(await firstCell(grid)).toBe('New');
+      expect(await firstCell(grid)).toBe('New Artist 0');
     });
 
     it('S5.1.4: place kept', async () => {
@@ -951,7 +1053,7 @@ describe('workspace', () => {
       expect(bar(fixture)).toBeTruthy();
       expect(countText(fixture)).toBe('7 matches');
 
-      await grid.sortBy('Artist');
+      await grid.sortBy('Album');
       await settle(fixture);
       expect(calls).toBe(2);
       expectNoCount(fixture);
@@ -959,13 +1061,6 @@ describe('workspace', () => {
   });
 
   describe('compact search', () => {
-    const setWidth = (value: number) => {
-      Object.defineProperty(window, 'innerWidth', {
-        configurable: true,
-        value,
-      });
-      window.dispatchEvent(new Event('resize'));
-    };
     afterEach(() => {
       setWidth(1024);
       delete (navigator as any).clipboard;

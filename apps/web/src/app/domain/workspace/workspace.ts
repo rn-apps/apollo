@@ -1,4 +1,5 @@
 import {
+  afterNextRender,
   ChangeDetectionStrategy,
   Component,
   computed,
@@ -46,6 +47,7 @@ import {
   RnfStateActions,
   RnfStateBlock,
   RnfStateHeading,
+  RnfStatusBadge,
   RnfToasts,
   RnfToolbar,
   RnfToolbarItem,
@@ -60,6 +62,7 @@ import { BULK_ADAPTERS } from '../bulk-edit/bulk';
 import { BulkEdit } from '../bulk-edit/bulk-edit';
 import { MediaEditor } from '../media-editor/media-editor';
 import { Capability, MediaTarget, TagValue } from '../media/media';
+import { displayTitle } from '../media/display-title';
 import { decodeTarget, encodeTarget } from '../media/target-codec';
 import { Player } from '../player/player';
 import { trackPlayerItem } from '../player/track-item';
@@ -119,6 +122,7 @@ export const PLAY_ALL_LIMIT = 500;
     RnfToolbar,
     RnfToolbarItem,
     RnfSelectionChip,
+    RnfStatusBadge,
     RouterLink,
     DurationPipe,
   ],
@@ -250,17 +254,20 @@ export const PLAY_ALL_LIMIT = 500;
           {{ filtersLabel() }}
         </button>
       }
-      <rnf-grid-column-manager
-        class="flex-none"
-        [grid]="grid"
-        [columnState]="columnState()"
-        (columnStateChange)="onColumns($event)" />
+      @if (columnsReady() && !phone()) {
+        <rnf-grid-column-manager
+          class="flex-none"
+          [grid]="grid"
+          [columnState]="columnState()"
+          (columnStateChange)="onColumns($event)" />
+      }
     </div>
     <rnf-grid
       #grid
       class="min-h-0 flex-1"
-      [columnState]="columnState()"
+      [columnState]="gridColumns()"
       (columnStateChange)="onColumns($event)"
+      [resizable]="!phone()"
       [list]="list"
       [selection]="selection"
       (rowActivate)="activate($event.row)"
@@ -277,7 +284,28 @@ export const PLAY_ALL_LIMIT = 500;
           [hideable]="col.hideable">
           <ng-template [rnfGridCell]="list" let-row>
             @let value = row.values[col.id];
-            @if (value === null || value === undefined) {
+            @if (col.cell === 'title') {
+              <div
+                data-testid="title-cell"
+                class="flex w-full min-w-0 items-center gap-2">
+                <div class="min-w-0 flex-1 leading-tight">
+                  <div class="truncate">{{ title(row) }}</div>
+                  @if (filled(row.values['artist']); as artist) {
+                    <div
+                      data-testid="title-artist"
+                      class="truncate text-xs text-muted">
+                      {{ artist }}
+                    </div>
+                  }
+                </div>
+                @if (filled(row.values['format']); as format) {
+                  <rnf-status-badge
+                    class="flex-none"
+                    tone="neutral"
+                    [label]="format" />
+                }
+              </div>
+            } @else if (value === null || value === undefined) {
               {{ missing }}
             } @else {
               @switch (col.cell) {
@@ -394,6 +422,17 @@ export class Workspace implements OnInit {
   protected readonly columnState = linkedSignal(() =>
     loadColumns(this.storage, this.columns()),
   );
+  /**
+   * The column manager waits for this: inside `@if` it would otherwise read the
+   * grid's columns before their inputs are set.
+   */
+  protected readonly columnsReady = signal(false);
+  /** The stored columns; below 820 px only Title, which is never stored. */
+  protected readonly gridColumns = computed(() =>
+    this.phone()
+      ? this.columnState().map((c) => ({ ...c, visible: c.id === 'title' }))
+      : this.columnState(),
+  );
   private readonly query = computed(() =>
     [this.baseQuery(), this.url.q() ?? '']
       .map((part) => part.trim())
@@ -428,6 +467,7 @@ export class Workspace implements OnInit {
   });
 
   constructor() {
+    afterNextRender(() => this.columnsReady.set(true));
     effect(() => {
       const q = this.query();
       if (!this.list) return;
@@ -600,9 +640,21 @@ export class Workspace implements OnInit {
   }
 
   protected onColumns(state: readonly GridColumnState[] | undefined): void {
-    if (state === undefined) return;
+    if (state === undefined || this.phone()) return;
     this.columnState.set([...state]);
     saveColumns(this.storage, this.columns(), state);
+  }
+
+  protected title(row: MediaRow): string {
+    return displayTitle(
+      String(row.values['title'] ?? ''),
+      String(row.values['path'] ?? ''),
+    );
+  }
+
+  /** The text of a value, or null when it is missing or blank. */
+  protected filled(value: TagValue | undefined): string | null {
+    return typeof value === 'string' && value.trim() ? value : null;
   }
 
   protected kbps(value: TagValue): string {

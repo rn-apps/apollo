@@ -44,4 +44,36 @@ describe('theme', () => {
     expect(ngkit.size).toBeGreaterThan(0);
     expect([...ngkit].filter((name) => !theme.has(name))).toEqual([]);
   });
+
+  it('S4.2.7: contrast', () => {
+    const theme = read(join(root, 'apps/web/src/styles/theme-apollo.css'));
+    const token = (name: string) =>
+      new RegExp(`${name}:\\s*([^;]+);`).exec(theme)![1].trim();
+    const rgb = (name: string) => {
+      const hex = /^#([0-9a-f]{6})$/i.exec(token(name))![1];
+      return [0, 2, 4].map((i) => parseInt(hex.slice(i, i + 2), 16));
+    };
+    const luminance = (color: number[]) => {
+      const [r, g, b] = color.map((channel) => {
+        const c = channel / 255;
+        return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+      });
+      return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+    };
+    const contrast = (a: number[], b: number[]) => {
+      const [light, dark] = [luminance(a), luminance(b)].sort((x, y) => y - x);
+      return (light + 0.05) / (dark + 0.05);
+    };
+
+    expect(token('--rnf-grid-row-selected').replace(/\s+/g, '')).toBe(
+      'color-mix(insrgb,var(--rnf-accent)14%,var(--rnf-surface-1))',
+    );
+    const surface = rgb('--rnf-surface-1');
+    const tint = rgb('--rnf-accent').map(
+      (channel, i) => 0.14 * channel + 0.86 * surface[i],
+    );
+    for (const name of ['--rnf-text', '--rnf-text-muted']) {
+      expect(contrast(rgb(name), tint), name).toBeGreaterThanOrEqual(4.5);
+    }
+  });
 });

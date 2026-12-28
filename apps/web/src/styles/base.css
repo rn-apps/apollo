@@ -32,6 +32,13 @@
     outline: 2px solid var(--rnf-focus);
   }
 
+  rnf-grid {
+    border: 1px solid var(--rnf-border);
+    border-radius: var(--rnf-radius);
+    background-color: var(--rnf-surface-1);
+    overflow: hidden;
+  }
+
   /* The grid's look for a short, static table. */
   .apollo-table {
     inline-size: 100%;
