@@ -81,7 +81,7 @@ describe('bottom bar', () => {
     return fixture;
   };
   const end = (el: HTMLElement) =>
-    el.querySelector('footer')!.lastElementChild as HTMLElement;
+    el.querySelector<HTMLElement>('[data-testid="bar-status"]')!;
   const dot = (el: HTMLElement) =>
     el.querySelector<HTMLElement>('footer span.size-2.rounded-full');
   const buttons = (el: HTMLElement) =>
@@ -264,5 +264,17 @@ describe('bottom bar', () => {
     expect(height()).toEqual(['h-[54px]']);
     setWidth(390);
     expect(height()).toEqual(['h-[46px]']);
+  });
+
+  it('S2.8.5: beets credit', () => {
+    const credit = () =>
+      (create().nativeElement as HTMLElement).querySelector(
+        'footer a[href="https://beets.io"]',
+      );
+    expect(credit()?.textContent?.replace(/\s+/g, ' ').trim()).toBe(
+      'tag index powered by beets',
+    );
+    setWidth(390);
+    expect(credit()).toBeNull();
   });
 });

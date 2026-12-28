@@ -51,7 +51,10 @@ interface QuickList {
   template: `
     @for (list of lists; track list.field) {
       <section class="pb-4">
-        <h2 class="pb-2 text-sm font-semibold">{{ list.title }}</h2>
+        <h2
+          class="pb-2 text-[11px] font-bold uppercase tracking-widest text-subtle">
+          {{ list.title }}
+        </h2>
         @if (list.error() !== null) {
           <p data-testid="quick-filter-error" class="text-sm text-muted">
             {{ message(list.error()) }}

@@ -39,7 +39,7 @@ const STILL_KEYS = new Set([' ', 'Tab', 'Shift', 'Meta', 'Control', 'Alt']);
     <ng-content />
     @if (showing()) {
       <app-details-panel
-        class="w-72 flex-none overflow-y-auto"
+        class="w-72 flex-none overflow-y-auto rounded border border-border bg-surface-1 p-3 [scrollbar-width:thin]"
         [target]="current()"
         [facts]="facts()"
         [hidden]="hidden()"

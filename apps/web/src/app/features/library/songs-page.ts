@@ -45,7 +45,7 @@ import { tracksSource } from './tracks-source';
     <div class="flex min-h-0 flex-1">
       @if (wide()) {
         <app-quick-filters
-          class="w-60 flex-none overflow-y-auto py-4 pl-4 md:py-5 md:pl-8" />
+          class="w-60 flex-none overflow-y-auto py-4 pl-4 pr-2 [scrollbar-width:thin] md:py-5 md:pl-8" />
       }
       <app-workspace
         class="min-h-0 min-w-0 flex-1 px-4 py-4 md:px-8 md:py-5"

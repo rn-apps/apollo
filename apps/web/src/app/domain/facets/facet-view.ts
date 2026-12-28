@@ -19,7 +19,6 @@ import {
   WindowedList,
 } from '@rn-forge/ng/data';
 import {
-  RnfButton,
   RnfControl,
   RnfField,
   RnfGrid,
@@ -44,7 +43,6 @@ import { FacetRow, SortState, sortFacets, toggleSort } from './facet-sort';
   imports: [
     RouterLink,
     ListFrame,
-    RnfButton,
     RnfField,
     RnfControl,
     RnfGrid,
@@ -57,10 +55,13 @@ import { FacetRow, SortState, sortFacets, toggleSort } from './facet-sort';
       <p data-testid="facet-empty">No {{ label() }} indexed</p>
     } @else if (variant() === 'list') {
       @if (searchable()) {
-        <rnf-field class="pb-2" [label]="'Filter ' + label()">
+        <rnf-field
+          class="pb-2 [&>.rnf-field-label]:sr-only"
+          [label]="'Filter ' + label()">
           <input
             rnfControl
             type="search"
+            [placeholder]="'Filter ' + label()"
             [value]="filter()"
             (input)="onFilter($any($event.target).value)" />
         </rnf-field>
@@ -72,25 +73,38 @@ import { FacetRow, SortState, sortFacets, toggleSort } from './facet-sort';
       }
       <ul>
         @for (row of listed(); track row.value) {
-          <li [class]="choosable() ? 'flex items-center gap-2' : ''">
+          <li
+            [class]="
+              choosable()
+                ? 'relative flex items-center gap-2 rounded-control px-2 text-xs ' +
+                  (row.value === current()
+                    ? 'bg-(--apollo-nav-active-bg)'
+                    : 'hover:bg-surface-2')
+                : ''
+            ">
             @if (choosable()) {
               <button
                 type="button"
-                rnfButton
-                variant="ghost"
-                class="min-w-0 flex-1 justify-start"
-                [class.font-semibold]="row.value === current()"
-                [class.text-accent]="row.value === current()"
+                class="min-w-0 flex-1 cursor-pointer truncate py-1.5 text-left after:absolute after:inset-0 pointer-coarse:py-3"
+                [class]="
+                  row.value === current()
+                    ? 'font-semibold text-accent'
+                    : 'text-muted'
+                "
                 [attr.aria-pressed]="row.value === current()"
                 (click)="choose.emit(row.value)">
-                <span class="truncate">{{ row.value }}</span>
+                {{ row.value }}
               </button>
             } @else {
               <a data-testid="facet-link" [routerLink]="target(row.value)">{{
                 row.value
               }}</a>
             }
-            <span data-testid="facet-count">{{ row.count }}</span>
+            <span
+              data-testid="facet-count"
+              class="font-data text-[11px] tabular-nums text-info"
+              >{{ row.count }}</span
+            >
           </li>
         }
       </ul>
@@ -120,7 +134,7 @@ import { FacetRow, SortState, sortFacets, toggleSort } from './facet-sort';
           <rnf-grid-column id="value" header="Name" sortKey="name" sortable>
             <ng-template [rnfGridCell]="list" let-row>
               <a
-                class="hover:underline focus-visible:underline"
+                class="font-semibold text-fg hover:underline focus-visible:underline"
                 data-testid="facet-link"
                 [routerLink]="target(row.value)"
                 >{{ row.value }}</a

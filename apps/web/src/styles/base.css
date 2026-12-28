@@ -15,6 +15,12 @@
 
 /* ngkit's [rnfControl] only wires ids and ARIA; text inputs get ngkit's input look here. */
 @layer components {
+  /* Text that names no size reads at the app's size, not the browser's 16px. */
+  body {
+    font-size: var(--rnf-text-sm);
+    line-height: 1.5;
+  }
+
   input[rnfcontrol]:not([type='checkbox'], [type='radio']) {
     box-sizing: border-box;
     inline-size: 100%;
@@ -37,6 +43,21 @@
     border-radius: var(--rnf-radius);
     background-color: var(--rnf-surface-1);
     overflow: hidden;
+  }
+
+  /* The title carries a row; its other cells and the header step back. */
+  rnf-grid .rnf-grid-header {
+    font-size: var(--rnf-text-xs);
+    font-weight: 500;
+  }
+
+  rnf-grid .rnf-grid-row {
+    color: var(--rnf-text-muted);
+  }
+
+  app-player-bar .rnf-slider-thumb {
+    inline-size: 0.75rem;
+    block-size: 0.75rem;
   }
 
   /* The grid's look for a short, static table. */

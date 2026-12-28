@@ -137,7 +137,7 @@ const PLAY_LIMIT = 500;
             [sortable]="true">
             <ng-template [rnfGridCell]="list" let-row>
               <a
-                class="hover:underline focus-visible:underline"
+                class="font-semibold text-fg hover:underline focus-visible:underline"
                 data-testid="album-link"
                 [routerLink]="['/albums', row.id]"
                 (click)="$event.stopPropagation()"

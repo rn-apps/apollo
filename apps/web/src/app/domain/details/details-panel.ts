@@ -39,7 +39,9 @@ type Shown =
   template: `
     <section aria-label="Details" class="flex flex-col gap-3">
       @if (target() === null || gone()) {
-        <p>Select a row to see its details</p>
+        <p class="py-16 text-center text-muted">
+          Select a row to see its details
+        </p>
       } @else if (error(); as failure) {
         <rnf-state-block tone="danger">
           <h2 rnfStateHeading>Could not load the details</h2>
@@ -53,16 +55,19 @@ type Shown =
             [size]="512" />
         }
         <div>
-          <h2 class="font-semibold">{{ shown.details.title }}</h2>
+          <h2 class="break-words text-base font-semibold">
+            {{ shown.details.title }}
+          </h2>
           @if (shown.details.subtitle; as subtitle) {
-            <p>{{ subtitle }}</p>
+            <p class="text-muted">{{ subtitle }}</p>
           }
         </div>
-        <dl>
+        <dl class="text-xs">
           @for (fact of visibleFacts(); track fact.key) {
-            <div>
-              <dt class="text-xs text-muted">{{ fact.label }}</dt>
-              <dd class="break-words">{{ fact.value }}</dd>
+            <div
+              class="grid grid-cols-[5rem_1fr] gap-2 border-b border-border py-1.5">
+              <dt class="text-subtle">{{ fact.label }}</dt>
+              <dd class="min-w-0 break-words">{{ fact.value }}</dd>
             </div>
           }
         </dl>

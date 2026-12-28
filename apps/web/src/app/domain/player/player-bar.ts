@@ -44,41 +44,48 @@ import { Player } from './player';
       [size]="64" />
     <button
       type="button"
-      rnfButton
-      variant="ghost"
-      size="sm"
+      class="grid size-7 flex-none cursor-pointer place-items-center rounded-full text-subtle hover:text-accent disabled:pointer-events-none disabled:opacity-40"
       aria-label="Previous"
       [disabled]="!player.current()"
       (click)="player.previous()">
-      <span aria-hidden="true">⏮</span>
+      <svg viewBox="0 0 24 24" aria-hidden="true" class="size-4 fill-current">
+        <path d="M6 5h2.5v14H6zM19 5v14L9.5 12z" />
+      </svg>
     </button>
     <button
       type="button"
-      rnfButton
-      variant="ghost"
-      size="sm"
+      class="grid size-8 flex-none cursor-pointer place-items-center rounded-full border border-border-strong bg-surface-2 text-accent hover:border-accent disabled:pointer-events-none disabled:opacity-50"
       [attr.aria-label]="player.playing() ? 'Pause' : 'Play'"
       [disabled]="!player.current()"
       (click)="player.toggle()">
-      <span aria-hidden="true">{{ player.playing() ? '⏸' : '▶' }}</span>
+      <svg viewBox="0 0 24 24" aria-hidden="true" class="size-4 fill-current">
+        <path
+          [attr.d]="
+            player.playing()
+              ? 'M7 5h3.5v14H7zM13.5 5H17v14h-3.5z'
+              : 'M8 5v14l11-7z'
+          " />
+      </svg>
     </button>
     <button
       type="button"
-      rnfButton
-      variant="ghost"
-      size="sm"
+      class="grid size-7 flex-none cursor-pointer place-items-center rounded-full text-subtle hover:text-accent disabled:pointer-events-none disabled:opacity-40"
       aria-label="Next"
       [disabled]="player.index() >= player.queue().length - 1"
       (click)="player.next()">
-      <span aria-hidden="true">⏭</span>
+      <svg viewBox="0 0 24 24" aria-hidden="true" class="size-4 fill-current">
+        <path d="M15.5 5H18v14h-2.5zM5 5v14l9.5-7z" />
+      </svg>
     </button>
     <div [class]="narrow() ? 'min-w-0 flex-1' : 'w-48 flex-none'">
       @if (player.current(); as item) {
-        <div class="truncate">{{ item.title }}</div>
-        <div class="truncate text-muted">{{ item.artist }}</div>
+        <div class="truncate font-semibold">{{ item.title }}</div>
+        <div class="truncate text-[11px] text-subtle">{{ item.artist }}</div>
       } @else {
-        <div class="truncate text-muted">No preview selected</div>
-        <div class="truncate text-muted">Play a track to preview it</div>
+        <div class="truncate font-semibold">No preview selected</div>
+        <div class="truncate text-[11px] text-subtle">
+          Play a track to preview it
+        </div>
       }
     </div>
     @if (!narrow() && player.queue().length > 1) {
@@ -96,14 +103,15 @@ import { Player } from './player';
     }
     @if (!narrow()) {
       <rnf-slider
-        class="min-w-32 flex-1"
+        class="min-w-32 max-w-[640px] flex-1"
         label="Preview position"
         [disabled]="player.duration() <= 0"
         [max]="player.duration() || 1"
         [value]="player.position()"
         [valueText]="valueText"
         (committed)="player.seek($event)" />
-      <span class="w-24 flex-none tabular-nums">
+      <span
+        class="w-24 flex-none font-data text-[11px] tabular-nums text-subtle">
         @if (player.current()) {
           {{ duration(player.position()) }} / {{ duration(player.duration()) }}
         }

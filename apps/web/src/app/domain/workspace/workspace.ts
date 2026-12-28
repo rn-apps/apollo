@@ -320,7 +320,9 @@ export const PLAY_ALL_LIMIT = 500;
                   data-testid="title-cell"
                   class="flex w-full min-w-0 items-center gap-2">
                   <div class="min-w-0 flex-1 leading-tight">
-                    <div class="truncate">{{ title(row) }}</div>
+                    <span class="block truncate font-semibold text-fg">{{
+                      title(row)
+                    }}</span>
                     @if (filled(row.values['artist']); as artist) {
                       <div
                         data-testid="title-artist"

@@ -26,22 +26,25 @@ interface Status {
 }
 
 /**
- * The shell's bottom bar: the player at the start; a status dot with the
- * connection's and the worker's state, the active job and a Resume action at
- * the end. In the `tabs` layout the end is the dot alone. Mounting it opens the
+ * The shell's bottom bar, a card with a gutter around it: the player at the
+ * start; a status dot with the connection's and the worker's state, the active
+ * job and a Resume action after it; the credit to beets at the end, from 1280 px. In the `tabs` layout the end is the dot alone. Mounting it opens the
  * event stream.
  */
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [JobProgress, PlayerBar, RnfButton],
   selector: 'app-bottom-bar',
+  host: { class: 'block flex-none p-2' },
   template: `
     <footer
       data-testid="bottom-bar"
-      class="flex items-center gap-3 border-t border-border bg-surface-1 px-3 text-xs"
+      class="flex items-center gap-3 rounded-lg border border-border bg-surface-1 px-3 text-xs"
       [class]="narrow() ? 'h-[46px]' : 'h-[54px]'">
       <app-player-bar />
-      <div class="ml-auto flex flex-none items-center gap-3">
+      <div
+        data-testid="bar-status"
+        class="ml-auto flex flex-none items-center gap-3">
         <span
           data-testid="status-dot"
           [class]="'size-2 flex-none rounded-full ' + dot()"
@@ -53,8 +56,8 @@ interface Status {
         @if (!narrow()) {
           @if (status().first; as first) {
             <div data-testid="status-text">
-              <div>{{ first }}</div>
-              <div class="text-muted">{{ status().second }}</div>
+              <div class="font-semibold">{{ first }}</div>
+              <div class="text-[11px] text-subtle">{{ status().second }}</div>
             </div>
           }
           @if (job(); as job) {
@@ -65,6 +68,16 @@ interface Status {
           }
         }
       </div>
+      @if (!narrow()) {
+        <a
+          href="https://beets.io"
+          target="_blank"
+          rel="noreferrer"
+          class="hidden flex-none font-data text-[10px] text-subtle hover:text-accent xl:block"
+          >tag index powered by
+          <strong class="font-semibold text-muted">beets</strong></a
+        >
+      }
     </footer>
   `,
 })

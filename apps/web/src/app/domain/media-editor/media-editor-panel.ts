@@ -184,10 +184,10 @@ const SAVE_INVALIDATES: Record<MediaTarget['kind'], readonly ApolloKey[]> = {
             class="size-32 flex-none"
             [url]="head.artworkUrl"
             [size]="256" />
-          <div class="flex flex-col gap-1">
+          <div class="flex min-w-0 flex-col gap-1">
             <p>{{ head.artist }}</p>
             @if (item(); as item) {
-              <div class="flex gap-2">
+              <div class="flex flex-wrap items-center gap-2">
                 <rnf-status-badge
                   tone="neutral"
                   [label]="item.quality | quality" />
