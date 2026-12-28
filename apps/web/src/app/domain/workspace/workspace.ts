@@ -417,6 +417,8 @@ export class Workspace implements OnInit {
   /** Replaces the search box's placeholder. */
   readonly searchPlaceholder = input<string | null>(null);
   readonly bulkActions = input<readonly WorkspaceAction[]>([]);
+  /** Targets to select once the first load ends; those no longer listed are left out. */
+  readonly initialSelection = input<readonly MediaTarget[]>([]);
   /** The screen's actions with the `danger` ones last. */
   protected readonly orderedActions = computed(() =>
     [...this.bulkActions()].sort(
@@ -588,6 +590,25 @@ export class Workspace implements OnInit {
       injector: this.injector,
     });
     this.refreshOnChange();
+    this.selectInitial();
+  }
+
+  private selectInitial(): void {
+    if (this.initialSelection().length === 0) return;
+    const applied = effect(
+      () => {
+        if (this.list.loading() || this.list.totalSize() === undefined) return;
+        applied.destroy();
+        untracked(() => {
+          this.selection.state.set({
+            mode: 'ids',
+            ids: this.initialSelection().map(encodeTarget),
+          });
+          this.pruneSelection();
+        });
+      },
+      { injector: this.injector },
+    );
   }
 
   /** Reloads the loaded rows when the library behind the source changes. */

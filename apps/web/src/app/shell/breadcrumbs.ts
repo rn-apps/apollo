@@ -119,6 +119,9 @@ export function buildTrail(url: URL, context: TrailContext = {}): Crumb[] {
   if (root === 'albums') return albumTrail(segments, context);
   if (root === 'playlists') return playlistTrail(segments, context);
   if (root === 'searches') return [{ label: 'Library' }, { label: 'Search' }];
+  if (root === 'inbox' && segments[1] === 'promote') {
+    return [{ label: 'Inbox', href: '/inbox' }, { label: 'Promote' }];
+  }
   if (root in ADMIN_PAGES) return adminTrail(root, segments, context);
   return [{ label: root }];
 }

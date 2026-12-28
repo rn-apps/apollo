@@ -7,14 +7,18 @@ import {
 import { Router } from '@angular/router';
 import { RnfButton, RnfModals, RnfToasts } from '@rn-forge/ng-tailwind';
 import { firstValueFrom } from 'rxjs';
+import { LiveState } from '../../core/live/live-state';
 import { urlState } from '../../core/url-state';
-import { ExactFilters } from '../../domain/workspace/media-list';
+import { mediaCapabilities } from '../../domain/media/capabilities';
+import { MediaTarget } from '../../domain/media/media';
+import { ExactFilters, MediaRow } from '../../domain/workspace/media-list';
 import { Workspace, WorkspaceAction } from '../../domain/workspace/workspace';
 import { PageHero } from '../../shell/page-hero';
 import { InboxDiscard } from './discard';
 import { ImportDialog } from './import-dialog';
 import { InboxFilters } from './inbox-filters';
 import { createInboxSource } from './inbox-source';
+import { Promotion } from './promotion';
 
 /** The Inbox page: the staged files in the workspace grid, and import into it. */
 @Component({
@@ -39,6 +43,7 @@ import { createInboxSource } from './inbox-source';
       [source]="source"
       columns="inbox"
       [bulkActions]="actions"
+      [initialSelection]="initialSelection"
       searchPlaceholder="Search the inbox…"
       [exact]="exact()"
       [emptyText]="filtered() ? 'No files match' : 'Nothing waiting'"
@@ -53,7 +58,21 @@ export class InboxPage {
   private readonly modals = inject(RnfModals);
   private readonly toasts = inject(RnfToasts);
   private readonly discard = inject(InboxDiscard);
+  private readonly live = inject(LiveState);
+  private readonly promotion = inject(Promotion);
+  /** The files a left review still holds, selected again. */
+  protected readonly initialSelection: readonly MediaTarget[] = this.promotion
+    .paths()
+    .map((path) => ({ kind: 'inbox', path }));
   protected readonly actions: readonly WorkspaceAction[] = [
+    {
+      id: 'promote',
+      label: (count) => `Promote ${count}`,
+      variant: 'primary',
+      // Promotion needs what a tag write needs: `library_mutation`.
+      capability: () => mediaCapabilities(this.live.status()).tags,
+      run: (targets, rows) => this.promote(targets, rows),
+    },
     {
       id: 'discard',
       label: (count) => `Discard ${count}`,
@@ -76,6 +95,26 @@ export class InboxPage {
       (this.url.q() ?? '').trim() !== '' ||
       Object.keys(this.exact()).length > 0,
   );
+
+  constructor() {
+    this.promotion.paths.set([]);
+  }
+
+  /** Opens the review on the targets, in list order. */
+  private promote(
+    targets: readonly MediaTarget[],
+    rows: readonly MediaRow[],
+  ): void {
+    const paths = (all: readonly MediaTarget[]) =>
+      all.flatMap((t) => (t.kind === 'inbox' ? [t.path] : []));
+    const listed = paths(rows.map((row) => row.target));
+    const selected = paths(targets);
+    this.promotion.paths.set([
+      ...listed.filter((path) => selected.includes(path)),
+      ...selected.filter((path) => !listed.includes(path)),
+    ]);
+    void this.router.navigate(['/inbox/promote']);
+  }
 
   protected async importPaths(): Promise<void> {
     const ref = this.modals.open<ImportDialog, unknown, string | null>(

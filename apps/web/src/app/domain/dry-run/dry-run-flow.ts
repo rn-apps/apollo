@@ -88,12 +88,11 @@ export class DryRunFlow {
           ? {
               label: 'Undo',
               run: () =>
-                void this.undo(adapter, result.batchId).catch(
-                  (error: unknown) =>
-                    this.toasts.show({
-                      message: problemMessage(error),
-                      tone: 'danger',
-                    }),
+                void this.undo(result.batchId).catch((error: unknown) =>
+                  this.toasts.show({
+                    message: problemMessage(error),
+                    tone: 'danger',
+                  }),
                 ),
             }
           : undefined,
@@ -101,7 +100,10 @@ export class DryRunFlow {
     }
   }
 
-  private undo(adapter: UndoAdapter, batchId: string): Promise<unknown> {
+  /** Previews, confirms and applies the reversal of one batch; does nothing without an adapter. */
+  undo(batchId: string): Promise<unknown> {
+    const adapter = this.undoAdapter;
+    if (!adapter) return Promise.resolve(null);
     return this.execute(
       {
         title: 'Undo',

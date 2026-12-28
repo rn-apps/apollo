@@ -53,6 +53,12 @@ export const appRoutes: Route[] = [
       import('./features/inbox/inbox-page').then((m) => m.InboxPage),
   },
   {
+    path: 'inbox/promote',
+    providers: inboxEditorProviders(),
+    loadComponent: () =>
+      import('./features/inbox/promote-page').then((m) => m.PromotePage),
+  },
+  {
     path: 'settings',
     loadComponent: () =>
       import('./features/settings/settings-page').then((m) => m.SettingsPage),

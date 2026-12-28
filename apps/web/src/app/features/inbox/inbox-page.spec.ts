@@ -4,7 +4,7 @@ import {
   HttpTestingController,
   provideHttpClientTesting,
 } from '@angular/common/http/testing';
-import { ApplicationInitStatus, signal } from '@angular/core';
+import { ApplicationInitStatus, signal, WritableSignal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
@@ -735,5 +735,33 @@ describe('inbox page', () => {
     await settle(harness.fixture);
     expect(chips(el.querySelector('rnf-grid')!)).toEqual(['Language']);
     expect(el.querySelector('rnf-grid')!.textContent).toContain('Ready');
+  });
+
+  it('S8.4.3: promote', async () => {
+    const { harness, el, grid } = await open();
+    (TestBed.inject(LiveState).status as WritableSignal<unknown>).set({
+      capabilities: { library_mutation: { available: true } },
+    });
+    const navigate = vi
+      .spyOn(TestBed.inject(Router), 'navigate')
+      .mockResolvedValue(true);
+    const rows = await grid.getRows();
+    await rows[0].toggleCheckbox();
+    await rows[1].toggleCheckbox();
+    await settle(harness.fixture);
+
+    const actions = Array.from(el.querySelectorAll('rnf-toolbar button')).map(
+      (b) => b.textContent!.trim(),
+    );
+    expect(actions.indexOf('Promote 2')).toBeGreaterThan(-1);
+    expect(actions.indexOf('Promote 2')).toBeLessThan(
+      actions.indexOf('Discard 2'),
+    );
+    const promote = button(el, 'Promote 2')!;
+    expect(promote.getAttribute('data-variant')).toBe('primary');
+    expect(promote.getAttribute('aria-disabled')).not.toBe('true');
+    promote.click();
+    await settle(harness.fixture);
+    expect(navigate).toHaveBeenCalledWith(['/inbox/promote']);
   });
 });
