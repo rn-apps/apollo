@@ -1273,6 +1273,10 @@ export type ProblemDetail = {
  */
 export type PromoteIn = {
     /**
+     * Addtomusic
+     */
+    addToMusic?: boolean;
+    /**
      * Dryrun
      */
     dryRun?: boolean;

@@ -9,6 +9,7 @@ from typing import Any, cast
 from rn_forge.sqlalchemy.jobs import JobContext
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
+from apollo_api.apple.music import MusicApp
 from apollo_api.index.actor import LibraryActor
 from apollo_api.platform.models import AuditOp
 from apollo_api.platform.settings import get_settings
@@ -21,6 +22,11 @@ async def inbox_promote(ctx: JobContext) -> dict[str, Any]:
     sessions = cast(async_sessionmaker[AsyncSession], ctx.resources["sessions"])
     library = cast(LibraryActor, ctx.resources["library"])
     settings = get_settings()
+    music = (
+        cast(MusicApp, ctx.resources["music"])
+        if ctx.payload.get("addToMusic", False)
+        else None
+    )
     files: list[dict[str, Any]] = ctx.payload["files"]
     failed: list[dict[str, Any]] = []
     total = len(files)
@@ -35,15 +41,19 @@ async def inbox_promote(ctx: JobContext) -> dict[str, Any]:
                 path_before=str(source),
                 path_after=str(destination),
             ) as step:
-                step.updates["item_id"] = await library.run(
+                added = await library.run(
                     partial(
                         promote_file,
                         source=source,
                         destination=destination,
                         mtime_ns=file["mtimeNs"],
                         settings=settings,
+                        music=music,
                     )
                 )
+                step.updates["item_id"] = added.item_id
+                if added.music_id is not None:
+                    step.updates["tags_after"] = {"music_persistent_id": added.music_id}
             if step.error is None:
                 promoted += 1
             else:

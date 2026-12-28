@@ -17,7 +17,7 @@ import { provideRnfToasts } from '@rn-forge/ng-tailwind';
 import { GridHarness } from '@rn-forge/ng-tailwind/testing';
 import type { InboxFileOut, PromoteItemOut } from '../../api/client';
 import { provideApiClient } from '../../core/api-client';
-import type { JobFrame } from '../../core/live/frames';
+import type { JobFrame, StatusFrame } from '../../core/live/frames';
 import { LiveState } from '../../core/live/live-state';
 import { UNDO_ADAPTER } from '../../domain/dry-run/dry-run-flow';
 import { inboxEditorProviders } from '../../domain/media-editor/inbox-editor-providers';
@@ -95,6 +95,7 @@ describe('promote page', () => {
   let http: HttpTestingController;
   let undo: FakeUndoAdapter;
   let frames: WritableSignal<ReadonlyMap<string, JobFrame>>;
+  let status: WritableSignal<StatusFrame | null>;
 
   beforeAll(() => {
     HTMLElement.prototype.scrollTo ??= () => undefined;
@@ -104,6 +105,7 @@ describe('promote page', () => {
     localStorage.clear();
     undo = new FakeUndoAdapter({ items: [], refusals: [], token: 'u1' });
     frames = signal(new Map());
+    status = signal(null);
     TestBed.configureTestingModule({
       providers: [
         provideRouter([
@@ -127,7 +129,7 @@ describe('promote page', () => {
         { provide: UNDO_ADAPTER, useValue: undo },
         {
           provide: LiveState,
-          useValue: { status: signal(null), lastFrames: frames },
+          useValue: { status, lastFrames: frames },
         },
       ],
     });
@@ -242,6 +244,7 @@ describe('promote page', () => {
       paths,
       dryRun: false,
       planToken: 't1',
+      addToMusic: false,
     });
   });
 
@@ -399,6 +402,48 @@ describe('promote page', () => {
         '.overflow-x-auto, .whitespace-nowrap, [class*="overflow-x-auto"]',
       ),
     ).toBeNull();
+  });
+
+  const musicStatus = (available: boolean, why: string | null = null) =>
+    status.set({
+      worker: { state: 'running', held: 0 },
+      capabilities: { music_app: { available, reason: why } },
+    });
+
+  const option = (el: HTMLElement) =>
+    el.querySelector<HTMLInputElement>('[data-testid=add-to-music]')!;
+
+  it('S8.4.4: option', async () => {
+    musicStatus(true);
+    const { harness, el } = await open();
+    expect(option(el).checked).toBe(true);
+    expect(option(el).disabled).toBe(false);
+    expect(text(option(el).closest('label'))).toBe('Add to Music.app');
+    const req = await apply(harness, el);
+    expect(req.request.body.addToMusic).toBe(true);
+    expect(option(el)).toBeNull();
+  });
+
+  it('S8.4.4: option, unchecked', async () => {
+    musicStatus(true);
+    const { harness, el } = await open();
+    option(el).click();
+    await settle(harness.fixture);
+    http.expectNone(isPromote);
+    expect(option(el).checked).toBe(false);
+    const req = await apply(harness, el);
+    expect(req.request.body.addToMusic).toBe(false);
+  });
+
+  it('S8.4.4: option, capability off', async () => {
+    musicStatus(false, 'osascript is unavailable');
+    const { harness, el } = await open();
+    expect(option(el).checked).toBe(false);
+    expect(option(el).disabled).toBe(true);
+    const id = option(el).getAttribute('aria-describedby')!;
+    expect(text(el.querySelector(`#${id}`))).toBe('osascript is unavailable');
+    const req = await apply(harness, el);
+    expect(req.request.body.addToMusic).toBe(false);
   });
 
   it('S8.4.3: reload', async () => {

@@ -9,6 +9,7 @@ from rn_forge.sqlalchemy.jobs import JobContext
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
+from apollo_api.apple.music import MusicApp
 from apollo_api.index.actor import LibraryActor
 from apollo_api.platform.models import AuditEntry
 from apollo_api.platform.settings import get_settings
@@ -39,6 +40,7 @@ async def undo_job(ctx: JobContext) -> dict[str, Any]:
         settings=get_settings(),
         skip=ctx.payload.get("skip", []),
         job_id=ctx.job_id,
+        music=cast(MusicApp, ctx.resources["music"]),
     )
     reasons = await _reasons(sessions, result.failed)
     return {

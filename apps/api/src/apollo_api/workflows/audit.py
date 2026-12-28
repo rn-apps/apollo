@@ -15,6 +15,7 @@ from rn_forge.commons.fs.paths import PathUtils
 from sqlalchemy import delete, select
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
+from apollo_api.apple.music import MusicApp
 from apollo_api.index.actor import LibraryActor
 from apollo_api.index.mutations import (
     move_item,
@@ -188,6 +189,7 @@ class UndoContext:
     library: LibraryActor
     settings: Settings
     batch: AuditBatch
+    music: MusicApp | None = None
 
 
 type Inverse = Callable[[AuditEntry, UndoContext, AuditStep], Awaitable[None]]
@@ -230,10 +232,6 @@ class UndoRefusedError(Exception):
 EXPORT_UNDO_REFUSED: Final = (
     "A push to Music.app cannot be undone from apollo; "
     "remove or re-push the playlist in Music.app"
-)
-#: Why an `inbox_promote` with a Music.app id waits for F8.4.
-PROMOTE_MUSIC_REFUSED: Final = (
-    "This promotion added the track to Music.app; undo it there until F8.4"
 )
 
 
@@ -308,16 +306,23 @@ async def _undo_inbox_promote(
     assert entry.item_id is not None
     assert entry.path_before is not None
     assert entry.path_after is not None
-    if (entry.tags_after or {}).get("music_persistent_id"):
-        raise UndoRefusedError(PROMOTE_MUSIC_REFUSED)
     inbox = Path(entry.path_before)
     library_path = Path(entry.path_after)
     item_id = entry.item_id
     settings = ctx.settings
+    occupied = f"inbox path {inbox} already exists"
+    music_id = (entry.tags_after or {}).get("music_persistent_id")
+    if music_id:
+        if ctx.music is None:
+            raise UndoRefusedError("Music.app is not available to this undo")
+        # Refused before Music.app is touched.
+        if inbox.exists():
+            raise UndoRefusedError(occupied)
+        await asyncio.to_thread(ctx.music.remove, str(music_id))
 
     def act(lib: Any) -> None:
         if inbox.exists():
-            raise UndoRefusedError(f"inbox path {inbox} already exists")
+            raise UndoRefusedError(occupied)
         move_out(
             library_path,
             inbox,
@@ -398,6 +403,7 @@ async def undo(
     skip: Collection[str] = (),
     job_id: str | None = None,
     only: Collection[str] | None = None,
+    music: MusicApp | None = None,
 ) -> UndoResult:
     """Replay a batch's completed entries newest first, auditing each reversal.
 
@@ -420,7 +426,7 @@ async def undo(
     failed: list[str] = []
     skipped: list[str] = []
     async with AuditBatch(sessions, job_id=job_id, quiet=True) as batch:
-        ctx = UndoContext(sessions, library, settings, batch)
+        ctx = UndoContext(sessions, library, settings, batch, music)
         for entry in entries:
             if entry.id in skip:
                 await _mark(sessions, entry.id, undo_error="skipped")

@@ -27,6 +27,13 @@ class WriteFailedError(ApolloError):
     status_code = 500
 
 
+class MusicAppError(ApolloError):
+    """Music.app did not do what it was asked."""
+
+    code = "music-app-failed"
+    status_code = 502
+
+
 class ArtworkFetchError(ApolloError):
     """An artwork URL could not be retrieved."""
 

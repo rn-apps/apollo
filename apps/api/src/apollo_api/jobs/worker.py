@@ -6,9 +6,11 @@ from dataclasses import dataclass
 from enum import StrEnum
 from typing import Final, cast
 
+from rn_forge.commons.runtime.commands import CommandRunner
 from rn_forge.sqlalchemy.jobs import Handler, JobSnapshot, JobWorker
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
+from apollo_api.apple.music import MusicApp
 from apollo_api.index.actor import LibraryActor
 from apollo_api.index.snapshot import invalidate_all
 from apollo_api.jobs.audit import undo_job
@@ -66,12 +68,17 @@ def build_worker(
     sessions: async_sessionmaker[AsyncSession],
     library: LibraryActor,
     settings: Settings,
+    runner: CommandRunner,
 ) -> JobWorker:
     """Build the job worker over apollo's handlers, not yet started."""
     return JobWorker(
         sessions,
         {job_type: spec.handler for job_type, spec in JOB_SPECS.items()},
-        resources={"library": library, "sessions": sessions},
+        resources={
+            "library": library,
+            "sessions": sessions,
+            "music": MusicApp(runner),
+        },
         on_terminal=_on_terminal,
         leftover_pending="hold",
         max_workers=4,

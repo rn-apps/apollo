@@ -191,7 +191,7 @@ def test_s8_4_2_2c_never_loses_a_file(
             assert _tracks(client) == []
         else:
             monkeypatch.setattr(workflow, "add_item", vanishing_add)
-            item_id = app.state.library.submit(act).result()
+            item_id = app.state.library.submit(act).result().item_id
             assert destination.read_bytes() == data
             assert [t["id"] for t in _tracks(client)] == [item_id]
 

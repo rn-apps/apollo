@@ -2154,6 +2154,11 @@
       "PromoteIn": {
         "description": "A promotion of selected staged files: its dry run, or its apply.",
         "properties": {
+          "addToMusic": {
+            "default": false,
+            "title": "Addtomusic",
+            "type": "boolean"
+          },
           "dryRun": {
             "default": true,
             "title": "Dryrun",

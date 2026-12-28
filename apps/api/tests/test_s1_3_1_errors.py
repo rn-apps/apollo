@@ -30,6 +30,7 @@ EXPECTED: dict[str, int] = {
     "capability-unavailable": 409,
     "invalid-query": 422,
     "plan-stale": 409,
+    "music-app-failed": 502,
 }
 KIT: tuple[tuple[type[Exception], int, str], ...] = (
     (NotFound, 404, "not-found"),

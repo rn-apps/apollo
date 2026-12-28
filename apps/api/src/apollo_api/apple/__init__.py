@@ -1,1 +1,1 @@
-"""Music.app: read-only statistics imported from its XML export."""
+"""Music.app: statistics from its XML export, and adding and removing tracks."""

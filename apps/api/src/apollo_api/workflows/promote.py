@@ -17,6 +17,7 @@ from rn_forge.commons import AppLogger
 from rn_forge.commons.fs.paths import PathUtils
 from rn_forge.web import WireModel
 
+from apollo_api.apple.music import MusicApp
 from apollo_api.index.actor import LibraryActor
 from apollo_api.index.fields import FIELD_DESCRIPTORS
 from apollo_api.index.mutations import remove_item
@@ -38,6 +39,7 @@ class PromoteIn(InboxScope):
 
     dry_run: bool = True
     plan_token: str | None = None
+    add_to_music: bool = False
 
 
 class PromoteReasonOut(WireModel):
@@ -77,6 +79,14 @@ class Promotion:
     source: Path
     mtime_ns: int
     destination: Path | None
+
+
+@dataclass(frozen=True, slots=True)
+class Promoted:
+    """A promoted file: its index item, and its Music.app id when it was added."""
+
+    item_id: int
+    music_id: str | None
 
 
 def states(promotions: Sequence[Promotion]) -> list[TargetState]:
@@ -188,6 +198,14 @@ def _sync(path: Path) -> None:
         os.close(descriptor)
 
 
+def _forget(music: MusicApp, music_id: str) -> None:
+    """Remove a rolled back promotion's Music.app track, logging a failure."""
+    try:
+        music.remove(music_id)
+    except Exception as exc:  # noqa: BLE001 - the rest of the rollback must run
+        _LOG.warning("music track not removed | id={} | error={}", music_id, str(exc))
+
+
 def promote_file(
     lib: Library,
     source: Path,
@@ -195,8 +213,12 @@ def promote_file(
     mtime_ns: int,
     *,
     settings: Settings,
-) -> int:
-    """Move a planned file into the library and index it, on the actor; return its id."""
+    music: MusicApp | None = None,
+) -> Promoted:
+    """Move a planned file into the library and index it, on the actor.
+
+    With `music`, the library copy is also added to Music.app.
+    """
     PathUtils.assert_within(settings.inbox_path, source)
     PathUtils.assert_within(settings.library_root, destination)
     _require_unchanged(source, mtime_ns)
@@ -204,6 +226,7 @@ def promote_file(
     temporary: Path | None = None
     published = False
     item_id: int | None = None
+    music_id: str | None = None
     try:
         destination.parent.mkdir(parents=True, exist_ok=True)
         # A short name: the destination's may already be as long as a name can be.
@@ -219,13 +242,17 @@ def promote_file(
         for folder in (destination.parent, *(folder.parent for folder in made)):
             _sync(folder)
         item_id = add_item(lib, destination)
+        if music is not None:
+            music_id = music.add(destination)
         _require_unchanged(source, mtime_ns)
         source.unlink()
     except Exception:
         # With the source gone, the library copy may be the only one.
         kept = published and not source.exists()
         if kept and item_id is not None:
-            return item_id
+            return Promoted(item_id, music_id)
+        if music is not None and music_id is not None:
+            _forget(music, music_id)
         if item_id is not None:
             remove_item(lib, item_id)
         if published and not kept:
@@ -242,4 +269,4 @@ def promote_file(
         _LOG.warning(
             "inbox folder not pruned | path={} | error={}", source.parent, str(exc)
         )
-    return item_id
+    return Promoted(item_id, music_id)

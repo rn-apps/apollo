@@ -40,6 +40,7 @@ import {
   JobProgress,
   JobSnapshot,
 } from '../../domain/job-progress/job-progress';
+import { WAITING_FOR_API } from '../../domain/media/capabilities';
 import { displayTitle } from '../../domain/media/display-title';
 import { MediaTarget } from '../../domain/media/media';
 import { MediaEditor } from '../../domain/media-editor/media-editor';
@@ -206,7 +207,7 @@ const END = `${CELL} md:col-start-3 md:row-start-1`;
                         type="button"
                         rnfButton
                         variant="ghost"
-                        class="h-auto max-w-full whitespace-normal text-start underline underline-offset-4 wrap-anywhere"
+                        class="h-auto max-w-full !px-0 whitespace-normal text-start underline underline-offset-4 wrap-anywhere"
                         (click)="fix(item.path)">
                         {{ name(item.path) }}
                       </button>
@@ -220,24 +221,40 @@ const END = `${CELL} md:col-start-3 md:row-start-1`;
         @if (job(); as running) {
           <app-job-progress variant="full" [job]="running" />
           @if (ended()) {
-            <a rnfButton class="self-start" routerLink="/inbox">
+            <a rnfButton class="flex-none self-start" routerLink="/inbox">
               Back to inbox
             </a>
           }
         } @else {
-          <button
-            type="button"
-            rnfButton
-            variant="primary"
-            data-testid="promote"
-            class="self-start"
-            [disabled]="ready().length === 0 || applying()"
-            [disabledReason]="
-              ready().length === 0 ? 'No file is ready' : undefined
-            "
-            (click)="apply()">
-            {{ applyLabel() }}
-          </button>
+          <div class="flex flex-none flex-wrap items-center gap-3">
+            <button
+              type="button"
+              rnfButton
+              variant="primary"
+              data-testid="promote"
+              [disabled]="ready().length === 0 || applying()"
+              [disabledReason]="
+                ready().length === 0 ? 'No file is ready' : undefined
+              "
+              (click)="apply()">
+              {{ applyLabel() }}
+            </button>
+            <label class="flex items-center gap-2">
+              <input
+                type="checkbox"
+                data-testid="add-to-music"
+                [checked]="addToMusic()"
+                [disabled]="!music().available"
+                [attr.aria-describedby]="
+                  music().available ? null : 'add-to-music-reason'
+                "
+                (change)="wantsMusic.set($any($event.target).checked)" />
+              Add to Music.app
+            </label>
+            @if (!music().available) {
+              <span id="add-to-music-reason">{{ music().reason }}</span>
+            }
+          </div>
         }
       }
     </div>
@@ -273,6 +290,19 @@ export class PromotePage {
   /** Whether the job ended without a result. */
   protected readonly ended = signal(false);
   protected readonly outcome = signal<PromotionResult | null>(null);
+
+  /** The owner's choice; it counts only while Music.app is available. */
+  protected readonly wantsMusic = signal(true);
+  protected readonly music = computed(() => {
+    const capability = this.live.status()?.capabilities?.['music_app'];
+    return {
+      available: capability?.available === true,
+      reason: capability ? capability.reason : WAITING_FOR_API,
+    };
+  });
+  protected readonly addToMusic = computed(
+    () => this.music().available && this.wantsMusic(),
+  );
 
   protected readonly ready = computed(
     () => this.plan()?.items.filter((i) => i.state === 'ready') ?? [],
@@ -378,6 +408,7 @@ export class PromotePage {
           paths: [...this.paths],
           dryRun: false,
           planToken: plan.planToken,
+          addToMusic: this.addToMusic(),
         },
         throwOnError: true,
       });

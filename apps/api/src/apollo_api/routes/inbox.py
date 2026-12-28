@@ -326,6 +326,8 @@ async def promote_inbox_files(
             blocked=len(plan) - len(ready),
             plan_token=token,
         )
+    if body.add_to_music:
+        require_capability("music_app")(request)
     require_plan_token(token, body.plan_token)
     if not ready:
         raise ValidationFailed("no file is ready to promote")
@@ -340,7 +342,8 @@ async def promote_inbox_files(
                     "mtimeNs": p.mtime_ns,
                 }
                 for p in ready
-            ]
+            ],
+            "addToMusic": body.add_to_music,
         },
     )
     response.status_code = 202

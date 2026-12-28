@@ -14,7 +14,9 @@ from apollo_api.platform.errors import PlanStaleError
 
 type TagValue = str | int | bool | list[str] | None
 
-_TRANSIENT = frozenset({"dryRun", "planToken", "dry_run", "plan_token"})
+_TRANSIENT = frozenset(
+    {"dryRun", "planToken", "addToMusic", "dry_run", "plan_token", "add_to_music"}
+)
 
 
 class TargetState(NamedTuple):

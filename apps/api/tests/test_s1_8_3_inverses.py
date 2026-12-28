@@ -24,7 +24,6 @@ from apollo_api.platform.settings import Settings, get_settings
 from apollo_api.workflows.audit import (
     EXPORT_UNDO_REFUSED,
     INVERSES,
-    PROMOTE_MUSIC_REFUSED,
     AuditBatch,
     undo,
 )
@@ -265,7 +264,7 @@ def test_s1_8_3_4_promote_roundtrip(
     assert i1.exists() and not l1.exists() and not (root / "Promoted").exists()
     assert _id_at(actor, l1) is None and len(r1.undone) == 1
     assert e2 is not None and "already exists" in e2
-    assert e3 == PROMOTE_MUSIC_REFUSED
+    assert e3 == "Music.app is not available to this undo"
     assert len(r2.failed) == 1 and l2.exists() and _id_at(actor, l2) is not None
     assert i2.read_bytes() == b"x"
     assert len(r3.failed) == 1 and l3.exists() and _id_at(actor, l3) is not None

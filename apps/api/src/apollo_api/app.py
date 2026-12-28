@@ -74,7 +74,9 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None]:
     engine, app.state.sessions = open_database(settings.apollo_db_path)
     app.state.library = open_library_actor(settings)
     app.state.tools = await asyncio.to_thread(probe_tools, app.state.runner)
-    app.state.jobs = build_worker(app.state.sessions, app.state.library, settings)
+    app.state.jobs = build_worker(
+        app.state.sessions, app.state.library, settings, app.state.runner
+    )
     try:
         await app.state.jobs.start()
         yield

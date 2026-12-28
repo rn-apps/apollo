@@ -5,10 +5,12 @@ from typing import Any, cast
 
 import pytest
 from fastapi.testclient import TestClient
+from rn_forge.commons.testing import FakeRunner
 from rn_forge.sqlalchemy.jobs import Job, JobLog, JobState
 from sqlalchemy import select
 
 from apollo_api.app import create_app
+from apollo_api.apple.music import MusicApp
 from apollo_api.jobs import worker as worker_module
 from apollo_api.jobs.worker import JOB_SPECS, JobSpec, JobType, build_worker
 from apollo_api.platform.settings import get_settings
@@ -94,9 +96,11 @@ def test_s1_6_1_3_settings_wired(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(worker_module, "JobWorker", recorder)
     library = object()
     sessions = object()
-    build_worker(cast(Any, sessions), cast(Any, library), get_settings())
+    build_worker(cast(Any, sessions), cast(Any, library), get_settings(), FakeRunner())
     kwargs = seen["kwargs"]
     assert kwargs["leftover_pending"] == "hold"
     assert kwargs["max_workers"] == 4
     assert kwargs["history_limit"] == 7
-    assert kwargs["resources"] == {"library": library, "sessions": sessions}
+    resources = kwargs["resources"]
+    assert isinstance(resources.pop("music"), MusicApp)
+    assert resources == {"library": library, "sessions": sessions}
