@@ -29,6 +29,30 @@ from rn_forge.fastapi import AppConfig, FastApiApp
 app = FastApiApp(AppConfig())
 ```
 
+## Logging
+
+The API writes its log to `<state dir>/logs/apollo.log`.
+
+| Variable | Default | What it does |
+| -- | -- | -- |
+| `APOLLO_LOG_LEVEL` | `INFO` | Level of every logger without one of its own |
+| `APOLLO_LOG_HTTP` | unset | Level of the request log (`rn_forge.http`) |
+| `APOLLO_LOG_SQL` | unset | Level of the SQL log (`rn_forge.sql`); `DEBUG` shows statements |
+| `APOLLO_LOG_JOBS` | unset | Level of the job log (`rn_forge.jobs`) |
+| `APOLLO_LOG_ACTOR` | unset | Level of the library actor log (`rn_forge.actor`) |
+| `APOLLO_LOG_PROCESS` | unset | Level of the subprocess log (`rn_forge.process`) |
+| `APOLLO_LOG_CLIENT` | unset | Level of the outgoing-request log (`rn_forge.client`) |
+| `APOLLO_LOG_HTTP_BODIES` | `false` | Log request and response bodies, at `DEBUG` |
+| `APOLLO_LOG_SQL_PARAMETERS` | `false` | Log bound values |
+| `APOLLO_LOG_SLOW_MS` | `500` | Milliseconds after which a statement or an actor call is slow; `0` turns the check off |
+| `APOLLO_LOG_HUNG_SECONDS` | `30` | Seconds after which a request with no response yet is reported as hung; `0` turns the check off |
+| `APOLLO_LOG_FILE_MAX_BYTES` | `10485760` | Size at which the log file rotates |
+| `APOLLO_LOG_FILE_BACKUPS` | `5` | Number of rotated files kept |
+
+A level is `TRACE`, `SPAM`, `DEBUG`, `VERBOSE`, `INFO`, `NOTICE`, `WARNING`,
+`SUCCESS`, `ERROR`, `CRITICAL` or `OFF`; an unset one follows
+`APOLLO_LOG_LEVEL`.
+
 ## Conventions
 
 - Python 3.14, `src/` layout, pyright strict, ruff for lint and format.

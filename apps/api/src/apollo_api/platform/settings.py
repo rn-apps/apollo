@@ -5,10 +5,10 @@ from pathlib import Path
 
 from pydantic import Field
 from pydantic_settings import SettingsConfigDict
-from rn_forge.commons.lang.settings import EnvSettings
+from rn_forge.commons.logging.settings import LogSettings
 
 
-class Settings(EnvSettings):
+class Settings(LogSettings):
     """Application settings loaded from ``APOLLO_*`` environment variables.
 
     ``state_dir`` is disposable state: both SQLite databases are rebuildable or

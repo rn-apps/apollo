@@ -17,9 +17,10 @@ from typing import Final
 
 from fastapi import FastAPI
 from rn_forge.commons import AppLogger
+from rn_forge.commons.logging.server import replace_server_access_log
 from rn_forge.commons.runtime.commands import CommandRunner, SubprocessRunner
+from rn_forge.commons.tracing import setup_tracing
 from rn_forge.fastapi import AppConfig, FastApiApp
-from rn_forge.fastapi.problem import log_server_errors
 from rn_forge.sqlalchemy.migrate import run_migrations
 from rn_forge.web import ProblemRegistry, default_registry
 from sqlalchemy import text
@@ -56,17 +57,14 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None]:
     settings = get_settings()
     prepare(settings)
     app.state.inbox = InboxFiles(settings.inbox_path)
-    AppLogger.initialize(
-        root_logger_name="apollo",
-        level=logging.INFO,
+    settings.initialize_logging(
+        "apollo",
         file=str(settings.logs_path / "apollo"),
-        update_loggers={
-            "beets": logging.WARNING,
-            "uvicorn.access": logging.WARNING,
-            "uvicorn.error": logging.INFO,
-        },
+        update_loggers={"beets": logging.WARNING},
         force_reconfigure=True,
     )
+    setup_tracing()
+    replace_server_access_log()
     _LOG.info("apollo started | state_dir={}", settings.state_dir.resolve())
     await asyncio.to_thread(
         run_migrations,
@@ -92,7 +90,7 @@ def build_registry() -> ProblemRegistry:
 
 
 def create_app(runner: CommandRunner | None = None) -> FastApiApp:
-    """Build the application, logging 5xx problems under the `apollo` logger."""
+    """Build the application."""
 
     async def db_ready() -> bool:
         sessions = getattr(application.state, "sessions", None)
@@ -109,8 +107,6 @@ def create_app(runner: CommandRunner | None = None) -> FastApiApp:
         AppConfig(
             registry=build_registry(),
             max_body_bytes=MAX_BODY_BYTES,
-            tracing=False,
-            log=log_server_errors(AppLogger.get_logger("apollo.http")),
             checks={"apollo-db": db_ready, "library-actor": actor_ready},
             required_checks=("apollo-db", "library-actor"),
         ),

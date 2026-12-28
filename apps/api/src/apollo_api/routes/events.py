@@ -9,6 +9,7 @@ from typing import Any, Self
 from fastapi import APIRouter, Request
 from rn_forge.commons.fs.documents import JsonUtils
 from rn_forge.fastapi.sse import sse_response
+from rn_forge.sqlalchemy import quiet_sql
 from rn_forge.sqlalchemy.jobs import JobSnapshot, JobState, job_deltas
 from rn_forge.web import WireModel
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
@@ -67,7 +68,8 @@ async def event_frames(
                 id=str(tick),
                 data=JobFrame.from_snapshot(snapshot).model_dump_json(),
             )
-        payload = await status()
+        with quiet_sql():
+            payload = await status()
         if payload != last:
             last = payload
             yield ServerSentEvent(
