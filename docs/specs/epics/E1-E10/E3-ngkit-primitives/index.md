@@ -13,7 +13,7 @@
 | [F3.2 — Form controls](F3.2-form-controls.md) | Closed | release-1 | 1 Closed |
 | [F3.3 — Feedback: states, badges, toast and progress](F3.3-feedback.md) | Closed | release-1 | 1 Closed |
 | [F3.4 — Toolbar, selection chip and tabs](F3.4-toolbar-and-selection.md) | Closed | release-1 | 1 Closed |
-| [F3.5 — Virtual data grid](F3.5-data-grid.md) | Active | release-1 | 1 New · 1 Closed |
+| [F3.5 — Virtual data grid](F3.5-data-grid.md) | Closed | release-1 | 2 Closed |
 | [F3.6 — Command palette](F3.6-command-palette.md) | Closed | release-1 | 1 Closed |
 | [F3.7 — File drop zone](F3.7-file-drop.md) | New | — | 1 New |
 
@@ -33,7 +33,7 @@ records what it adopted.
 
 ## Status at 2026-12-13
 
-ngkit shipped every primitive here, and apollo pins it at 0.9 through
+ngkit shipped every primitive here, and apollo has pinned it since 0.9 through
 [S1.11.1](../E1-backend-foundation/F1.11-current-kiln-and-ngkit.md#s1111-current-kiln-ngkit-and-pykit).
 Each feature's *Adopted at* section names what apollo imports and where ngkit
 differs from the requirements.
@@ -43,6 +43,8 @@ differs from the requirements.
 | 0.7.0 (2026-12-07) | overlays, feedback, form controls, toolbar, selection chip and tabs (ngkit E9), the virtual grid (ngkit E20), and the command registry and palette |
 | 0.8.0 (2026-12-09) | file drop zone, theme toggle on `ColorModeService`, dropdown menu; first npm release |
 | 0.9.0 (2026-12-12) | packaging only, with no API change |
+| 0.10.0 (2026-12-21) | disabled tabs, tooltip, time range, slider; grid column resize and fixed columns |
+| 0.11.0 (2026-12-27) | segmented control, popover, single-choice menu items, start-edge drawer; grid row clicks, focused row, row reordering and divider tokens |
 
 ## Order apollo needs them
 

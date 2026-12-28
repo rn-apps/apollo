@@ -69,4 +69,22 @@ describe('ngkit grid', () => {
     expect(await (await rowAt(6)).isSelected()).toBe(true);
     expect(await (await rowAt(1)).isSelected()).toBe(false);
   });
+
+  it('S3.5.2: click still selects', async () => {
+    const fixture = TestBed.createComponent(Host);
+    for (let i = 0; i < 3; i++) {
+      fixture.detectChanges();
+      await fixture.whenStable();
+    }
+    const grid = await TestbedHarnessEnvironment.harnessForFixture(
+      fixture,
+      GridHarness,
+    );
+    const [first, second] = await grid.getRows();
+    await first.click();
+    await second.click();
+    expect(await first.isSelected()).toBe(false);
+    expect(await second.isSelected()).toBe(true);
+    expect(fixture.componentInstance.selection.count()).toBe(1);
+  });
 });
