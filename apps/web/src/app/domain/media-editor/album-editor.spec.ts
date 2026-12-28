@@ -111,6 +111,7 @@ const common: BulkCommon = {
     comp: { value: false },
     labels: { value: [] },
   },
+  missing: [],
 };
 
 const plan: Plan = {

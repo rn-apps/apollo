@@ -1,3 +1,4 @@
+import { NgTemplateOutlet } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -35,6 +36,7 @@ const asText = (v: TagValue): string => (v === null ? '' : String(v));
   selector: 'app-bulk-form',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
+    NgTemplateOutlet,
     RnfChipsInput,
     RnfControl,
     RnfField,
@@ -51,59 +53,94 @@ const asText = (v: TagValue): string => (v === null ? '' : String(v));
       </rnf-state-block>
     }
     @if (common(); as c) {
-      @for (field of editable(c); track field.key) {
-        <rnf-field [label]="field.label">
-          @if (field.kind === 'list') {
-            <rnf-tri-state
-              #f
-              [initial]="listInitial(c, field)"
-              [state]="listState(field.key)"
-              (stateChange)="setState(field.key, $event)"
-              [isBlank]="listBlank"
-              [equals]="listEquals"
-              [format]="listFormat"
-              mixedLabel="Mixed"
-              [clearLabel]="'Clear ' + field.label">
-              <rnf-chips-input
-                [values]="f.draft() ?? []"
-                (valuesChange)="f.edit([...$event])"
-                removeLabel="Remove" />
-            </rnf-tri-state>
-          } @else if (field.kind === 'boolean') {
-            <rnf-tri-state
-              #f
-              [initial]="textInitial(c, field)"
-              [state]="textState(field.key)"
-              (stateChange)="setState(field.key, $event)"
-              mixedLabel="Mixed"
-              [clearLabel]="'Clear ' + field.label">
-              <select
-                rnfControl
-                [value]="f.draft() ?? ''"
-                (change)="f.edit($any($event.target).value)">
-                <option value="">{{ f.placeholder() ?? '' }}</option>
-                <option value="true">Yes</option>
-                <option value="false">No</option>
-              </select>
-            </rnf-tri-state>
-          } @else {
-            <rnf-tri-state
-              #f
-              [initial]="textInitial(c, field)"
-              [state]="textState(field.key)"
-              (stateChange)="setState(field.key, $event)"
-              mixedLabel="Mixed"
-              [clearLabel]="'Clear ' + field.label">
-              <input
-                rnfControl
-                [value]="f.draft() ?? ''"
-                [placeholder]="f.placeholder() ?? ''"
-                (input)="f.edit($any($event.target).value)" />
-            </rnf-tri-state>
+      @let shown = groups(c);
+      @if (shown.missing.length > 0) {
+        <fieldset>
+          <legend class="font-semibold">Missing</legend>
+          @for (entry of shown.missing; track entry.field.key) {
+            <ng-container
+              [ngTemplateOutlet]="control"
+              [ngTemplateOutletContext]="{
+                $implicit: entry.field,
+                common: c,
+                label: entry.field.label + ', missing on ' + entry.count,
+              }" />
+            @if (entry.count < targets().length) {
+              <label class="flex items-center gap-2 pb-2">
+                <input
+                  type="checkbox"
+                  [checked]="!everywhere().has(entry.field.key)"
+                  (change)="
+                    setOnlyMissing(entry.field.key, $any($event.target).checked)
+                  " />
+                Only where missing
+              </label>
+            }
           }
-        </rnf-field>
+        </fieldset>
+      }
+      @for (field of shown.others; track field.key) {
+        <ng-container
+          [ngTemplateOutlet]="control"
+          [ngTemplateOutletContext]="{
+            $implicit: field,
+            common: c,
+            label: field.label,
+          }" />
       }
     }
+    <ng-template #control let-field let-c="common" let-label="label">
+      <rnf-field [label]="label">
+        @if (field.kind === 'list') {
+          <rnf-tri-state
+            #f
+            [initial]="listInitial(c, field)"
+            [state]="listState(field.key)"
+            (stateChange)="setState(field.key, $event)"
+            [isBlank]="listBlank"
+            [equals]="listEquals"
+            [format]="listFormat"
+            mixedLabel="Mixed"
+            [clearLabel]="'Clear ' + field.label">
+            <rnf-chips-input
+              [values]="f.draft() ?? []"
+              (valuesChange)="f.edit([...$event])"
+              removeLabel="Remove" />
+          </rnf-tri-state>
+        } @else if (field.kind === 'boolean') {
+          <rnf-tri-state
+            #f
+            [initial]="textInitial(c, field)"
+            [state]="textState(field.key)"
+            (stateChange)="setState(field.key, $event)"
+            mixedLabel="Mixed"
+            [clearLabel]="'Clear ' + field.label">
+            <select
+              rnfControl
+              [value]="f.draft() ?? ''"
+              (change)="f.edit($any($event.target).value)">
+              <option value="">{{ f.placeholder() ?? '' }}</option>
+              <option value="true">Yes</option>
+              <option value="false">No</option>
+            </select>
+          </rnf-tri-state>
+        } @else {
+          <rnf-tri-state
+            #f
+            [initial]="textInitial(c, field)"
+            [state]="textState(field.key)"
+            (stateChange)="setState(field.key, $event)"
+            mixedLabel="Mixed"
+            [clearLabel]="'Clear ' + field.label">
+            <input
+              rnfControl
+              [value]="f.draft() ?? ''"
+              [placeholder]="f.placeholder() ?? ''"
+              (input)="f.edit($any($event.target).value)" />
+          </rnf-tri-state>
+        }
+      </rnf-field>
+    </ng-template>
   `,
 })
 export class BulkForm {
@@ -118,6 +155,8 @@ export class BulkForm {
   protected readonly states = signal<
     Readonly<Record<string, RnfTriState<FieldDraft>>>
   >({});
+  /** The missing fields whose "Only where missing" is off. */
+  protected readonly everywhere = signal<ReadonlySet<string>>(new Set());
   protected readonly loadFailure = signal<{ error: unknown } | null>(null);
   protected readonly message = problemMessage;
   protected readonly untouched: RnfTriState<FieldDraft> = {
@@ -139,6 +178,7 @@ export class BulkForm {
         this.common.set(null);
         this.loadFailure.set(null);
         this.states.set({});
+        this.everywhere.set(new Set());
         this.operations.emit([]);
         void this.adapter()
           .common(targets)
@@ -160,6 +200,20 @@ export class BulkForm {
       ? keys.flatMap((key) => common.fields.filter((f) => f.key === key))
       : common.fields;
     return fields.filter((f) => !f.readOnly);
+  }
+
+  /** The shown fields that some target lacks, in the API's order, and the rest. */
+  protected groups(common: BulkCommon): {
+    missing: { field: FieldDescriptor; count: number }[];
+    others: FieldDescriptor[];
+  } {
+    const fields = this.editable(common);
+    const missing = common.missing.flatMap(({ key, count }) => {
+      const field = fields.find((f) => f.key === key);
+      return field ? [{ field, count }] : [];
+    });
+    const keys = new Set(missing.map((m) => m.field.key));
+    return { missing, others: fields.filter((f) => !keys.has(f.key)) };
   }
 
   protected textInitial(
@@ -192,9 +246,38 @@ export class BulkForm {
 
   protected setState(key: string, state: RnfTriState<FieldDraft>): void {
     this.states.update((s) => ({ ...s, [key]: state }));
+    this.emit();
+  }
+
+  protected setOnlyMissing(key: string, only: boolean): void {
+    this.everywhere.update((keys) => {
+      const next = new Set(keys);
+      if (only) next.delete(key);
+      else next.add(key);
+      return next;
+    });
+    this.emit();
+  }
+
+  private emit(): void {
     const common = this.common();
+    const operations = compileOperations(
+      common ? this.editable(common) : [],
+      this.states(),
+    );
+    const targets = this.targets().length;
+    // Only a field that some targets have can be limited to the others.
+    const partly = new Set(
+      common?.missing.filter((m) => m.count < targets).map((m) => m.key),
+    );
     this.operations.emit(
-      compileOperations(common ? this.editable(common) : [], this.states()),
+      operations.map((op) =>
+        op.op === 'set' &&
+        partly.has(op.field) &&
+        !this.everywhere().has(op.field)
+          ? { ...op, onlyMissing: true }
+          : op,
+      ),
     );
   }
 }

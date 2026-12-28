@@ -85,6 +85,7 @@ describe('track bulk adapter', () => {
       });
     req.flush({
       scopeCount: 3,
+      missing: {},
       fields: {
         album: common(true, 3, 1, 'First'),
         title: common(false, 3, 3),

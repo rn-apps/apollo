@@ -37,8 +37,7 @@ import { inboxSource } from './inbox-source';
       columns="inbox"
       searchPlaceholder="Search the inbox…"
       [emptyText]="searching() ? 'No files match' : 'Nothing waiting'"
-      [emptyHint]="searching() ? null : hint"
-      [hiddenActions]="['edit']" />
+      [emptyHint]="searching() ? null : hint" />
   `,
 })
 export class InboxPage {

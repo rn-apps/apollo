@@ -67,6 +67,11 @@ export function inboxAudioUrl(path: string): string {
   return `/v1/inbox/audio?path=${encodeURIComponent(path)}`;
 }
 
+/** The fields a staged file has: the API cannot stage a mood. */
+export const stagedFields = (
+  fields: readonly FieldDescriptor[],
+): FieldDescriptor[] => fields.filter((d) => d.key !== 'mood');
+
 function toCheck(
   file: InboxDetailOut,
   fields: readonly FieldDescriptor[],
@@ -102,8 +107,7 @@ export class InboxMediaAdapter implements MediaAdapter {
       map(([res, all]): MediaItem => {
         const file = res.data;
         const record = file as Record<string, unknown>;
-        // The API cannot stage a mood.
-        const fields = all.filter((d) => d.key !== 'mood');
+        const fields = stagedFields(all);
         return {
           target,
           path: file.path,

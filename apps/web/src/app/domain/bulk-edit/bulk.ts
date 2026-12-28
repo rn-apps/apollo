@@ -1,5 +1,6 @@
 import { InjectionToken, Signal } from '@angular/core';
 import { RnfTriState, RnfTriStateInitial } from '@rn-forge/ng-tailwind';
+import type { CommonTagOut, CommonTagsOut } from '../../api/client';
 import { ApplyResult } from '../dry-run/dry-run-flow';
 import {
   Capability,
@@ -11,13 +12,53 @@ import {
 
 /** One edit to apply to every target (ADR-0012); there is no "clear on blank". */
 export type BulkOperation =
-  | { op: 'set'; field: string; value: TagValue }
+  | { op: 'set'; field: string; value: TagValue; onlyMissing?: boolean }
   | { op: 'delete'; field: string };
 
 /** The targets' fields and their shared value, or the values they differ in. */
 export interface BulkCommon {
   fields: FieldDescriptor[];
   values: Record<string, RnfTriStateInitial<TagValue>>;
+  /** The required fields that some target lacks, with how many do. */
+  missing: { key: string; count: number }[];
+}
+
+/** The API reports counts, not the distinct values, so a mixed text stands for them. */
+function initialValue(
+  field: FieldDescriptor,
+  common: CommonTagOut | undefined,
+  scopeCount: number,
+  noun: string,
+): RnfTriStateInitial<TagValue> {
+  const list = field.kind === 'list';
+  if (common?.uniform) return { value: common.value };
+  const present = common?.presentCount ?? 0;
+  if (!common || present === 0) return { value: list ? [] : null };
+  const text =
+    present < scopeCount
+      ? `Set on ${present} of ${scopeCount} ${noun}`
+      : `${common.distinctCount} different values`;
+  return { mixed: [list ? [text] : text] };
+}
+
+/** A common-tags answer as the form's; `noun` names the targets, in the plural. */
+export function toBulkCommon(
+  fields: FieldDescriptor[],
+  out: CommonTagsOut,
+  noun: string,
+): BulkCommon {
+  return {
+    fields,
+    values: Object.fromEntries(
+      fields.map((f) => [
+        f.key,
+        initialValue(f, out.fields[f.key], out.scopeCount, noun),
+      ]),
+    ),
+    missing: Object.entries(out.missing)
+      .filter(([, count]) => count > 0)
+      .map(([key, count]) => ({ key, count })),
+  };
 }
 
 /** Everything the bulk edit panel does goes through its adapter. */

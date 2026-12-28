@@ -254,6 +254,8 @@ export type CommonTagOut = {
  * CommonTagsOut
  *
  * Every editable field over a selection, keyed by descriptor name.
+ *
+ * `missing` counts, for each required tag, the files that lack it.
  */
 export type CommonTagsOut = {
     /**
@@ -261,6 +263,12 @@ export type CommonTagsOut = {
      */
     fields: {
         [key: string]: CommonTagOut;
+    };
+    /**
+     * Missing
+     */
+    missing: {
+        [key: string]: number;
     };
     /**
      * Scopecount
@@ -1417,13 +1425,17 @@ export type ReplaceOp = {
 /**
  * SetOp
  *
- * Make the field `value`.
+ * Make the field `value`; with `only_missing`, only where it is blank.
  */
 export type SetOp = {
     /**
      * Field
      */
     field: string;
+    /**
+     * Onlymissing
+     */
+    onlyMissing?: boolean;
     /**
      * Op
      */

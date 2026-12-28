@@ -160,7 +160,10 @@ async def create_bulk_edit(
         JobType.BULK_EDIT,
         {
             "ids": [item.id for item in plan.items],
-            "operations": [o.model_dump(mode="json") for o in body.operations],
+            "operations": [
+                o.model_dump(mode="json", exclude_defaults=True)
+                for o in body.operations
+            ],
         },
     )
     response.status_code = 202

@@ -84,6 +84,7 @@ function byTarget() {
       answer(id).resolve({
         fields: [{ key: 'title', label: 'Title', kind: 'text' }],
         values: { title: { value: title } },
+        missing: [],
       });
       await settle();
     },
@@ -101,7 +102,94 @@ function files(dir: string): string[] {
   });
 }
 
+const targets: MediaTarget[] = [1, 2, 3].map((id) => ({ kind: 'track', id }));
+
+/** A bulk adapter over text fields, of which `missing` are lacked by that many. */
+function lacking(missing: BulkCommon['missing']): BulkAdapter {
+  const keys = ['title', 'language', 'genres'];
+  return {
+    common: () =>
+      Promise.resolve({
+        fields: keys.map((key) => ({
+          key,
+          label: key[0].toUpperCase() + key.slice(1),
+          kind: 'text' as const,
+        })),
+        values: Object.fromEntries(keys.map((key) => [key, { value: null }])),
+        missing,
+      }),
+  } as unknown as BulkAdapter;
+}
+
+const checkboxes = (el: HTMLElement) =>
+  Array.from(el.querySelectorAll<HTMLInputElement>('input[type=checkbox]'));
+
+async function typeInto(el: HTMLElement, label: string, value: string) {
+  const input = Array.from(el.querySelectorAll('rnf-field'))
+    .find((f) => f.querySelector('label')?.textContent?.trim() === label)!
+    .querySelector('input') as HTMLInputElement;
+  input.value = value;
+  input.dispatchEvent(new Event('input'));
+  await settle();
+}
+
 describe('BulkForm', () => {
+  it('S8.2.4: missing first', async () => {
+    const form = create(
+      lacking([
+        { key: 'genres', count: 3 },
+        { key: 'language', count: 2 },
+      ]),
+      targets,
+    );
+    await settle();
+    const group = form.el.querySelector('fieldset')!;
+    expect(group.querySelector('legend')?.textContent?.trim()).toBe('Missing');
+    const inGroup = Array.from(group.querySelectorAll('rnf-field label')).map(
+      (l) => l.textContent?.trim(),
+    );
+    expect(inGroup).toEqual(['Genres, missing on 3', 'Language, missing on 2']);
+    expect(form.labels()).toEqual([...inGroup, 'Title']);
+  });
+
+  it('S8.2.4: only missing', async () => {
+    const form = create(
+      lacking([
+        { key: 'genres', count: 3 },
+        { key: 'language', count: 2 },
+      ]),
+      targets,
+    );
+    await settle();
+    const [box, ...rest] = checkboxes(form.el);
+    expect(rest).toEqual([]);
+    expect(box.closest('label')?.textContent?.trim()).toBe(
+      'Only where missing',
+    );
+    expect(box.checked).toBe(true);
+
+    await typeInto(form.el, 'Language, missing on 2', 'eng');
+    await typeInto(form.el, 'Genres, missing on 3', 'Jazz');
+    const genres = { op: 'set', field: 'genres', value: 'Jazz' };
+    const language = { op: 'set', field: 'language', value: 'eng' };
+    expect(form.emitted[form.emitted.length - 1]).toEqual([
+      { ...language, onlyMissing: true },
+      genres,
+    ]);
+
+    box.click();
+    await settle();
+    expect(form.emitted[form.emitted.length - 1]).toEqual([language, genres]);
+  });
+
+  it('S8.2.4: nothing missing', async () => {
+    const form = create(lacking([]), targets);
+    await settle();
+    expect(form.el.querySelector('fieldset')).toBeNull();
+    expect(checkboxes(form.el)).toEqual([]);
+    expect(form.labels()).toEqual(['Title', 'Language', 'Genres']);
+  });
+
   it('S4.1.10: form', async () => {
     const fake = createFakeBulkAdapter({
       items: [{ target: first[0], tags: { title: 'A', year: 1958 } }],

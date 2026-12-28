@@ -274,7 +274,6 @@ describe('inbox page', () => {
     await rows[0].toggleCheckbox();
     await rows[1].toggleCheckbox();
     await settle(harness.fixture);
-    expect(button(el, 'Edit 2')).toBeUndefined();
     button(el, 'Play 2')!.click();
     expect(play).toHaveBeenLastCalledWith([item1, item2]);
     expect(play).toHaveBeenCalledTimes(3);

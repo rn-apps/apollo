@@ -45,7 +45,7 @@ export function createFakeBulkAdapter(
       values[field.key] =
         all.length <= 1 ? { value: all[0] ?? null } : { mixed: all };
     }
-    return Promise.resolve({ fields, values });
+    return Promise.resolve({ fields, values, missing: [] });
   };
 
   const after = (before: TagValues, operations: readonly BulkOperation[]) => {

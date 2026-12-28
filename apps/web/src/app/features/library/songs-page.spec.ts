@@ -402,7 +402,7 @@ describe('songs page', () => {
     http
       .expectOne((r) => r.url.includes('/v1/fields'))
       .flush({ items: [desc('genres', 'list', 'Genres', 1)] });
-    common.flush({ scopeCount: 3, fields: {} });
+    common.flush({ scopeCount: 3, fields: {}, missing: {} });
     await next();
     expect(panelH2()).toBe('Edit 3 items');
 

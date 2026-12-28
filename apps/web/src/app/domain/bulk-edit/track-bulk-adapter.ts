@@ -1,9 +1,7 @@
 import { computed, inject, Injectable, Signal } from '@angular/core';
-import { RnfTriStateInitial } from '@rn-forge/ng-tailwind';
 import { firstValueFrom } from 'rxjs';
 import {
   bulkEditCreate,
-  CommonTagOut,
   commonTagsCreate,
   JobSubmitted,
   PlanOut,
@@ -11,39 +9,15 @@ import {
 import { LiveState } from '../../core/live/live-state';
 import { mediaCapabilities } from '../media/capabilities';
 import { TrackFields } from '../media/fields';
-import {
-  ApplyResult,
-  Capability,
-  FieldDescriptor,
-  MediaTarget,
-  Plan,
-  TagValue,
-} from '../media/media';
+import { ApplyResult, Capability, MediaTarget, Plan } from '../media/media';
 import { toPlan } from '../media/plan';
-import { BulkAdapter, BulkCommon, BulkOperation } from './bulk';
+import { BulkAdapter, BulkCommon, BulkOperation, toBulkCommon } from './bulk';
 
 function trackIds(targets: readonly MediaTarget[]): number[] {
   return targets.map((target) => {
     if (target.kind !== 'track') throw new Error('Bulk edit takes tracks only');
     return target.id;
   });
-}
-
-/** The API reports counts, not the distinct values, so a mixed text stands for them. */
-function initialValue(
-  field: FieldDescriptor,
-  common: CommonTagOut | undefined,
-  scopeCount: number,
-): RnfTriStateInitial<TagValue> {
-  const list = field.kind === 'list';
-  if (common?.uniform) return { value: common.value };
-  const present = common?.presentCount ?? 0;
-  if (!common || present === 0) return { value: list ? [] : null };
-  const text =
-    present < scopeCount
-      ? `Set on ${present} of ${scopeCount} tracks`
-      : `${common.distinctCount} different values`;
-  return { mixed: [list ? [text] : text] };
 }
 
 /** Edits many library tracks' tags through the bulk-edit route. */
@@ -61,13 +35,7 @@ export class TrackBulkAdapter implements BulkAdapter {
       commonTagsCreate({ body: { ids }, throwOnError: true }),
       firstValueFrom(this.fields.descriptors()),
     ]);
-    const { fields: found, scopeCount } = res.data;
-    return {
-      fields,
-      values: Object.fromEntries(
-        fields.map((f) => [f.key, initialValue(f, found[f.key], scopeCount)]),
-      ),
-    };
+    return toBulkCommon(fields, res.data, 'tracks');
   }
 
   apply(

@@ -8,6 +8,7 @@ from typing import Any
 from rn_forge.web import WireModel
 
 from apollo_api.index.fields import FieldDescriptor
+from apollo_api.validation.check import REQUIRED_TAGS, RequiredTag, is_blank
 from apollo_api.workflows.plans import TagValue
 
 
@@ -21,10 +22,14 @@ class CommonTagOut(WireModel):
 
 
 class CommonTagsOut(WireModel):
-    """Every editable field over a selection, keyed by descriptor name."""
+    """Every editable field over a selection, keyed by descriptor name.
+
+    `missing` counts, for each required tag, the files that lack it.
+    """
 
     scope_count: int
     fields: dict[str, CommonTagOut]
+    missing: dict[RequiredTag, int]
 
 
 def _absent(value: TagValue) -> bool:
@@ -56,5 +61,9 @@ def common_tags(
             d.name: _common_tag([track[d.name] for track in tracks])
             for d in descriptors
             if not d.read_only
+        },
+        missing={
+            tag: sum(is_blank(track.get(tag)) for track in tracks)
+            for tag in REQUIRED_TAGS
         },
     )

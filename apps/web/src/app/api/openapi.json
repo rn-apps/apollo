@@ -417,13 +417,31 @@
         "type": "object"
       },
       "CommonTagsOut": {
-        "description": "Every editable field over a selection, keyed by descriptor name.",
+        "description": "Every editable field over a selection, keyed by descriptor name.\n\n`missing` counts, for each required tag, the files that lack it.",
         "properties": {
           "fields": {
             "additionalProperties": {
               "$ref": "#/components/schemas/CommonTagOut"
             },
             "title": "Fields",
+            "type": "object"
+          },
+          "missing": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "propertyNames": {
+              "enum": [
+                "title",
+                "album",
+                "albumartist",
+                "artist",
+                "genres",
+                "composers",
+                "language"
+              ]
+            },
+            "title": "Missing",
             "type": "object"
           },
           "scopeCount": {
@@ -433,7 +451,8 @@
         },
         "required": [
           "scopeCount",
-          "fields"
+          "fields",
+          "missing"
         ],
         "title": "CommonTagsOut",
         "type": "object"
@@ -2361,11 +2380,16 @@
         "type": "object"
       },
       "SetOp": {
-        "description": "Make the field `value`.",
+        "description": "Make the field `value`; with `only_missing`, only where it is blank.",
         "properties": {
           "field": {
             "title": "Field",
             "type": "string"
+          },
+          "onlyMissing": {
+            "default": false,
+            "title": "Onlymissing",
+            "type": "boolean"
           },
           "op": {
             "const": "set",

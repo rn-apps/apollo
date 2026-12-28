@@ -34,17 +34,17 @@ class CheckOut(WireModel):
     leftovers: list[str]
 
 
-def _is_blank(value: Any) -> bool:
+def is_blank(value: Any) -> bool:
     """Whether a tag value holds no text."""
     if isinstance(value, list):
-        return all(_is_blank(entry) for entry in cast("list[Any]", value))
+        return all(is_blank(entry) for entry in cast("list[Any]", value))
     return value is None or (isinstance(value, str) and not value.strip())
 
 
 def check_tags(values: Mapping[str, Any], leftovers: Iterable[str]) -> CheckOut:
     """Say which required tags `values` lacks; leftovers never change the state."""
     missing: list[RequiredTag] = [
-        tag for tag in REQUIRED_TAGS if _is_blank(values.get(tag))
+        tag for tag in REQUIRED_TAGS if is_blank(values.get(tag))
     ]
     return CheckOut(
         state="needs-tags" if missing else "ready",

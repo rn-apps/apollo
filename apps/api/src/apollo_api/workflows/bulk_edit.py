@@ -14,6 +14,7 @@ from rn_forge.web import WireModel, field_error
 from apollo_api.index.dto import track_out
 from apollo_api.index.fields import FIELD_DESCRIPTORS
 from apollo_api.platform.errors import FileMissingError
+from apollo_api.validation.check import is_blank
 from apollo_api.workflows.plans import (
     PlanItemOut,
     RefusalOut,
@@ -27,11 +28,12 @@ _BY_NAME = {d.name: d for d in FIELD_DESCRIPTORS}
 
 
 class SetOp(WireModel):
-    """Make the field `value`."""
+    """Make the field `value`; with `only_missing`, only where it is blank."""
 
     op: Literal["set"]
     field: str
     value: TagValue
+    only_missing: bool = False
 
 
 class DeleteOp(WireModel):
@@ -164,6 +166,8 @@ def _replace(value: TagValue, operation: ReplaceOp) -> TagValue:
 def _apply(value: Any, operation: Operation) -> TagValue:
     match operation:
         case SetOp():
+            if operation.only_missing and not is_blank(value):
+                return value
             return operation.value
         case DeleteOp():
             kind = _BY_NAME[operation.field].kind
