@@ -60,7 +60,8 @@ import { urlState } from '../../core/url-state';
 import { Viewport } from '../../core/viewport';
 import { BULK_ADAPTERS } from '../bulk-edit/bulk';
 import { BulkEdit } from '../bulk-edit/bulk-edit';
-import { MediaEditor } from '../media-editor/media-editor';
+import { ItemTarget } from '../details/details';
+import { ListFrame } from '../details/list-frame';
 import { Capability, MediaTarget, TagValue } from '../media/media';
 import { displayTitle } from '../media/display-title';
 import { decodeTarget, encodeTarget } from '../media/target-codec';
@@ -106,6 +107,7 @@ export const PLAY_ALL_LIMIT = 500;
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'flex flex-col' },
   imports: [
+    ListFrame,
     RnfGrid,
     RnfGridColumn,
     RnfGridColumnManager,
@@ -262,99 +264,106 @@ export const PLAY_ALL_LIMIT = 500;
           (columnStateChange)="onColumns($event)" />
       }
     </div>
-    <rnf-grid
-      #grid
+    <app-list-frame
+      #frame
       class="min-h-0 flex-1"
-      [columnState]="gridColumns()"
-      (columnStateChange)="onColumns($event)"
-      [resizable]="!phone()"
-      [list]="list"
-      [selection]="selection"
-      (rowActivate)="activate($event.row)"
-      [sort]="sort()"
-      (sortChange)="onSort($event)">
-      @for (col of columnSet(); track col.id) {
-        <rnf-grid-column
-          [id]="col.id"
-          [header]="col.header"
-          [width]="col.width"
-          [sortable]="col.sortable"
-          [align]="col.align"
-          [visible]="col.visible"
-          [hideable]="col.hideable">
-          <ng-template [rnfGridCell]="list" let-row>
-            @let value = row.values[col.id];
-            @if (col.cell === 'title') {
-              <div
-                data-testid="title-cell"
-                class="flex w-full min-w-0 items-center gap-2">
-                <div class="min-w-0 flex-1 leading-tight">
-                  <div class="truncate">{{ title(row) }}</div>
-                  @if (filled(row.values['artist']); as artist) {
-                    <div
-                      data-testid="title-artist"
-                      class="truncate text-xs text-muted">
-                      {{ artist }}
-                    </div>
+      [siblings]="siblings()"
+      (played)="playTarget($event)">
+      <rnf-grid
+        #grid
+        class="min-h-0 min-w-0 flex-1"
+        [columnState]="gridColumns()"
+        (columnStateChange)="onColumns($event)"
+        [resizable]="!phone()"
+        [list]="list"
+        [selection]="selection"
+        (rowFocus)="frame.show($event?.row?.target ?? null)"
+        (rowActivate)="frame.activate($event.row.target)"
+        [sort]="sort()"
+        (sortChange)="onSort($event)">
+        @for (col of columnSet(); track col.id) {
+          <rnf-grid-column
+            [id]="col.id"
+            [header]="col.header"
+            [width]="col.width"
+            [sortable]="col.sortable"
+            [align]="col.align"
+            [visible]="col.visible"
+            [hideable]="col.hideable">
+            <ng-template [rnfGridCell]="list" let-row>
+              @let value = row.values[col.id];
+              @if (col.cell === 'title') {
+                <div
+                  data-testid="title-cell"
+                  class="flex w-full min-w-0 items-center gap-2">
+                  <div class="min-w-0 flex-1 leading-tight">
+                    <div class="truncate">{{ title(row) }}</div>
+                    @if (filled(row.values['artist']); as artist) {
+                      <div
+                        data-testid="title-artist"
+                        class="truncate text-xs text-muted">
+                        {{ artist }}
+                      </div>
+                    }
+                  </div>
+                  @if (filled(row.values['format']); as format) {
+                    <rnf-status-badge
+                      class="flex-none"
+                      tone="neutral"
+                      [label]="format" />
                   }
                 </div>
-                @if (filled(row.values['format']); as format) {
-                  <rnf-status-badge
-                    class="flex-none"
-                    tone="neutral"
-                    [label]="format" />
-                }
-              </div>
-            } @else if (value === null || value === undefined) {
-              {{ missing }}
-            } @else {
-              @switch (col.cell) {
-                @case ('duration') {
-                  {{ number(value) | duration }}
-                }
-                @case ('list') {
-                  {{ listText(value) }}
-                }
-                @case ('bitrate') {
-                  {{ kbps(value) }}
-                }
-                @case ('path') {
-                  <span class="font-mono">{{ value }}</span>
-                }
-                @default {
-                  {{ value }}
+              } @else if (value === null || value === undefined) {
+                {{ missing }}
+              } @else {
+                @switch (col.cell) {
+                  @case ('duration') {
+                    {{ number(value) | duration }}
+                  }
+                  @case ('list') {
+                    {{ listText(value) }}
+                  }
+                  @case ('bitrate') {
+                    {{ kbps(value) }}
+                  }
+                  @case ('path') {
+                    <span class="font-mono">{{ value }}</span>
+                  }
+                  @default {
+                    {{ value }}
+                  }
                 }
               }
-            }
-          </ng-template>
-        </rnf-grid-column>
-      }
-      <ng-template rnfGridEmpty>
-        <rnf-empty-state>
-          <h2 rnfStateHeading data-testid="workspace-empty">
-            {{ emptyMessage() }}
-          </h2>
-          @if (!requireNothing() && emptyLink(); as link) {
-            <div rnfStateActions>
-              <a
-                rnfButton
-                data-testid="workspace-empty-link"
-                [routerLink]="link.href">
-                {{ link.label }}
-              </a>
-            </div>
-          }
-        </rnf-empty-state>
-      </ng-template>
-      <ng-template rnfGridError let-error>
-        @if (!queryError()) {
-          <rnf-state-block tone="danger" live="assertive">
-            <h2 rnfStateHeading>Could not load</h2>
-            <p data-testid="workspace-error">{{ message(error) }}</p>
-          </rnf-state-block>
+            </ng-template>
+          </rnf-grid-column>
         }
-      </ng-template>
-    </rnf-grid>
+        <ng-template rnfGridEmpty>
+          <rnf-empty-state>
+            <h2 rnfStateHeading data-testid="workspace-empty">
+              {{ emptyMessage() }}
+            </h2>
+            @if (!requireNothing() && emptyLink(); as link) {
+              <div rnfStateActions>
+                <a
+                  rnfButton
+                  data-testid="workspace-empty-link"
+                  [routerLink]="link.href">
+                  {{ link.label }}
+                </a>
+              </div>
+            }
+          </rnf-empty-state>
+        </ng-template>
+        <ng-template rnfGridError let-error>
+          @if (!queryError()) {
+            <rnf-state-block tone="danger" live="assertive">
+              <h2 rnfStateHeading>Could not load</h2>
+              <p data-testid="workspace-error">{{ message(error) }}</p>
+            </rnf-state-block>
+          }
+        </ng-template>
+      </rnf-grid>
+    </app-list-frame>
   `,
 })
 export class Workspace implements OnInit {
@@ -446,7 +455,6 @@ export class Workspace implements OnInit {
   /** Whether a refresh has yet to load. */
   private refreshing = false;
   private readonly bulkEdit = inject(BulkEdit);
-  private readonly editor = inject(MediaEditor, { optional: true });
   private readonly adapters = inject(BULK_ADAPTERS, { optional: true });
   protected selection!: GridSelectionModel<MediaRow, string>;
   protected readonly count = computed(() => this.selection.count() ?? 0);
@@ -459,6 +467,9 @@ export class Workspace implements OnInit {
   });
   protected readonly selectedRows = computed(() =>
     this.list.rows().filter((row) => this.selection.isSelected(row)),
+  );
+  protected readonly siblings = computed(() =>
+    this.list.rows().map((r) => r.target),
   );
   protected readonly editCapability = computed((): Capability => {
     const adapter = this.adapters?.[this.source().kind];
@@ -624,11 +635,12 @@ export class Workspace implements OnInit {
     void this.bulkEdit.open(this.targets());
   }
 
-  protected activate(row: MediaRow): void {
-    void this.editor?.open(
-      row.target,
-      this.list.rows().map((r) => r.target),
-    );
+  /** Plays the row the details panel shows. */
+  protected playTarget(target: ItemTarget): void {
+    if (this.source().kind !== 'track') return;
+    const id = encodeTarget(target as MediaTarget);
+    const row = this.list.rows().find((r) => this.list.rowId(r) === id);
+    if (row) this.player.play([trackPlayerItem(row)]);
   }
 
   protected onSort(sorts: readonly SortState[] | undefined): void {

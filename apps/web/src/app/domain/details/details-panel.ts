@@ -7,7 +7,7 @@ import {
   output,
 } from '@angular/core';
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
-import { problemMessage } from '@rn-forge/ng/core';
+import { hasProblemType, problemMessage } from '@rn-forge/ng/core';
 import {
   RnfButton,
   RnfStateBlock,
@@ -16,7 +16,13 @@ import {
 import { catchError, map, Observable, of, switchMap, timer } from 'rxjs';
 import { Artwork } from '../media/artwork';
 import { CheckBadge } from '../media/check-badge';
-import { Details, DETAILS_SOURCES, Fact, ItemTarget } from './details';
+import {
+  Details,
+  DETAILS_SOURCES,
+  DetailsAction,
+  Fact,
+  ItemTarget,
+} from './details';
 
 /** How long a target has to stay before it is loaded. */
 const LOAD_DELAY_MS = 150;
@@ -31,7 +37,7 @@ type Shown =
   imports: [Artwork, CheckBadge, RnfButton, RnfStateBlock, RnfStateHeading],
   template: `
     <section aria-label="Details" class="flex flex-col gap-3">
-      @if (target() === null) {
+      @if (target() === null || gone()) {
         <p>Select a row to see its details</p>
       } @else if (error(); as failure) {
         <rnf-state-block tone="danger">
@@ -72,17 +78,17 @@ type Shown =
           </div>
         }
         <div class="flex gap-2">
-          @if (shown.details.actions.includes('play')) {
+          @if (offers(shown.details, 'play')) {
             <button type="button" rnfButton (click)="played.emit(shown.target)">
               Play
             </button>
           }
-          @if (shown.details.actions.includes('open')) {
+          @if (offers(shown.details, 'open')) {
             <button type="button" rnfButton (click)="opened.emit(shown.target)">
               Open
             </button>
           }
-          @if (shown.details.actions.includes('edit')) {
+          @if (offers(shown.details, 'edit')) {
             <button type="button" rnfButton (click)="edited.emit(shown.target)">
               Edit
             </button>
@@ -98,6 +104,10 @@ export class DetailsPanel {
   readonly target = input.required<ItemTarget | null>();
   /** The keys of the facts to show, in order; null shows all. */
   readonly facts = input<readonly string[] | null>(null);
+  /** Buttons to leave out. */
+  readonly hidden = input<readonly DetailsAction[]>([]);
+  /** A change loads the target again; what is shown stays until the answer. */
+  readonly version = input(0);
 
   readonly played = output<ItemTarget>();
   readonly opened = output<ItemTarget>();
@@ -105,9 +115,16 @@ export class DetailsPanel {
 
   protected readonly message = problemMessage;
 
+  private readonly request = computed(() => ({
+    target: this.target(),
+    version: this.version(),
+  }));
+
   private readonly shown = toSignal(
-    toObservable(this.target).pipe(
-      switchMap((target) => (target === null ? of(null) : this.load(target))),
+    toObservable(this.request).pipe(
+      switchMap(({ target }) =>
+        target === null ? of(null) : this.load(target),
+      ),
     ),
     { initialValue: null },
   );
@@ -116,6 +133,11 @@ export class DetailsPanel {
     const shown = this.shown();
     return shown && 'error' in shown ? shown : null;
   });
+
+  /** Whether the item no longer exists. */
+  protected readonly gone = computed(() =>
+    hasProblemType(this.error()?.error, '/problems/not-found'),
+  );
 
   protected readonly item = computed(() => {
     const shown = this.shown();
@@ -128,6 +150,10 @@ export class DetailsPanel {
     if (keys === null) return all;
     return keys.flatMap((key) => all.filter((f) => f.key === key));
   });
+
+  protected offers(details: Details, action: DetailsAction): boolean {
+    return details.actions.includes(action) && !this.hidden().includes(action);
+  }
 
   private load(target: ItemTarget): Observable<Shown> {
     return timer(LOAD_DELAY_MS).pipe(

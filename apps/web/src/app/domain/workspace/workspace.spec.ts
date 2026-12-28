@@ -14,9 +14,12 @@ import {
 } from '@rn-forge/ng-tailwind/testing';
 import { BULK_ADAPTERS } from '../bulk-edit/bulk';
 import { BulkEdit } from '../bulk-edit/bulk-edit';
+import { provideMediaDetails } from '../details/media-details';
+import { MEDIA_ADAPTERS } from '../media/media';
 import { MediaEditor } from '../media-editor/media-editor';
 import { Player } from '../player/player';
 import { trackPlayerItem } from '../player/track-item';
+import { fakeAdapters, fakeItems } from '../testing/fake-media-adapter';
 import {
   createFakeMediaList,
   FakeMediaList,
@@ -126,6 +129,53 @@ describe('workspace', () => {
         'rnf-toolbar button',
       ),
     ).find((b) => b.textContent?.trim() === text);
+
+  it('S4.9.2: follows focus', async () => {
+    setWidth(1280);
+    try {
+      const rows = fakeMediaRows('track', 3);
+      const items = rows.map((row) => ({
+        ...fakeItems()[0],
+        target: row.target,
+        title: String(row.values['title']),
+      }));
+      const { fixture, grid } = await mount(
+        { source: createFakeMediaList({ rows }) },
+        '/library',
+        [
+          { provide: MEDIA_ADAPTERS, useValue: fakeAdapters({ items }) },
+          provideMediaDetails(),
+        ],
+      );
+      const play = vi
+        .spyOn(TestBed.inject(Player), 'play')
+        .mockImplementation(() => undefined);
+      const el = fixture.nativeElement as HTMLElement;
+      const panel = () => el.querySelector('app-details-panel')!;
+      const loaded = async () => {
+        await settle(fixture);
+        await new Promise((r) => setTimeout(r, 200));
+        await settle(fixture);
+      };
+
+      await (await rowAt(grid, 0)).click();
+      await loaded();
+      expect(panel().querySelector('h2')?.textContent?.trim()).toBe('Track 0');
+
+      el.querySelector('[role=row][data-row-index="0"]')!.dispatchEvent(
+        new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true }),
+      );
+      await loaded();
+      expect(panel().querySelector('h2')?.textContent?.trim()).toBe('Track 1');
+
+      Array.from(panel().querySelectorAll('button'))
+        .find((b) => b.textContent?.trim() === 'Play')!
+        .click();
+      expect(play).toHaveBeenCalledWith([trackPlayerItem(rows[1])]);
+    } finally {
+      setWidth(1024);
+    }
+  });
 
   it('S4.2.1: columns from set', async () => {
     const { grid } = await mount({

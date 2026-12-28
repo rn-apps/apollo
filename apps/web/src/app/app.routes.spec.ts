@@ -1,3 +1,5 @@
+import { readdirSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { provideHttpClient } from '@angular/common/http';
 import {
   HttpTestingController,
@@ -22,7 +24,9 @@ import { provideApiClient } from './core/api-client';
 import { LiveState } from './core/live/live-state';
 import { BULK_ADAPTERS } from './domain/bulk-edit/bulk';
 import { TrackBulkAdapter } from './domain/bulk-edit/track-bulk-adapter';
+import { DETAILS_SOURCES } from './domain/details/details';
 import { MediaEditor } from './domain/media-editor/media-editor';
+import { MEDIA_ADAPTERS } from './domain/media/media';
 import { AlbumPage } from './features/albums/album-page';
 import { AlbumsPage } from './features/albums/albums-page';
 import { FacetPage } from './features/facets/facet-page';
@@ -221,6 +225,64 @@ it('S4.2.10: search edits', async () => {
   expect(adapters?.track).toBeInstanceOf(TrackBulkAdapter);
   expect(injector.get(MediaEditor, null)).not.toBeNull();
   injector.destroy();
+});
+
+function sources(dir: string): string[] {
+  return readdirSync(dir, { withFileTypes: true }).flatMap((e) => {
+    const p = join(dir, e.name);
+    if (e.isDirectory()) return sources(p);
+    return p.endsWith('.ts') && !p.endsWith('.spec.ts') ? [p] : [];
+  });
+}
+
+it('S4.9.2: every track list', async () => {
+  TestBed.configureTestingModule({
+    providers: [
+      provideRouter([]),
+      provideHttpClient(),
+      provideHttpClientTesting(),
+      ...provideApiClient(),
+      provideCommandRegistry({}),
+      provideRnfToasts({ closeLabel: 'Dismiss' }),
+      {
+        provide: LiveState,
+        useValue: { status: signal(null), lastFrames: signal(new Map()) },
+      },
+    ],
+  });
+  await TestBed.inject(ApplicationInitStatus).donePromise;
+  const root = join(process.cwd(), 'apps/web/src/app');
+  const features = sources(join(root, 'features')).map((f) =>
+    readFileSync(f, 'utf8'),
+  );
+  const matched: string[] = [];
+  for (const route of appRoutes) {
+    if (!route.loadComponent) continue;
+    const page = (await route.loadComponent()) as { name: string };
+    const name = page.name.replace(/^_+/, '');
+    const declares = new RegExp(`export class ${name}\\b`);
+    const source = features.find((text) => declares.test(text));
+    if (!source?.includes('<app-workspace')) continue;
+    const injector = createEnvironmentInjector(
+      route.providers ?? [],
+      TestBed.inject(EnvironmentInjector),
+    );
+    expect(injector.get(MEDIA_ADAPTERS, null), route.path).not.toBeNull();
+    expect(injector.get(DETAILS_SOURCES, null), route.path).not.toBeNull();
+    injector.destroy();
+    matched.push(route.path ?? '');
+  }
+  expect(matched.length).toBeGreaterThanOrEqual(5);
+
+  const users = sources(root)
+    .filter((f) => readFileSync(f, 'utf8').includes('<app-details-panel'))
+    .map((f) =>
+      f
+        .slice(root.length + 1)
+        .split('\\')
+        .join('/'),
+    );
+  expect(users).toEqual(['domain/details/list-frame.ts']);
 });
 
 it('S2.5.6: flag matches route', async () => {
