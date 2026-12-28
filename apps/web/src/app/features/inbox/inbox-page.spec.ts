@@ -13,7 +13,7 @@ import {
   provideCommandRegistry,
   provideRnForgeCoreConfig,
 } from '@rn-forge/ng/core';
-import { provideRnfToasts } from '@rn-forge/ng-tailwind';
+import { provideRnfToasts, RnfToasts } from '@rn-forge/ng-tailwind';
 import { GridHarness } from '@rn-forge/ng-tailwind/testing';
 import type { InboxFileOut } from '../../api/client';
 import { provideApiClient } from '../../core/api-client';
@@ -306,5 +306,64 @@ describe('inbox page', () => {
     await settle(harness.fixture);
     expect(heading()).toBe('No files match');
     expect(hint()).toBeNull();
+  });
+
+  const isIntake = (r: { url: string }) => r.url.endsWith('/v1/intake/onboard');
+
+  const openImport = async (harness: RouterTestingHarness, el: HTMLElement) => {
+    button(el, 'Import file or folder')!.click();
+    await settle(harness.fixture);
+    return document.body.querySelector('app-import-dialog')!;
+  };
+
+  it('S8.5.2: hero action', async () => {
+    const { harness, el } = await open();
+    const dialog = await openImport(harness, el);
+    expect(dialog.querySelector('h2')?.textContent?.trim()).toBe(
+      'Import file or folder',
+    );
+    expect(dialog.querySelector('textarea')).not.toBeNull();
+    expect(dialog.textContent).toContain('One file or folder per line');
+  });
+
+  it('S8.5.2: progress', async () => {
+    const { harness, el, grid } = await open();
+    const navigate = vi
+      .spyOn(TestBed.inject(Router), 'navigate')
+      .mockResolvedValue(true);
+    const dialog = await openImport(harness, el);
+    const textarea = dialog.querySelector('textarea')!;
+    textarea.value = '/m/new.mp3';
+    textarea.dispatchEvent(new Event('input'));
+    await new Promise((r) => setTimeout(r, 450));
+    http.expectOne(isIntake).flush({
+      files: [{ path: '/m/new.mp3', size: 1 }],
+      fileCount: 1,
+      totalSize: 1,
+      truncated: false,
+      planToken: 't1',
+    });
+    await settle(harness.fixture);
+    button(dialog, 'Import 1 file')!.click();
+    await settle(harness.fixture);
+    http
+      .expectOne(isIntake)
+      .flush({ jobId: 'j1' }, { status: 202, statusText: 'Accepted' });
+    await settle(harness.fixture);
+    expect(document.body.querySelector('app-import-dialog')).toBeNull();
+
+    const toast = TestBed.inject(RnfToasts).toasts()[0].options;
+    expect(toast.message).toBe('Import started');
+    expect(toast.tone).toBe('success');
+    expect(toast.action?.label).toBe('View job');
+    toast.action!.run();
+    expect(navigate).toHaveBeenCalledWith(['/jobs', 'j1']);
+
+    TestBed.inject(Invalidation).invalidate('inbox');
+    await settle(harness.fixture);
+    http.expectOne(isList).flush(page([f1, f2, file('x/new.mp3')]));
+    await settle(harness.fixture);
+    const rows = await grid.getRows();
+    expect((await rows[2].getCellTexts())[1]).toContain('new.mp3');
   });
 });

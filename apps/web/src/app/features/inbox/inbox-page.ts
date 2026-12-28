@@ -1,18 +1,35 @@
-import { ChangeDetectionStrategy, Component, computed } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  inject,
+} from '@angular/core';
+import { Router } from '@angular/router';
+import { RnfButton, RnfModals, RnfToasts } from '@rn-forge/ng-tailwind';
+import { firstValueFrom } from 'rxjs';
 import { urlState } from '../../core/url-state';
 import { Workspace } from '../../domain/workspace/workspace';
 import { PageHero } from '../../shell/page-hero';
+import { ImportDialog } from './import-dialog';
 import { inboxSource } from './inbox-source';
 
-/** The Inbox page: the staged files in the workspace grid, read-only. */
+/** The Inbox page: the staged files in the workspace grid, and import into it. */
 @Component({
   selector: 'app-inbox-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'flex h-full min-h-0 flex-col' },
-  imports: [PageHero, Workspace],
+  imports: [PageHero, RnfButton, Workspace],
   template: `
     <app-page-hero title="Inbox">
       <span heroMeta>Files waiting to join the library</span>
+      <button
+        heroActions
+        type="button"
+        rnfButton
+        variant="primary"
+        (click)="importPaths()">
+        Import file or folder
+      </button>
     </app-page-hero>
     <app-workspace
       class="min-h-0 flex-1 px-4 py-4 md:px-8 md:py-5"
@@ -26,10 +43,30 @@ import { inboxSource } from './inbox-source';
 })
 export class InboxPage {
   private readonly url = urlState();
+  private readonly router = inject(Router);
+  private readonly modals = inject(RnfModals);
+  private readonly toasts = inject(RnfToasts);
   protected readonly source = inboxSource;
   protected readonly hint =
     'Imported and downloaded files arrive here before they join the library';
   protected readonly searching = computed(
     () => (this.url.q() ?? '').trim() !== '',
   );
+
+  protected async importPaths(): Promise<void> {
+    const ref = this.modals.open<ImportDialog, unknown, string | null>(
+      ImportDialog,
+      { size: 'dialog' },
+    );
+    const jobId = await firstValueFrom(ref.closed, { defaultValue: null });
+    if (!jobId) return;
+    this.toasts.show({
+      message: 'Import started',
+      tone: 'success',
+      action: {
+        label: 'View job',
+        run: () => void this.router.navigate(['/jobs', jobId]),
+      },
+    });
+  }
 }
