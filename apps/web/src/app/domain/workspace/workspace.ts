@@ -64,8 +64,10 @@ import { BulkEdit } from '../bulk-edit/bulk-edit';
 import { ItemTarget } from '../details/details';
 import { ListFrame } from '../details/list-frame';
 import { Artwork } from '../media/artwork';
+import { CheckBadge } from '../media/check-badge';
 import { Capability, MediaTarget, TagValue } from '../media/media';
 import { displayTitle } from '../media/display-title';
+import { MediaEditor } from '../media-editor/media-editor';
 import { decodeTarget, encodeTarget } from '../media/target-codec';
 import { Player } from '../player/player';
 import { playerItem } from '../player/track-item';
@@ -133,6 +135,7 @@ export const PLAY_ALL_LIMIT = 500;
     RouterLink,
     DurationPipe,
     Artwork,
+    CheckBadge,
   ],
   template: `
     <div class="flex flex-wrap items-end gap-x-4 gap-y-2 pb-3">
@@ -338,6 +341,13 @@ export const PLAY_ALL_LIMIT = 500;
                   class="aspect-square w-full"
                   [url]="artworkUrl(row)"
                   [size]="64" />
+              } @else if (col.cell === 'check' && row.state) {
+                <app-check-badge
+                  [state]="row.state"
+                  [missing]="row.missing ?? []"
+                  [limit]="2"
+                  [choosable]="true"
+                  (choose)="url.missing.set($event)" />
               } @else if (value === null || value === undefined) {
                 {{ missing }}
               } @else {
@@ -433,6 +443,7 @@ export class Workspace implements OnInit {
   private readonly modals = inject(RnfModals);
   private readonly storage = inject(LocalStorageService);
   private readonly player = inject(Player);
+  private readonly editor = inject(MediaEditor, { optional: true });
   private readonly layout = inject(Viewport).layout;
   protected readonly phone = computed(() => this.layout() === 'tabs');
   /** Whether Play all is fetching. */
@@ -504,6 +515,8 @@ export class Workspace implements OnInit {
   private refill = 0;
   /** Whether a refresh has yet to load. */
   private refreshing = false;
+  /** Whether a refresh waits for the drawer to close. */
+  private putOff = false;
   private readonly bulkEdit = inject(BulkEdit);
   private readonly adapters = inject(BULK_ADAPTERS, { optional: true });
   protected selection!: GridSelectionModel<MediaRow, string>;
@@ -585,7 +598,22 @@ export class Workspace implements OnInit {
       { injector: this.injector },
     )
       .pipe(skip(1), takeUntilDestroyed(this.destroyRef))
-      .subscribe(() => this.refresh());
+      .subscribe(() => {
+        // A filtered list would drop the row under the open drawer.
+        if (this.editor?.current() && Object.keys(this.exact()).length > 0) {
+          this.putOff = true;
+        } else {
+          this.refresh();
+        }
+      });
+    effect(
+      () => {
+        if (this.editor?.current() || !this.putOff) return;
+        this.putOff = false;
+        untracked(() => this.refresh());
+      },
+      { injector: this.injector },
+    );
     effect(
       () => {
         if (this.list.loading() || !this.refreshing) return;

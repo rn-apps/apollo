@@ -8,6 +8,8 @@ export interface UrlState {
   item: WritableSignal<string | null>;
   genre: WritableSignal<string | null>;
   artist: WritableSignal<string | null>;
+  state: WritableSignal<string | null>;
+  missing: WritableSignal<string | null>;
 }
 
 /** The URL-backed list state; call in an injection context. The URL is authoritative. */
@@ -19,5 +21,7 @@ export function urlState(): UrlState {
     item: linkedQueryParam('item'),
     genre: linkedQueryParam('genre'),
     artist: linkedQueryParam('artist'),
+    state: linkedQueryParam('state'),
+    missing: linkedQueryParam('missing'),
   };
 }

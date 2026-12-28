@@ -15,7 +15,8 @@ import {
 } from '@rn-forge/ng-tailwind';
 import { catchError, map, Observable, of, switchMap, timer } from 'rxjs';
 import { Artwork } from '../media/artwork';
-import { CheckBadge } from '../media/check-badge';
+import { CheckBadge, missingTags } from '../media/check-badge';
+import { MISSING_TAG } from '../media/media';
 import {
   Details,
   DETAILS_SOURCES,
@@ -67,10 +68,13 @@ type Shown =
         </dl>
         @if (shown.details.check; as check) {
           <div>
-            <app-check-badge [status]="check.status" />
-            @if (check.issues.length > 0) {
+            <app-check-badge
+              [status]="check.status"
+              [state]="check.state ?? null"
+              [missing]="missing()" />
+            @if (issues().length > 0) {
               <ul>
-                @for (issue of check.issues; track $index) {
+                @for (issue of issues(); track $index) {
                   <li>{{ issue.message }}</li>
                 }
               </ul>
@@ -149,6 +153,20 @@ export class DetailsPanel {
     const keys = this.facts();
     if (keys === null) return all;
     return keys.flatMap((key) => all.filter((f) => f.key === key));
+  });
+
+  protected readonly missing = computed(() => {
+    const check = this.item()?.details.check;
+    return check ? missingTags(check) : [];
+  });
+
+  /** The issues the badge does not already name. */
+  protected readonly issues = computed(() => {
+    const check = this.item()?.details.check;
+    if (!check) return [];
+    return check.state === 'needs-tags'
+      ? check.issues.filter((i) => i.code !== MISSING_TAG)
+      : check.issues;
   });
 
   protected offers(details: Details, action: DetailsAction): boolean {

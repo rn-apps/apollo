@@ -44,12 +44,16 @@ const f1 = file('a/b.mp3', {
   hasArtwork: true,
 });
 const f2 = file('c d.mp3', { hasArtwork: false });
-const page = (items: InboxFileOut[]) => ({
+const page = (
+  items: InboxFileOut[],
+  states: Record<string, number> = {},
+  missing: Record<string, number> = {},
+) => ({
   items,
   nextPageToken: null,
   totalSize: items.length,
-  states: {},
-  missing: {},
+  states,
+  missing,
 });
 
 const isList = (r: { method: string; url: string }) =>
@@ -179,6 +183,7 @@ describe('inbox page', () => {
       'Artwork',
       'Title',
       'Album',
+      'Tags',
       'Time',
     ]);
     expect(el.querySelector('h1')?.textContent?.trim()).toBe('Inbox');
@@ -429,5 +434,306 @@ describe('inbox page', () => {
     http.expectOne(isList).flush(page([]));
     await settle(harness.fixture);
     expect(el.querySelector('rnf-toolbar')).toBeNull();
+  });
+
+  const lacking = (path: string, title: string, missing = ['language']) =>
+    file(path, {
+      title,
+      check: {
+        state: 'needs-tags',
+        missing: missing as InboxFileOut['check']['missing'],
+        leftovers: [],
+      },
+    });
+
+  const params = (req: { request: { urlWithParams: string } }) =>
+    new URL(req.request.urlWithParams, 'http://x').searchParams;
+
+  const segments = (el: HTMLElement) =>
+    Array.from(el.querySelectorAll('rnf-segmented-control label'));
+
+  const segmentTexts = (el: HTMLElement) =>
+    segments(el).map((l) => l.textContent?.replace(/\s+/g, ' ').trim());
+
+  const checkedSegment = (el: HTMLElement) =>
+    segmentTexts(el)[
+      segments(el).findIndex((l) => l.querySelector('input')!.checked)
+    ];
+
+  const choose = async (
+    harness: RouterTestingHarness,
+    el: HTMLElement,
+    name: string,
+  ) => {
+    segments(el)
+      .find((l) => l.textContent?.trim().startsWith(name))!
+      .querySelector('input')!
+      .click();
+    await settle(harness.fixture);
+  };
+
+  const missingButton = (el: HTMLElement) =>
+    Array.from(el.querySelectorAll('button')).find((b) =>
+      /^Missing(:|$)/.test(b.textContent!.trim()),
+    )!;
+
+  const menuItems = () =>
+    Array.from(
+      document.body.querySelectorAll<HTMLButtonElement>(
+        'rnf-menu [role=menuitemradio]',
+      ),
+    );
+
+  const pickMissing = async (
+    harness: RouterTestingHarness,
+    el: HTMLElement,
+    name: string,
+  ) => {
+    missingButton(el).click();
+    await settle(harness.fixture);
+    menuItems()
+      .find((b) => b.textContent?.trim().startsWith(name))!
+      .click();
+    await settle(harness.fixture);
+  };
+
+  const states = { ready: 1, 'needs-tags': 2, unreadable: 1 };
+
+  it('S8.3.2: filters', async () => {
+    const { harness, el } = await open();
+    const reload = async () => {
+      const req = http.expectOne(isList);
+      req.flush(page([f1], states, { language: 2 }));
+      await settle(harness.fixture);
+      return params(req);
+    };
+    TestBed.inject(Invalidation).invalidate('inbox');
+    await settle(harness.fixture);
+    await reload();
+    expect(segmentTexts(el)).toEqual(['All 4', 'Ready 1', 'Needs tags 2']);
+    expect(checkedSegment(el)).toBe('All 4');
+
+    await choose(harness, el, 'Needs tags');
+    expect((await reload()).get('state')).toBe('needs-tags');
+    await pickMissing(harness, el, 'Language');
+    let sent = await reload();
+    expect(sent.get('state')).toBe('needs-tags');
+    expect(sent.get('missing')).toBe('language');
+    expect(missingButton(el).textContent?.trim()).toBe('Missing: Language');
+    const url = () => TestBed.inject(Router).url;
+    expect(url()).toContain('state=needs-tags');
+    expect(url()).toContain('missing=language');
+
+    missingButton(el).click();
+    await settle(harness.fixture);
+    expect(
+      menuItems().map((b) => b.textContent?.replace(/\s+/g, ' ').trim()),
+    ).toEqual([
+      'Any',
+      'Title 0',
+      'Album 0',
+      'Album artist 0',
+      'Artists 0',
+      'Genres 0',
+      'Composers 0',
+      'Language 2',
+    ]);
+    menuItems()[0].click();
+    await settle(harness.fixture);
+    sent = await reload();
+    expect(sent.get('missing')).toBeNull();
+    expect(sent.get('state')).toBe('needs-tags');
+    await choose(harness, el, 'All');
+    expect((await reload()).get('state')).toBeNull();
+    expect(url()).not.toContain('state=');
+
+    // No file is both ready and missing a field.
+    await choose(harness, el, 'Ready');
+    await reload();
+    await pickMissing(harness, el, 'Language');
+    sent = await reload();
+    expect(sent.get('state')).toBeNull();
+    expect(sent.get('missing')).toBe('language');
+    expect(checkedSegment(el)).toBe('All 4');
+    await choose(harness, el, 'Ready');
+    sent = await reload();
+    expect(sent.get('state')).toBe('ready');
+    expect(sent.get('missing')).toBeNull();
+  });
+
+  it('S8.3.2: filters from the URL', async () => {
+    const { el, req, harness } = await open(
+      '/inbox?state=needs-tags&missing=language',
+    );
+    expect(params(req).get('state')).toBe('needs-tags');
+    expect(params(req).get('missing')).toBe('language');
+    expect(checkedSegment(el)).toBe('Needs tags 0');
+    expect(missingButton(el).textContent?.trim()).toBe('Missing: Language');
+
+    await harness.navigateByUrl('/inbox?state=bogus&missing=mood');
+    await settle(harness.fixture);
+    const unknown = params(http.expectOne(isList));
+    expect(unknown.get('state')).toBeNull();
+    expect(unknown.get('missing')).toBeNull();
+  });
+
+  it('S8.3.2: chip filters', async () => {
+    setWidth(1280);
+    const items = [
+      lacking('a.mp3', 'One', ['genres']),
+      lacking('b.mp3', 'Two'),
+    ];
+    const { harness, el, grid } = await open('/inbox', items);
+    await (await grid.getRows())[0].clickCell(1);
+    await settle(harness.fixture);
+    await answerProbe(harness, items[0]);
+    const chip = el.querySelector<HTMLButtonElement>(
+      'rnf-grid button[aria-label="Show files missing Language"]',
+    )!;
+    chip.click();
+    await settle(harness.fixture);
+    const req = http.expectOne(isList);
+    expect(params(req).get('missing')).toBe('language');
+    req.flush(page(items));
+    const probes = await answerProbe(harness, items[0]);
+    expect(probes.filter((p) => params(p).get('path') === 'b.mp3')).toEqual([]);
+    expect(
+      el.querySelector('app-details-panel h2')?.textContent?.trim(),
+    ).not.toBe('Two');
+    expect(document.body.querySelector('app-media-editor-panel')).toBeNull();
+  });
+
+  const labels: Record<string, string> = {
+    language: 'Language',
+    genres: 'Genres',
+  };
+
+  /** Answers every probe and field request, with the file the path names. */
+  const answerFiles = async (
+    harness: RouterTestingHarness,
+    files: InboxFileOut[],
+  ) => {
+    await new Promise((r) => setTimeout(r, 200));
+    await settle(harness.fixture);
+    for (const req of http.match(isProbe)) {
+      req.flush(files.find((f) => f.path === params(req).get('path'))!);
+    }
+    for (const req of http.match((r) => r.url.includes('/v1/fields'))) {
+      req.flush({
+        items: Object.entries(labels).map(([name, label], order) => ({
+          name,
+          label,
+          kind: 'text',
+          group: 'identity',
+          order,
+        })),
+      });
+    }
+    await settle(harness.fixture);
+  };
+
+  const openDrawer = async (url: string, items: InboxFileOut[]) => {
+    setWidth(1280);
+    const view = await open(url, items);
+    await (await view.grid.getRows())[0].clickCell(1);
+    await settle(view.harness.fixture);
+    await answerFiles(view.harness, items);
+    await (await view.grid.getRows())[0].doubleClickCell(1);
+    await settle(view.harness.fixture);
+    await answerFiles(view.harness, items);
+    return view;
+  };
+
+  const chips = (root: ParentNode) =>
+    Array.from(
+      root.querySelectorAll('ul[aria-label="Missing tags"] rnf-status-badge'),
+    ).map((b) => b.textContent?.trim());
+
+  const drawer = () =>
+    document.body.querySelector<HTMLElement>('app-media-editor-panel')!;
+
+  it('S8.3.2: one badge', async () => {
+    const items = [lacking('a.mp3', 'One', ['genres', 'language'])];
+    const { el } = await openDrawer('/inbox', items);
+    const expected = ['Genres', 'Language'];
+    expect(chips(el.querySelector('rnf-grid')!)).toEqual(expected);
+    const panel = el.querySelector('app-details-panel')!;
+    expect(chips(panel)).toEqual(expected);
+    expect(panel.textContent).not.toContain('is missing');
+    expect(chips(drawer())).toEqual(expected);
+    expect(drawer().querySelector('ul[aria-label="Missing tags"] button')).toBe(
+      null,
+    );
+  });
+
+  const saveLanguage = async (harness: RouterTestingHarness) => {
+    const input = Array.from(drawer().querySelectorAll('rnf-field'))
+      .find(
+        (f) => f.querySelector('label')?.textContent?.trim() === 'Language',
+      )!
+      .querySelector('input')!;
+    input.value = 'eng';
+    input.dispatchEvent(new Event('input'));
+    await settle(harness.fixture);
+    button(drawer(), 'Save')!.click();
+    await settle(harness.fixture);
+    http.expectOne('/v1/inbox/edit').flush({
+      affected: 1,
+      truncated: false,
+      planToken: 'tok',
+      refusals: [],
+      items: [
+        {
+          target: 'inbox:a.mp3',
+          path: 'a.mp3',
+          before: {},
+          after: { language: 'eng' },
+        },
+      ],
+    });
+    await settle(harness.fixture);
+    button(
+      document.body.querySelector('app-dry-run-dialog')!,
+      'Apply',
+    )!.click();
+    await settle(harness.fixture);
+    http.expectOne('/v1/inbox/edit').flush({ batchId: 'b1' });
+    await settle(harness.fixture);
+  };
+
+  it('S8.3.2: stays current', async () => {
+    const items = [lacking('a.mp3', 'One'), lacking('b.mp3', 'Two')];
+    const { harness, el, grid } = await openDrawer(
+      '/inbox?missing=language',
+      items,
+    );
+    await saveLanguage(harness);
+    http.expectNone(isList);
+    expect(await grid.getRows()).toHaveLength(2);
+
+    button(drawer(), 'Close')!.click();
+    await settle(harness.fixture);
+    http
+      .expectOne(isList)
+      .flush(page([items[1]], { 'needs-tags': 1 }, { language: 1 }));
+    await settle(harness.fixture);
+    expect(await grid.getRows()).toHaveLength(1);
+    expect(segmentTexts(el)).toEqual(['All 1', 'Ready 0', 'Needs tags 1']);
+    missingButton(el).click();
+    await settle(harness.fixture);
+    expect(menuItems()[7].textContent?.replace(/\s+/g, ' ').trim()).toBe(
+      'Language 1',
+    );
+  });
+
+  it('S8.3.2: stays current without a filter', async () => {
+    const items = [lacking('a.mp3', 'One'), lacking('b.mp3', 'Two')];
+    const { harness, el } = await openDrawer('/inbox', items);
+    await saveLanguage(harness);
+    const fixed = file('a.mp3', { title: 'One' });
+    http.expectOne(isList).flush(page([fixed, items[1]]));
+    await settle(harness.fixture);
+    expect(chips(el.querySelector('rnf-grid')!)).toEqual(['Language']);
+    expect(el.querySelector('rnf-grid')!.textContent).toContain('Ready');
   });
 });

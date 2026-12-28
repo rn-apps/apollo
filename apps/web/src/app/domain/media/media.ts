@@ -42,6 +42,14 @@ export interface CheckIssue {
   message: string;
   /** The key of the field the issue is about. */
   field?: string;
+  /** That field's label. */
+  label?: string;
+}
+
+/** A required tag an item lacks. */
+export interface MissingTag {
+  key: string;
+  label: string;
 }
 
 export interface MediaItem {
@@ -54,6 +62,8 @@ export interface MediaItem {
   fields: FieldDescriptor[];
   check: {
     status: 'ok' | 'warning' | 'error' | 'unchecked';
+    /** Set for staged inbox files only. */
+    state?: 'ready' | 'needs-tags' | 'unreadable';
     issues: CheckIssue[];
   };
   artworkUrl: string | null;

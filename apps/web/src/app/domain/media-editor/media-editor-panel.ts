@@ -51,7 +51,7 @@ import type { ApolloKey } from '../../core/live/invalidation-keys';
 import { BulkOperation } from '../bulk-edit/bulk';
 import { DryRunFlow, DryRunRequest } from '../dry-run/dry-run-flow';
 import { Artwork } from '../media/artwork';
-import { CheckBadge } from '../media/check-badge';
+import { CheckBadge, missingTags } from '../media/check-badge';
 import {
   ApplyResult,
   Capabilities,
@@ -191,7 +191,10 @@ const SAVE_INVALIDATES: Record<MediaTarget['kind'], readonly ApolloKey[]> = {
                 <rnf-status-badge
                   tone="neutral"
                   [label]="item.quality | quality" />
-                <app-check-badge [status]="item.check.status" />
+                <app-check-badge
+                  [status]="item.check.status"
+                  [state]="item.check.state ?? null"
+                  [missing]="missing()" />
                 @if (item.audioUrl !== null) {
                   <button
                     type="button"
@@ -477,6 +480,11 @@ export class MediaEditorPanel {
       this.focusFirstField();
     });
   }
+
+  protected readonly missing = computed(() => {
+    const item = this.item();
+    return item ? missingTags(item.check) : [];
+  });
 
   protected readonly pathMismatch = computed(
     () =>

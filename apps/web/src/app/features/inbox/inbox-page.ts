@@ -8,18 +8,20 @@ import { Router } from '@angular/router';
 import { RnfButton, RnfModals, RnfToasts } from '@rn-forge/ng-tailwind';
 import { firstValueFrom } from 'rxjs';
 import { urlState } from '../../core/url-state';
+import { ExactFilters } from '../../domain/workspace/media-list';
 import { Workspace, WorkspaceAction } from '../../domain/workspace/workspace';
 import { PageHero } from '../../shell/page-hero';
 import { InboxDiscard } from './discard';
 import { ImportDialog } from './import-dialog';
-import { inboxSource } from './inbox-source';
+import { InboxFilters } from './inbox-filters';
+import { createInboxSource } from './inbox-source';
 
 /** The Inbox page: the staged files in the workspace grid, and import into it. */
 @Component({
   selector: 'app-inbox-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'flex h-full min-h-0 flex-col' },
-  imports: [PageHero, RnfButton, Workspace],
+  imports: [InboxFilters, PageHero, RnfButton, Workspace],
   template: `
     <app-page-hero title="Inbox">
       <span heroMeta>Files waiting to join the library</span>
@@ -38,8 +40,11 @@ import { inboxSource } from './inbox-source';
       columns="inbox"
       [bulkActions]="actions"
       searchPlaceholder="Search the inbox…"
-      [emptyText]="searching() ? 'No files match' : 'Nothing waiting'"
-      [emptyHint]="searching() ? null : hint" />
+      [exact]="exact()"
+      [emptyText]="filtered() ? 'No files match' : 'Nothing waiting'"
+      [emptyHint]="filtered() ? null : hint">
+      <app-inbox-filters workspaceFilters [counts]="source.counts()" />
+    </app-workspace>
   `,
 })
 export class InboxPage {
@@ -57,11 +62,19 @@ export class InboxPage {
       run: (targets) => void this.discard.run(targets),
     },
   ];
-  protected readonly source = inboxSource;
+  protected readonly source = createInboxSource();
   protected readonly hint =
     'Imported and downloaded files arrive here before they join the library';
-  protected readonly searching = computed(
-    () => (this.url.q() ?? '').trim() !== '',
+  protected readonly exact = computed((): ExactFilters => {
+    const state = this.url.state();
+    const missing = this.url.missing();
+    return { ...(state && { state }), ...(missing && { missing }) };
+  });
+  /** Whether a search or a filter narrows the list. */
+  protected readonly filtered = computed(
+    () =>
+      (this.url.q() ?? '').trim() !== '' ||
+      Object.keys(this.exact()).length > 0,
   );
 
   protected async importPaths(): Promise<void> {

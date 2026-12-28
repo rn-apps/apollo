@@ -1,10 +1,13 @@
 import { CursorPage } from '../../core/cursor-source';
-import { MediaTarget, TagValue } from '../media/media';
+import { MediaItem, MediaTarget, MissingTag, TagValue } from '../media/media';
 
 /** One listed item: its editor target and the field values its columns read. */
 export interface MediaRow {
   target: MediaTarget;
   values: Readonly<Record<string, TagValue>>;
+  /** A staged file's check state, and the required tags it lacks. */
+  state?: MediaItem['check']['state'];
+  missing?: readonly MissingTag[];
 }
 
 /** A route's own exact-value filters, by parameter name. */

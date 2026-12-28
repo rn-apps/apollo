@@ -44,6 +44,7 @@ describe('columns', () => {
       'artwork',
       'title',
       'album',
+      'check',
       'length',
       'name',
       'format',
@@ -53,6 +54,7 @@ describe('columns', () => {
       'artwork',
       'title',
       'album',
+      'check',
       'length',
     ]);
     expect(inbox.filter((c) => !c.hideable).map((c) => c.id)).toEqual([

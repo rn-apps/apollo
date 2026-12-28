@@ -9,7 +9,8 @@ export type CellKind =
   | 'list'
   | 'bitrate'
   | 'path'
-  | 'artwork';
+  | 'artwork'
+  | 'check';
 
 /** One column of a set; `id` is the field key in `MediaRow.values` and the sort key. */
 export interface WorkspaceColumn {
@@ -87,6 +88,7 @@ export const COLUMN_SETS: Readonly<
     fixed(col('artwork', 'Artwork', 'artwork', '40px', false, 'start')),
     fixed(title('2fr')),
     text('album', 'Album', '1fr'),
+    col('check', 'Tags', 'check', '220px', false, 'start'),
     col('length', 'Time', 'duration', '72px', true, 'end'),
     text('name', 'File name', '1fr', false),
     text('format', 'Format', '80px', false),

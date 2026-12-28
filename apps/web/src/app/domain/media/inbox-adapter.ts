@@ -79,16 +79,22 @@ function toCheck(
   if (file.check.state === 'unreadable') {
     return {
       status: 'error',
+      state: 'unreadable',
       issues: [{ code: 'unreadable', message: file.error ?? 'Unreadable' }],
     };
   }
   return {
     status: file.check.state === 'ready' ? 'ok' : 'warning',
-    issues: file.check.missing.map((key) => ({
-      code: MISSING_TAG,
-      field: key,
-      message: `${fields.find((f) => f.key === key)?.label ?? key} is missing`,
-    })),
+    state: file.check.state,
+    issues: file.check.missing.map((key) => {
+      const label = fields.find((f) => f.key === key)?.label ?? key;
+      return {
+        code: MISSING_TAG,
+        field: key,
+        label,
+        message: `${label} is missing`,
+      };
+    }),
   };
 }
 

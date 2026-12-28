@@ -90,7 +90,11 @@ describe('inbox adapter', () => {
         length: 12,
       },
     );
-    expect(ready.check).toEqual({ status: 'ok', issues: [] });
+    expect(ready.check).toEqual({
+      status: 'ok',
+      state: 'ready',
+      issues: [],
+    });
     expect(ready.path).toBe(PATH);
     expect(ready.title).toBe('T');
     expect(ready.fields.map((f) => f.key)).toEqual([
@@ -124,15 +128,18 @@ describe('inbox adapter', () => {
     expect(needs.artworkUrl).toBeNull();
     expect(needs.check).toEqual({
       status: 'warning',
+      state: 'needs-tags',
       issues: [
         {
           code: 'missing-tag',
           field: 'language',
+          label: 'Language',
           message: 'Language is missing',
         },
         {
           code: 'missing-tag',
           field: 'albumartist',
+          label: 'Album artist',
           message: 'Album artist is missing',
         },
       ],
@@ -144,6 +151,7 @@ describe('inbox adapter', () => {
     );
     expect(bad.check).toEqual({
       status: 'error',
+      state: 'unreadable',
       issues: [{ code: 'unreadable', message: 'not audio' }],
     });
     http.verify();
