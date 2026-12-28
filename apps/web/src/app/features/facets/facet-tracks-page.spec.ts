@@ -182,8 +182,8 @@ describe('facet tracks page', () => {
       GridHarness,
     );
     const rows = await grid.getRows();
-    await rows[1].click();
-    await rows[0].click({ control: true });
+    await rows[1].toggleCheckbox();
+    await rows[0].toggleCheckbox();
     await settle();
     const actions = () =>
       Array.from<HTMLButtonElement>(
@@ -202,6 +202,42 @@ describe('facet tracks page', () => {
       'track:1',
       'track:2',
     ]);
+  });
+
+  it('S4.2.5: every track list', async () => {
+    const width = window.innerWidth;
+    const setWidth = (value: number) => {
+      Object.defineProperty(window, 'innerWidth', {
+        configurable: true,
+        value,
+      });
+      window.dispatchEvent(new Event('resize'));
+    };
+    setWidth(1280);
+    try {
+      await visit('/library/genres/Jazz');
+      await answerTracks([t1, t2]);
+      const root = el();
+      root
+        .querySelector<HTMLElement>(
+          '[role=row][data-row-index="1"] [data-testid=title-cell]',
+        )!
+        .click();
+      await settle();
+      await new Promise((r) => setTimeout(r, 200));
+      await settle();
+      http.expectOne((r) => r.url.endsWith('/v1/tracks/2')).flush(t2);
+      for (const req of http.match((r) => r.url.includes('/v1/fields'))) {
+        req.flush({ items: [] });
+      }
+      await settle();
+      expect(
+        root.querySelector('app-details-panel h2')?.textContent?.trim(),
+      ).toBe(t2.title);
+      expect(root.querySelector('rnf-toolbar')).toBeNull();
+    } finally {
+      setWidth(width);
+    }
   });
 
   it('S5.4.2: opens editor', async () => {

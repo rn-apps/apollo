@@ -6,7 +6,7 @@ import {
 } from '@angular/common/http/testing';
 import { ApplicationInitStatus } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { provideRouter } from '@angular/router';
+import { provideRouter, Router } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import {
   provideCommandRegistry,
@@ -18,6 +18,7 @@ import type { TrackOut } from '../../api/client';
 import { provideApiClient } from '../../core/api-client';
 import { Player } from '../../domain/player/player';
 import { SearchesPage } from './searches-page';
+import { trackEditorProviders } from '../../domain/media-editor/track-editor-providers';
 
 const isList = (r: { method: string; url: string }) =>
   r.method === 'GET' && /\/v1\/tracks(\?|$)/.test(r.url);
@@ -122,8 +123,8 @@ describe('searches page', () => {
       GridHarness,
     );
     const rows = await grid.getRows();
-    await rows[1].click();
-    await rows[0].click({ control: true });
+    await rows[1].toggleCheckbox();
+    await rows[0].toggleCheckbox();
     await settle(harness.fixture);
     const actions = () =>
       Array.from<HTMLButtonElement>(
@@ -142,6 +143,52 @@ describe('searches page', () => {
       'track:1',
       'track:2',
     ]);
+  });
+
+  it('S4.2.5: every track list', async () => {
+    const width = window.innerWidth;
+    const setWidth = (value: number) => {
+      Object.defineProperty(window, 'innerWidth', {
+        configurable: true,
+        value,
+      });
+      window.dispatchEvent(new Event('resize'));
+    };
+    setWidth(1280);
+    try {
+      TestBed.inject(Router).resetConfig([
+        {
+          path: 'searches',
+          component: SearchesPage,
+          providers: trackEditorProviders(),
+        },
+      ]);
+      const harness = await mount('/searches?q=artist:X');
+      http
+        .expectOne(isList)
+        .flush({ items: [t1, t2], nextPageToken: null, totalSize: 2 });
+      await settle(harness.fixture);
+      const root = harness.fixture.nativeElement as HTMLElement;
+      root
+        .querySelector<HTMLElement>(
+          '[role=row][data-row-index="1"] [data-testid=title-cell]',
+        )!
+        .click();
+      await settle(harness.fixture);
+      await new Promise((r) => setTimeout(r, 200));
+      await settle(harness.fixture);
+      http.expectOne((r) => r.url.endsWith('/v1/tracks/2')).flush(t2);
+      for (const req of http.match((r) => r.url.includes('/v1/fields'))) {
+        req.flush({ items: [] });
+      }
+      await settle(harness.fixture);
+      expect(
+        root.querySelector('app-details-panel h2')?.textContent?.trim(),
+      ).toBe(t2.title);
+      expect(root.querySelector('rnf-toolbar')).toBeNull();
+    } finally {
+      setWidth(width);
+    }
   });
 
   it('S5.2.2: copy link', async () => {

@@ -2,9 +2,12 @@ import {
   ChangeDetectionStrategy,
   Component,
   computed,
+  DestroyRef,
+  ElementRef,
   inject,
   input,
   output,
+  Renderer2,
   signal,
 } from '@angular/core';
 import { injectInvalidation } from '@rn-forge/ng/core';
@@ -23,6 +26,9 @@ const KEYS: Record<ItemTarget['kind'], ApolloKey> = {
   facet: 'facets',
 };
 
+/** Keys that do not move the grid's focused row, so they leave a pinned panel alone. */
+const STILL_KEYS = new Set([' ', 'Tab', 'Shift', 'Meta', 'Control', 'Alt']);
+
 /** A grid with the details panel beside it; owns what a click, a double-click and Enter do. */
 @Component({
   selector: 'app-list-frame',
@@ -34,7 +40,7 @@ const KEYS: Record<ItemTarget['kind'], ApolloKey> = {
     @if (showing()) {
       <app-details-panel
         class="w-72 flex-none overflow-y-auto"
-        [target]="focused()"
+        [target]="current()"
         [facts]="facts()"
         [hidden]="hidden()"
         [version]="version()"
@@ -66,15 +72,38 @@ export class ListFrame {
   /** For the grid's `rowClick`. */
   readonly rowClick = computed(() => (this.showing() ? 'focus' : 'activate'));
 
-  protected readonly focused = signal<ItemTarget | null>(null);
+  private readonly focused = signal<ItemTarget | null>(null);
+  /** What the panel keeps showing while a checkbox moves the grid's focus. */
+  private readonly pinned = signal<{ target: ItemTarget | null } | null>(null);
+  /** The panel's target. */
+  protected readonly current = computed(() => {
+    const pinned = this.pinned();
+    return pinned ? pinned.target : this.focused();
+  });
   protected readonly hidden = computed<readonly DetailsAction[]>(() => {
-    const target = this.focused();
+    const target = this.current();
     return target && !this.editable(target) ? ['edit'] : [];
   });
   protected readonly version = computed(() => {
-    const target = this.focused();
+    const target = this.current();
     return target ? this.invalidation.version(KEYS[target.kind]) : 0;
   });
+
+  constructor() {
+    const host: HTMLElement = inject(ElementRef).nativeElement;
+    const renderer = inject(Renderer2);
+    // Capture: the grid's checkbox cell stops its click from bubbling, and
+    // the panel must be pinned before the grid focuses the row.
+    const stop = [
+      renderer.listen(host, 'click', (e: MouseEvent) => this.onClick(e), {
+        capture: true,
+      }),
+      renderer.listen(host, 'keydown', (e: KeyboardEvent) => this.onKey(e), {
+        capture: true,
+      }),
+    ];
+    inject(DestroyRef).onDestroy(() => stop.forEach((off) => off()));
+  }
 
   /** The grid's focused row changed. */
   show(target: ItemTarget | null): void {
@@ -86,6 +115,18 @@ export class ListFrame {
     if (target.kind === 'album' && !this.showing()) this.opened.emit(target);
     else if (this.editable(target)) this.edit(target);
     else this.opened.emit(target);
+  }
+
+  private onClick(event: MouseEvent): void {
+    const cell = (event.target as Element).closest('[role=gridcell]');
+    if (!cell) return;
+    const checks = cell.querySelector('input[type=checkbox]') !== null;
+    this.pinned.set(checks ? { target: this.current() } : null);
+  }
+
+  private onKey(event: KeyboardEvent): void {
+    const inGrid = (event.target as Element).closest('rnf-grid') !== null;
+    if (inGrid && !STILL_KEYS.has(event.key)) this.pinned.set(null);
   }
 
   protected edit(target: ItemTarget): void {

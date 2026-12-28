@@ -277,6 +277,7 @@ export const PLAY_ALL_LIMIT = 500;
         [resizable]="!phone()"
         [list]="list"
         [selection]="selection"
+        [rowClick]="frame.rowClick()"
         (rowFocus)="frame.show($event?.row?.target ?? null)"
         (rowActivate)="frame.activate($event.row.target)"
         [sort]="sort()"

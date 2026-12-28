@@ -76,4 +76,17 @@ describe('theme', () => {
       expect(contrast(rgb(name), tint), name).toBeGreaterThanOrEqual(4.5);
     }
   });
+
+  it('S4.2.5: touch size', () => {
+    const theme = read(join(root, 'apps/web/src/styles/theme-apollo.css'));
+    const coarse =
+      /@media \(pointer: coarse\)\s*\{\s*:root\s*\{([^}]*)\}\s*\}/.exec(theme);
+    expect(coarse).not.toBeNull();
+    const [, block] = coarse!;
+    expect(block).toMatch(/--rnf-grid-row-height:\s*44px;/);
+    expect(block).toMatch(/--rnf-grid-check-width:\s*44px;/);
+    expect(coarse!.index).toBeGreaterThan(
+      theme.indexOf('--rnf-grid-check-width: 2.5rem'),
+    );
+  });
 });

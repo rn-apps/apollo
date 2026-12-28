@@ -378,7 +378,7 @@ describe('songs page', () => {
       GridHarness,
     );
     const rows = await grid.getRows();
-    await rows[0].click();
+    await rows[0].toggleCheckbox();
     await rows[2].click({ shift: true });
     await next();
     const button = (label: string) =>
@@ -484,9 +484,9 @@ describe('songs page', () => {
       GridHarness,
     );
     const rows = await grid.getRows();
-    await rows[2].click();
-    await rows[0].click({ control: true });
-    await rows[1].click({ control: true });
+    await rows[2].toggleCheckbox();
+    await rows[0].toggleCheckbox();
+    await rows[1].toggleCheckbox();
     await settle(harness.fixture);
     Array.from(
       (
@@ -522,8 +522,8 @@ describe('songs page', () => {
       GridHarness,
     );
     const rows = await grid.getRows();
-    await rows[1].click();
-    await rows[0].click({ control: true });
+    await rows[1].toggleCheckbox();
+    await rows[0].toggleCheckbox();
     await settle(harness.fixture);
     const actions = () =>
       Array.from<HTMLButtonElement>(
@@ -542,6 +542,45 @@ describe('songs page', () => {
       'track:1',
       'track:2',
     ]);
+  });
+
+  it('S4.2.5: every track list', async () => {
+    const width = window.innerWidth;
+    const setWidth = (value: number) => {
+      Object.defineProperty(window, 'innerWidth', {
+        configurable: true,
+        value,
+      });
+      window.dispatchEvent(new Event('resize'));
+    };
+    setWidth(1280);
+    try {
+      const { harness } = await open('/library', {
+        items: [t1, t2],
+        nextPageToken: null,
+        totalSize: 2,
+      });
+      const root = harness.fixture.nativeElement as HTMLElement;
+      root
+        .querySelector<HTMLElement>(
+          '[role=row][data-row-index="1"] [data-testid=title-cell]',
+        )!
+        .click();
+      await settle(harness.fixture);
+      await new Promise((r) => setTimeout(r, 200));
+      await settle(harness.fixture);
+      http.expectOne((r) => r.url.endsWith('/v1/tracks/2')).flush(t2);
+      for (const req of http.match((r) => r.url.includes('/v1/fields'))) {
+        req.flush({ items: [] });
+      }
+      await settle(harness.fixture);
+      expect(
+        root.querySelector('app-details-panel h2')?.textContent?.trim(),
+      ).toBe(t2.title);
+      expect(root.querySelector('rnf-toolbar')).toBeNull();
+    } finally {
+      setWidth(width);
+    }
   });
 
   it('S2.8.1: songs meta', async () => {

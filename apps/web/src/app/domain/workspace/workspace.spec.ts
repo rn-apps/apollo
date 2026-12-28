@@ -177,6 +177,143 @@ describe('workspace', () => {
     }
   });
 
+  describe('S4.2.5', () => {
+    const tgt = (id: number) => ({ kind: 'track', id });
+    const all = [tgt(1), tgt(2), tgt(3)];
+    afterEach(() => setWidth(1024));
+
+    const open = vi.fn();
+    const mountAt = async (width: number) => {
+      setWidth(width);
+      open.mockReset().mockResolvedValue(undefined);
+      const rows = fakeMediaRows('track', 3);
+      const items = rows.map((row) => ({
+        ...fakeItems()[0],
+        target: row.target,
+        title: String(row.values['title']),
+      }));
+      const mounted = await mount(
+        { source: createFakeMediaList({ rows }) },
+        '/library',
+        [
+          { provide: MEDIA_ADAPTERS, useValue: fakeAdapters({ items }) },
+          provideMediaDetails(),
+          { provide: MediaEditor, useValue: { open } },
+        ],
+      );
+      const { fixture, grid } = mounted;
+      const el = fixture.nativeElement as HTMLElement;
+      const loaded = async () => {
+        await settle(fixture);
+        await new Promise((r) => setTimeout(r, 200));
+        await settle(fixture);
+      };
+      const panel = () =>
+        el.querySelector('app-details-panel h2')?.textContent?.trim();
+      const selected = async () => {
+        const found: number[] = [];
+        for (const row of await grid.getRows()) {
+          if (await row.isSelected()) found.push(await row.getIndex());
+        }
+        return found;
+      };
+      const key = (index: number, value: string) =>
+        el
+          .querySelector(`[role=row][data-row-index="${index}"]`)!
+          .dispatchEvent(
+            new KeyboardEvent('keydown', { key: value, bubbles: true }),
+          );
+      return { ...mounted, el, loaded, panel, selected, key };
+    };
+
+    it('S4.2.5: click shows', async () => {
+      const { grid, loaded, panel, selected } = await mountAt(1280);
+      await (await rowAt(grid, 0)).toggleCheckbox();
+      await (await rowAt(grid, 1)).clickCell(0);
+      await loaded();
+      expect(panel()).toBe('Track 1');
+      expect(await selected()).toEqual([0]);
+      expect(open).not.toHaveBeenCalled();
+    });
+
+    it('S4.2.5: double-click opens', async () => {
+      const { fixture, grid, key } = await mountAt(1280);
+      await (await rowAt(grid, 1)).doubleClickCell(0);
+      await settle(fixture);
+      expect(open).toHaveBeenCalledExactlyOnceWith(tgt(2), all);
+
+      open.mockClear();
+      key(1, 'Enter');
+      await settle(fixture);
+      expect(open).toHaveBeenCalledExactlyOnceWith(tgt(2), all);
+    });
+
+    it('S4.2.5: narrow', async () => {
+      const { fixture, grid } = await mountAt(1100);
+      await (await rowAt(grid, 1)).clickCell(0);
+      await settle(fixture);
+      expect(open).toHaveBeenCalledExactlyOnceWith(tgt(2), all);
+    });
+
+    it('S4.2.5: checkbox selects', async () => {
+      const { fixture, grid, el, loaded, panel, selected, key } =
+        await mountAt(1280);
+      await (await rowAt(grid, 0)).clickCell(0);
+      await loaded();
+      expect(panel()).toBe('Track 0');
+
+      await (await rowAt(grid, 1)).clickCheckCell();
+      await loaded();
+      expect(await selected()).toEqual([1]);
+      expect(panel()).toBe('Track 0');
+      expect(open).not.toHaveBeenCalled();
+
+      await (await rowAt(grid, 1)).clickCell(0);
+      await loaded();
+      expect(panel()).toBe('Track 1');
+
+      await (await rowAt(grid, 2)).clickCheckCell();
+      key(2, 'Tab');
+      el.querySelector<HTMLElement>(
+        '[role=columnheader] input[type=checkbox]',
+      )!.click();
+      await loaded();
+      expect(await selected()).toEqual([0, 1, 2]);
+      expect(panel()).toBe('Track 1');
+
+      el.querySelector<HTMLElement>('[aria-label="Clear selection"]')!.click();
+      await settle(fixture);
+      expect(await selected()).toEqual([]);
+
+      setWidth(1000);
+      await settle(fixture);
+      await (await rowAt(grid, 2)).clickCheckCell();
+      await settle(fixture);
+      expect(await selected()).toEqual([2]);
+      expect(open).not.toHaveBeenCalled();
+    });
+
+    it('S4.2.5: modifiers', async () => {
+      const { fixture, grid, selected, key } = await mountAt(1280);
+      await (await rowAt(grid, 0)).clickCell(0);
+      await settle(fixture);
+      expect(await selected()).toEqual([]);
+
+      await (await rowAt(grid, 0)).click({ meta: true });
+      await settle(fixture);
+      expect(await selected()).toEqual([0]);
+
+      await (await rowAt(grid, 2)).click({ shift: true });
+      await settle(fixture);
+      expect(await selected()).toEqual([0, 1, 2]);
+
+      key(2, ' ');
+      await settle(fixture);
+      expect(await selected()).toEqual([0, 1]);
+      expect(open).not.toHaveBeenCalled();
+    });
+  });
+
   it('S4.2.1: columns from set', async () => {
     const { grid } = await mount({
       source: createFakeMediaList({ rows: fakeMediaRows('track', 3) }),
@@ -674,8 +811,8 @@ describe('workspace', () => {
       const source = createFakeMediaList({ rows });
       const url = '/library?q=miles&sort=title-';
       const { fixture, grid } = await mount({ source }, url);
-      await (await rowAt(grid, 0)).click();
-      await (await rowAt(grid, 2)).click({ control: true });
+      await (await rowAt(grid, 0)).toggleCheckbox();
+      await (await rowAt(grid, 2)).toggleCheckbox();
       await settle(fixture);
       expect(toolbar(fixture)).toContain('2 selected');
 
@@ -706,7 +843,7 @@ describe('workspace', () => {
       const rows = fakeMediaRows('track', 250);
       const source = createFakeMediaList({ rows });
       const { fixture, grid } = await mount({ source });
-      await (await rowAt(grid, 0)).click();
+      await (await rowAt(grid, 0)).toggleCheckbox();
       await settle(fixture);
 
       rows.splice(0, 1);
@@ -756,7 +893,7 @@ describe('workspace', () => {
       const el: HTMLElement = fixture.nativeElement;
       expect(el.querySelector('rnf-toolbar')).toBeNull();
 
-      await (await rowAt(grid, 0)).click();
+      await (await rowAt(grid, 0)).toggleCheckbox();
       await (await rowAt(grid, 2)).click({ shift: true });
       await settle(fixture);
       expect(el.querySelector('rnf-toolbar')?.textContent).toContain(
@@ -803,7 +940,7 @@ describe('workspace', () => {
           },
         ],
       });
-      await (await rowAt(grid, 0)).click();
+      await (await rowAt(grid, 0)).toggleCheckbox();
       await settle(fixture);
       const edit = button(fixture, 'Edit 1');
       const promote = button(fixture, 'Promote');
@@ -836,7 +973,7 @@ describe('workspace', () => {
           { provide: BulkEdit, useValue: { open } },
         ],
       );
-      await (await rowAt(grid, 0)).click();
+      await (await rowAt(grid, 0)).toggleCheckbox();
       await settle(fixture);
       const edit = button(fixture, 'Edit 1') as HTMLButtonElement;
       expect(edit.getAttribute('aria-disabled')).toBe('true');
@@ -864,7 +1001,7 @@ describe('workspace', () => {
           },
         ],
       });
-      await (await rowAt(grid, 0)).click();
+      await (await rowAt(grid, 0)).toggleCheckbox();
       await settle(fixture);
       const promote = button(fixture, 'Promote') as HTMLButtonElement;
       expect(promote.getAttribute('aria-disabled')).toBe('true');
@@ -896,8 +1033,8 @@ describe('workspace', () => {
           },
         ],
       });
-      await (await rowAt(grid, 2)).click();
-      await (await rowAt(grid, 0)).click({ control: true });
+      await (await rowAt(grid, 2)).toggleCheckbox();
+      await (await rowAt(grid, 0)).toggleCheckbox();
       await settle(fixture);
       button(fixture, 'Queue 2')?.click();
       await settle(fixture);
@@ -919,8 +1056,8 @@ describe('workspace', () => {
       fixture: ComponentFixture<unknown>,
       grid: GridHarness,
     ) => {
-      await (await rowAt(grid, 2)).click();
-      await (await rowAt(grid, 0)).click({ control: true });
+      await (await rowAt(grid, 2)).toggleCheckbox();
+      await (await rowAt(grid, 0)).toggleCheckbox();
       await settle(fixture);
     };
 
@@ -962,7 +1099,7 @@ describe('workspace', () => {
           hiddenActions,
         });
         expect(!!playAllButton(fixture)).toBe(playAll);
-        await (await rowAt(grid, 1)).click();
+        await (await rowAt(grid, 1)).toggleCheckbox();
         await settle(fixture);
         expect(actions(fixture)).toEqual(expected);
       }
@@ -973,7 +1110,7 @@ describe('workspace', () => {
         source: createFakeMediaList({ kind: 'inbox' }),
         columns: 'inbox',
       });
-      await (await rowAt(grid, 1)).click();
+      await (await rowAt(grid, 1)).toggleCheckbox();
       await settle(fixture);
       expect(actions(fixture)).toEqual(['Edit 1']);
     });
@@ -985,7 +1122,7 @@ describe('workspace', () => {
         '/library',
         [{ provide: MediaEditor, useValue: { open } }],
       );
-      await (await rowAt(grid, 1)).click();
+      await (await rowAt(grid, 1)).toggleCheckbox();
       await settle(fixture);
       (fixture.nativeElement as HTMLElement)
         .querySelector('[role=row][data-row-index="1"]')
@@ -1057,7 +1194,7 @@ describe('workspace', () => {
       const before = bar(fixture);
       expect(before).toBeTruthy();
 
-      await (await rowAt(grid, 0)).click();
+      await (await rowAt(grid, 0)).toggleCheckbox();
       await settle(fixture);
       const start = startOf(fixture);
       expect(start.textContent).toContain('1 selected');
@@ -1249,7 +1386,7 @@ describe('workspace', () => {
       const { fixture, grid } = await mount({});
       expect(playAll(fixture)).toBeTruthy();
 
-      await (await rowAt(grid, 0)).click();
+      await (await rowAt(grid, 0)).toggleCheckbox();
       await settle(fixture);
       expect(playAll(fixture)).toBeUndefined();
 

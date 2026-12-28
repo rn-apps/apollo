@@ -78,3 +78,10 @@
   --apollo-hero-muted: var(--rnf-text-muted);
   --apollo-hero-link: var(--rnf-text);
 }
+
+@media (pointer: coarse) {
+  :root {
+    --rnf-grid-row-height: 44px;
+    --rnf-grid-check-width: 44px;
+  }
+}
