@@ -34,26 +34,36 @@ import {
   RnfStateActions,
   RnfStateBlock,
   RnfStateHeading,
+  RnfToasts,
 } from '@rn-forge/ng-tailwind';
 import { skip } from 'rxjs';
-import { albumsList, type AlbumOut } from '../../api/client';
+import { albumsList, albumTracksList, type AlbumOut } from '../../api/client';
 import { fromCursorPages, refillPages } from '../../core/cursor-source';
 import { MISSING } from '../../core/format';
 import type { ApolloKey } from '../../core/live/invalidation-keys';
 import { urlState } from '../../core/url-state';
 import { Viewport } from '../../core/viewport';
+import { ItemTarget } from '../../domain/details/details';
+import { ListFrame } from '../../domain/details/list-frame';
+import { Player } from '../../domain/player/player';
+import { trackPlayerItem } from '../../domain/player/track-item';
 import { toBeetsSort } from '../../domain/workspace/sort';
+import { toRow } from '../../domain/workspace/track-row';
 import { PageHero } from '../../shell/page-hero';
 import { albumSort, nextAlbumSort, toGridSort } from './album-sort';
 
 /** Albums requested per page. */
 export const ALBUMS_PAGE_SIZE = 100;
 
-/** The library's albums; the URL owns `q` and `sort`. */
+/** The most tracks Play queues; the API's largest page. */
+const PLAY_LIMIT = 500;
+
+/** The library's albums, in the list frame; the URL owns `q` and `sort`. */
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     DecimalPipe,
+    ListFrame,
     PageHero,
     RnfButton,
     RnfControl,
@@ -102,84 +112,103 @@ export const ALBUMS_PAGE_SIZE = 100;
           </button>
         }
       </form>
-      <rnf-grid
+      <app-list-frame
+        #frame
         class="min-h-0 flex-1"
-        [list]="list"
-        [sort]="gridSort()"
-        (rowActivate)="open($event.row)">
-        <rnf-grid-column id="albumartist" header="Album artist" width="1fr">
-          <ng-template [rnfGridCell]="list" let-row>
-            {{ row.albumartist ?? missing }}
+        [siblings]="siblings()"
+        (opened)="open($event)"
+        (played)="play($event)">
+        <rnf-grid
+          class="min-h-0 min-w-0 flex-1"
+          [list]="list"
+          [sort]="gridSort()"
+          [rowClick]="frame.rowClick()"
+          (rowFocus)="frame.show(itemOf($event?.row))"
+          (rowActivate)="frame.activate(itemOf($event.row))">
+          <rnf-grid-column id="albumartist" header="Album artist" width="1fr">
+            <ng-template [rnfGridCell]="list" let-row>
+              {{ row.albumartist ?? missing }}
+            </ng-template>
+          </rnf-grid-column>
+          <rnf-grid-column
+            id="album"
+            header="Album"
+            width="1fr"
+            [sortable]="true">
+            <ng-template [rnfGridCell]="list" let-row>
+              <a
+                class="hover:underline focus-visible:underline"
+                data-testid="album-link"
+                [routerLink]="['/albums', row.id]"
+                (click)="$event.stopPropagation()"
+                >{{ row.album }}</a
+              >
+            </ng-template>
+          </rnf-grid-column>
+          <rnf-grid-column
+            id="year"
+            header="Year"
+            width="96px"
+            align="end"
+            [sortable]="true">
+            <ng-template [rnfGridCell]="list" let-row>
+              {{ row.year ?? missing }}
+            </ng-template>
+          </rnf-grid-column>
+          <rnf-grid-column id="genre" header="Genre" width="160px">
+            <ng-template [rnfGridCell]="list" let-row>
+              {{ row.genre ?? missing }}
+            </ng-template>
+          </rnf-grid-column>
+          <rnf-grid-column
+            id="track_count"
+            header="Tracks"
+            width="96px"
+            align="end"
+            [sortable]="true">
+            <ng-template [rnfGridCell]="list" let-row>
+              {{ row.trackCount }}
+            </ng-template>
+          </rnf-grid-column>
+          <rnf-grid-column
+            id="discCount"
+            header="Discs"
+            width="96px"
+            align="end">
+            <ng-template [rnfGridCell]="list" let-row>
+              {{ row.discCount }}
+            </ng-template>
+          </rnf-grid-column>
+          <ng-template rnfGridEmpty>
+            <rnf-empty-state>
+              <h2 rnfStateHeading>
+                {{ url.q() ? 'No albums match' : 'No albums' }}
+              </h2>
+              @if (!url.q()) {
+                <div rnfStateActions>
+                  <a rnfButton routerLink="/jobs">Scan the library on Jobs</a>
+                </div>
+              }
+            </rnf-empty-state>
           </ng-template>
-        </rnf-grid-column>
-        <rnf-grid-column
-          id="album"
-          header="Album"
-          width="1fr"
-          [sortable]="true">
-          <ng-template [rnfGridCell]="list" let-row>
-            <a data-testid="album-link" [routerLink]="['/albums', row.id]">{{
-              row.album
-            }}</a>
-          </ng-template>
-        </rnf-grid-column>
-        <rnf-grid-column
-          id="year"
-          header="Year"
-          width="96px"
-          align="end"
-          [sortable]="true">
-          <ng-template [rnfGridCell]="list" let-row>
-            {{ row.year ?? missing }}
-          </ng-template>
-        </rnf-grid-column>
-        <rnf-grid-column id="genre" header="Genre" width="160px">
-          <ng-template [rnfGridCell]="list" let-row>
-            {{ row.genre ?? missing }}
-          </ng-template>
-        </rnf-grid-column>
-        <rnf-grid-column
-          id="track_count"
-          header="Tracks"
-          width="96px"
-          align="end"
-          [sortable]="true">
-          <ng-template [rnfGridCell]="list" let-row>
-            {{ row.trackCount }}
-          </ng-template>
-        </rnf-grid-column>
-        <rnf-grid-column id="discCount" header="Discs" width="96px" align="end">
-          <ng-template [rnfGridCell]="list" let-row>
-            {{ row.discCount }}
-          </ng-template>
-        </rnf-grid-column>
-        <ng-template rnfGridEmpty>
-          <rnf-empty-state>
-            <h2 rnfStateHeading>
-              {{ url.q() ? 'No albums match' : 'No albums' }}
-            </h2>
-            @if (!url.q()) {
-              <div rnfStateActions>
-                <a rnfButton routerLink="/jobs">Scan the library on Jobs</a>
-              </div>
+          <ng-template rnfGridError let-error>
+            @if (!queryError()) {
+              <rnf-state-block tone="danger" live="assertive">
+                <h2 rnfStateHeading>Could not load</h2>
+                <p data-testid="albums-error">{{ message(error) }}</p>
+              </rnf-state-block>
             }
-          </rnf-empty-state>
-        </ng-template>
-        <ng-template rnfGridError let-error>
-          @if (!queryError()) {
-            <rnf-state-block tone="danger" live="assertive">
-              <h2 rnfStateHeading>Could not load</h2>
-              <p data-testid="albums-error">{{ message(error) }}</p>
-            </rnf-state-block>
-          }
-        </ng-template>
-      </rnf-grid>
+          </ng-template>
+        </rnf-grid>
+      </app-list-frame>
     </div>
   `,
 })
 export class AlbumsPage {
   private readonly router = inject(Router);
   private readonly layout = inject(Viewport).layout;
+  private readonly player = inject(Player);
+  private readonly toasts = inject(RnfToasts);
   protected readonly phone = computed(() => this.layout() === 'tabs');
 
   protected readonly missing = MISSING;
@@ -227,6 +256,10 @@ export class AlbumsPage {
     this.pages.error() === undefined ? this.pages.totalSize() : undefined,
   );
 
+  protected readonly siblings = computed(() =>
+    this.pages.rows().map((a) => ({ kind: 'album' as const, id: a.id })),
+  );
+
   protected readonly queryError = computed(() =>
     hasProblemType(this.pages.error(), '/problems/invalid-query')
       ? problemMessage(this.pages.error())
@@ -261,8 +294,30 @@ export class AlbumsPage {
     this.url.q.set(null);
   }
 
-  protected open(album: AlbumOut): void {
-    void this.router.navigate(['/albums', album.id]);
+  protected itemOf(album: AlbumOut): ItemTarget;
+  protected itemOf(album: AlbumOut | undefined): ItemTarget | null;
+  protected itemOf(album: AlbumOut | undefined): ItemTarget | null {
+    return album ? { kind: 'album', id: album.id } : null;
+  }
+
+  protected open(item: ItemTarget): void {
+    if (item.kind !== 'album') return;
+    void this.router.navigate(['/albums', item.id]);
+  }
+
+  /** Plays the album in disc and track order. */
+  protected async play(item: ItemTarget): Promise<void> {
+    if (item.kind !== 'album') return;
+    try {
+      const { data } = await albumTracksList({
+        path: { album_id: item.id },
+        query: { pageSize: PLAY_LIMIT, sort: 'disc+ track+' },
+        throwOnError: true,
+      });
+      this.player.play(data.items.map(toRow).map(trackPlayerItem));
+    } catch (error) {
+      this.toasts.show({ message: problemMessage(error), tone: 'danger' });
+    }
   }
 
   private setSort(next: readonly SortState[]): void {

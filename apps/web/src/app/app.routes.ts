@@ -30,6 +30,7 @@ export const appRoutes: Route[] = [
   },
   {
     path: 'albums',
+    providers: trackEditorProviders(),
     loadComponent: () =>
       import('./features/albums/albums-page').then((m) => m.AlbumsPage),
   },

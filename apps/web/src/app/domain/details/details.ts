@@ -1,5 +1,6 @@
 import { InjectionToken } from '@angular/core';
 import { Observable } from 'rxjs';
+import { MISSING } from '../../core/format';
 import type { MediaItem, MediaTarget } from '../media/media';
 
 /** Anything the details panel can show. */
@@ -12,6 +13,12 @@ export interface Fact {
   key: string;
   label: string;
   value: string;
+}
+
+/** A fact, with a missing or blank value shown as missing. */
+export function fact(key: string, label: string, value: unknown): Fact {
+  const text = String(value ?? '');
+  return { key, label, value: text.trim() ? text : MISSING };
 }
 
 export type DetailsAction = 'play' | 'open' | 'edit';

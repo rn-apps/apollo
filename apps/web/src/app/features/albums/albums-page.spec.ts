@@ -1,3 +1,4 @@
+import { TestbedHarnessEnvironment } from '@angular/cdk/testing/testbed';
 import { provideHttpClient } from '@angular/common/http';
 import {
   HttpTestingController,
@@ -8,9 +9,14 @@ import { ApplicationInitStatus, Component } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
+import { provideRnfToasts } from '@rn-forge/ng-tailwind';
+import { GridHarness } from '@rn-forge/ng-tailwind/testing';
 import { Invalidation } from '@rn-forge/ng/core';
 import type { AlbumOut } from '../../api/client';
 import { provideApiClient } from '../../core/api-client';
+import { provideMediaDetails } from '../../domain/details/media-details';
+import { MediaEditor } from '../../domain/media-editor/media-editor';
+import { Player } from '../../domain/player/player';
 import { AlbumsPage } from './albums-page';
 
 @Component({
@@ -51,12 +57,16 @@ const param = (req: TestRequest, name: string) =>
 describe('albums page', () => {
   let http: HttpTestingController;
   let fixture: ComponentFixture<unknown>;
+  const openEditor = vi.fn();
+  const play = vi.fn();
 
   beforeAll(() => {
     HTMLElement.prototype.scrollTo ??= () => undefined;
   });
 
   beforeEach(async () => {
+    openEditor.mockReset().mockResolvedValue(undefined);
+    play.mockReset();
     TestBed.configureTestingModule({
       providers: [
         provideRouter([
@@ -67,6 +77,10 @@ describe('albums page', () => {
         provideHttpClient(),
         provideHttpClientTesting(),
         ...provideApiClient(),
+        provideRnfToasts({ closeLabel: 'Dismiss' }),
+        provideMediaDetails(),
+        { provide: MediaEditor, useValue: { open: openEditor } },
+        { provide: Player, useValue: { play } },
       ],
     });
     await TestBed.inject(ApplicationInitStatus).donePromise;
@@ -180,12 +194,7 @@ describe('albums page', () => {
   it('S5.3.2: opens album', async () => {
     await mount();
     await answer([album('a1')]);
-    const row = rows()[0];
-    row.click();
-    await settle();
-    row.dispatchEvent(
-      new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }),
-    );
+    rows()[0].click();
     await settle();
     expect(TestBed.inject(Router).url).toBe('/albums/a1');
   });
@@ -287,5 +296,157 @@ describe('albums page', () => {
     await tick();
     await settle();
     expect(meta()).toBe('');
+  });
+
+  describe('S5.3.5', () => {
+    const width = window.innerWidth;
+    const setWidth = (value: number) => {
+      Object.defineProperty(window, 'innerWidth', {
+        configurable: true,
+        value,
+      });
+      window.dispatchEvent(new Event('resize'));
+    };
+    afterEach(() => setWidth(width));
+
+    const tgt = (id: string) => ({ kind: 'album', id });
+    const isAlbum = (r: { url: string }) =>
+      /\/v1\/albums\/a\d(\?|$)/.test(r.url);
+    const isTracks = (r: { url: string }) =>
+      /\/v1\/albums\/a\d\/tracks(\?|$)/.test(r.url);
+    const mountAt = async (value: number) => {
+      setWidth(value);
+      await mount();
+      await answer([album('a1'), album('a2')]);
+    };
+    const url = () => TestBed.inject(Router).url;
+    const cell = (row: number, column: number) =>
+      rows()[row].querySelectorAll<HTMLElement>('[role=gridcell]')[column];
+    const panel = () => el().querySelector('app-details-panel');
+    const shown = () => panel()?.querySelector('h2')?.textContent?.trim();
+    const panelButton = (text: string) =>
+      [...panel()!.querySelectorAll('button')].find(
+        (b) => b.textContent?.trim() === text,
+      )!;
+    /** Waits past the panel's delay. */
+    const delay = async () => {
+      await settle();
+      await new Promise((r) => setTimeout(r, 200));
+      await settle();
+    };
+    const show = async (row: number, id: string) => {
+      cell(row, 2).click();
+      await delay();
+      http.expectOne(isAlbum).flush(album(id));
+      http.expectOne(isTracks).flush({
+        items: [{ id: 7, path: '/m/7.flac' }],
+        nextPageToken: null,
+        totalSize: 1,
+      });
+      await tick();
+      await settle();
+    };
+
+    it('S5.3.5: click shows', async () => {
+      await mountAt(1280);
+      await show(0, 'a1');
+      expect(shown()).toBe('Album a1');
+      expect(panel()?.querySelector('img')?.getAttribute('src')).toBe(
+        '/v1/tracks/7/artwork?size=512',
+      );
+      expect(url()).toBe('/albums');
+    });
+
+    it('S5.3.5: double-click edits', async () => {
+      await mountAt(1280);
+      const all = [tgt('a1'), tgt('a2')];
+      const grid = await TestbedHarnessEnvironment.harnessForFixture(
+        fixture,
+        GridHarness,
+      );
+      await (await grid.getRows())[0].doubleClickCell(2);
+      await delay();
+      http.expectOne(isAlbum).flush(album('a1'));
+      http
+        .expectOne(isTracks)
+        .flush({ items: [], nextPageToken: null, totalSize: 0 });
+      await tick();
+      await settle();
+      expect(openEditor).toHaveBeenCalledExactlyOnceWith(tgt('a1'), all);
+
+      openEditor.mockClear();
+      rows()[0].dispatchEvent(
+        new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }),
+      );
+      await settle();
+      expect(openEditor).toHaveBeenCalledExactlyOnceWith(tgt('a1'), all);
+
+      openEditor.mockClear();
+      panelButton('Edit').click();
+      await settle();
+      expect(openEditor).toHaveBeenCalledExactlyOnceWith(tgt('a1'), all);
+      expect(url()).toBe('/albums');
+    });
+
+    it('S5.3.5: opens', async () => {
+      await mountAt(1280);
+      await show(1, 'a2');
+      const link = cell(0, 1).querySelector('a')!;
+      expect(link.getAttribute('href')).toBe('/albums/a1');
+      expect(link.classList).toContain('hover:underline');
+      expect(link.classList).toContain('focus-visible:underline');
+
+      const router = TestBed.inject(Router);
+      const navigate = vi
+        .spyOn(router, 'navigateByUrl')
+        .mockResolvedValue(true);
+      link.click();
+      await delay();
+      expect(navigate).toHaveBeenCalledTimes(1);
+      expect(String(navigate.mock.calls[0][0])).toBe('/albums/a1');
+      // The panel neither asks for the clicked album nor changes.
+      http.expectNone(isAlbum);
+      expect(shown()).toBe('Album a2');
+
+      navigate.mockRestore();
+      panelButton('Open').click();
+      await settle();
+      expect(url()).toBe('/albums/a2');
+    });
+
+    it('S5.3.5: narrow', async () => {
+      await mountAt(1100);
+      expect(panel()).toBeNull();
+      const navigate = vi.spyOn(TestBed.inject(Router), 'navigateByUrl');
+      cell(0, 2).click();
+      await settle();
+      expect(navigate).toHaveBeenCalledTimes(1);
+      expect(url()).toBe('/albums/a1');
+      expect(openEditor).not.toHaveBeenCalled();
+    });
+
+    it('S5.3.5: play', async () => {
+      await mountAt(1280);
+      await show(0, 'a1');
+      panelButton('Play').click();
+      await tick();
+      const req = http.expectOne(isTracks);
+      expect(param(req, 'sort')).toBe('disc+ track+');
+      expect(param(req, 'pageSize')).toBe('500');
+      req.flush({
+        items: [
+          { id: 2, path: '/m/2.flac' },
+          { id: 1, path: '/m/1.flac' },
+        ],
+        nextPageToken: null,
+        totalSize: 2,
+      });
+      await tick();
+      await settle();
+      expect(play).toHaveBeenCalledTimes(1);
+      expect(
+        play.mock.calls[0][0].map((item: { key: string }) => item.key),
+      ).toEqual(['track:2', 'track:1']);
+    });
   });
 });

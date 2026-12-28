@@ -362,6 +362,46 @@ describe('album page', () => {
     }
   });
 
+  it('S5.3.5: tracks', async () => {
+    const width = window.innerWidth;
+    const setWidth = (value: number) => {
+      Object.defineProperty(window, 'innerWidth', {
+        configurable: true,
+        value,
+      });
+      window.dispatchEvent(new Event('resize'));
+    };
+    setWidth(1280);
+    try {
+      await mount();
+      await answerAlbum();
+      await answerTracks([t1, t2]);
+      const open = vi.spyOn(editor(), 'open').mockResolvedValue(undefined);
+      const grid = await TestbedHarnessEnvironment.harnessForFixture(
+        harness.fixture,
+        GridHarness,
+      );
+      await (await grid.getRows())[1].doubleClickCell(2);
+      await settle();
+      await new Promise((r) => setTimeout(r, 200));
+      await settle();
+      http.expectOne((r) => r.url.endsWith('/v1/tracks/2')).flush(t2);
+      for (const req of http.match((r) => r.url.includes('/v1/fields'))) {
+        req.flush({ items: [] });
+      }
+      await settle();
+      expect(
+        el().querySelector('app-details-panel h2')?.textContent?.trim(),
+      ).toBe(t2.title);
+      expect(open).toHaveBeenCalledExactlyOnceWith({ kind: 'track', id: 2 }, [
+        { kind: 'track', id: 1 },
+        { kind: 'track', id: 2 },
+      ]);
+    } finally {
+      setWidth(width);
+    }
+  });
+
   const editButton = () => {
     const found = [...el().querySelectorAll('button')].find(
       (b) => b.textContent?.trim() === 'Edit album',

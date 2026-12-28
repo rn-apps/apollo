@@ -1,15 +1,11 @@
 import { inject, Provider } from '@angular/core';
 import { map } from 'rxjs';
-import { duration, MISSING, quality } from '../../core/format';
+import { duration, quality } from '../../core/format';
 import { displayTitle } from '../media/display-title';
 import { MEDIA_ADAPTERS, MediaItem, MediaTarget } from '../media/media';
-import { Details, DETAILS_SOURCES, DetailsSource, Fact } from './details';
+import { albumSource } from './album-details';
+import { Details, DETAILS_SOURCES, DetailsSource, fact } from './details';
 import { facetSource } from './facet-details';
-
-function fact(key: string, label: string, value: unknown): Fact {
-  const text = String(value ?? '');
-  return { key, label, value: text.trim() ? text : MISSING };
-}
 
 /** The details of a library track or a staged inbox file. */
 export function mediaDetails(item: MediaItem): Details {
@@ -30,7 +26,7 @@ export function mediaDetails(item: MediaItem): Details {
 }
 
 /**
- * Details for facet values, and for tracks and inbox files where
+ * Details for albums and facet values, and for tracks and inbox files where
  * MEDIA_ADAPTERS is provided to load them.
  */
 export function provideMediaDetails(): Provider {
@@ -38,14 +34,19 @@ export function provideMediaDetails(): Provider {
     provide: DETAILS_SOURCES,
     useFactory: () => {
       const adapters = inject(MEDIA_ADAPTERS, { optional: true });
-      if (!adapters) return { facet: facetSource };
+      if (!adapters) return { album: albumSource, facet: facetSource };
       const source: DetailsSource = {
         load: (target) => {
           const media = target as MediaTarget;
           return adapters[media.kind].load(media).pipe(map(mediaDetails));
         },
       };
-      return { track: source, inbox: source, facet: facetSource };
+      return {
+        track: source,
+        inbox: source,
+        album: albumSource,
+        facet: facetSource,
+      };
     },
   };
 }
