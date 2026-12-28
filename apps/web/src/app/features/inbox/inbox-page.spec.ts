@@ -409,6 +409,7 @@ describe('inbox page', () => {
     expect(dialog.querySelector('h2')?.textContent?.trim()).toBe(
       'Discard 2 files',
     );
+    expect(dialog.textContent).toContain('2 files will change');
     expect(dialog.textContent).toContain('a/b.mp3');
     expect(dialog.textContent).toContain('Trash');
 

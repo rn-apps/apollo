@@ -43,7 +43,7 @@ function itemChanges(item: PlanItem): FieldChange[] {
       @if (rows.length === 0) {
         <p>Nothing to change</p>
       } @else {
-        <table>
+        <table class="apollo-table">
           <thead>
             <tr>
               <th>Item</th>
@@ -114,10 +114,14 @@ export class DryRunDialog {
     [] as { code: string; refusals: Refusal[] }[],
   );
 
+  /** What the plan changes: staged files are not tracks yet. */
+  private readonly noun =
+    this.data.plan.items[0]?.target.kind === 'inbox' ? 'file' : 'track';
+
   protected readonly summary =
     (this.data.plan.affected === undefined
       ? `${this.changes.length} changes`
-      : `${this.data.plan.affected} ${this.data.plan.affected === 1 ? 'track' : 'tracks'} will change`) +
+      : `${this.data.plan.affected} ${this.noun}${this.data.plan.affected === 1 ? '' : 's'} will change`) +
     (this.data.plan.refusals.length > 0
       ? ` · ${this.data.plan.refusals.length} refused`
       : '');

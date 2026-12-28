@@ -80,6 +80,7 @@ import { FacetRow, SortState, sortFacets, toggleSort } from './facet-sort';
                 variant="ghost"
                 class="min-w-0 flex-1 justify-start"
                 [class.font-semibold]="row.value === current()"
+                [class.text-accent]="row.value === current()"
                 [attr.aria-pressed]="row.value === current()"
                 (click)="choose.emit(row.value)">
                 <span class="truncate">{{ row.value }}</span>
