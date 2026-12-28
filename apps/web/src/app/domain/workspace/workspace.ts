@@ -142,7 +142,7 @@ export const PLAY_ALL_LIMIT = 500;
       <form
         role="search"
         class="flex min-w-0 flex-1 items-start gap-2"
-        [class.flex-wrap]="phone()"
+        [class]="phone() ? 'basis-full flex-wrap' : ''"
         (submit)="search($event)">
         <rnf-field
           class="min-w-0 flex-1 [&>.rnf-field-label]:sr-only"
@@ -180,7 +180,7 @@ export const PLAY_ALL_LIMIT = 500;
       class="flex h-11 flex-none items-center gap-3 pb-2">
       <div
         data-testid="workspace-bar-start"
-        class="flex h-full min-w-0 flex-1 items-center overflow-x-auto px-1">
+        class="flex h-full min-w-0 flex-1 items-center overflow-x-auto px-1 [scrollbar-width:none]">
         <ng-content select="[workspaceBarStart]" />
         @if (count() > 0) {
           <rnf-toolbar
