@@ -138,4 +138,20 @@ describe('quick filters', () => {
     await press('Genres', 'Rock');
     expect(query()).toEqual({ artist: 'Ann' });
   });
+
+  it('S5.1.7: chosen', async () => {
+    await flushBoth();
+    const chosen = vi.fn();
+    harness.routeDebugElement!.componentInstance.chosen.subscribe(chosen);
+    const press = async () => {
+      Array.from(section('Genres').querySelectorAll('button'))
+        .find((b) => b.textContent?.trim() === 'Rock')!
+        .click();
+      await next();
+    };
+    await press();
+    expect(chosen).toHaveBeenCalledTimes(1);
+    await press();
+    expect(chosen).toHaveBeenCalledTimes(1);
+  });
 });

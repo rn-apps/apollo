@@ -5,7 +5,12 @@ import {
   inject,
 } from '@angular/core';
 import { Router } from '@angular/router';
-import { RnfSelectionChip, RnfToasts } from '@rn-forge/ng-tailwind';
+import {
+  RnfButton,
+  RnfModals,
+  RnfSelectionChip,
+  RnfToasts,
+} from '@rn-forge/ng-tailwind';
 import { urlState } from '../../core/url-state';
 import { Viewport } from '../../core/viewport';
 import { ScanAction } from '../../domain/scan/scan-action';
@@ -16,6 +21,7 @@ import {
 } from '../../domain/workspace/workspace';
 import { PageHero } from '../../shell/page-hero';
 import { QuickFilters } from './quick-filters';
+import { QuickFiltersSheet } from './quick-filters-sheet';
 import { tracksSource } from './tracks-source';
 
 /** The Songs page: the library's tracks in the workspace grid, read-only. */
@@ -23,7 +29,14 @@ import { tracksSource } from './tracks-source';
   selector: 'app-songs-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'flex h-full min-h-0 flex-col' },
-  imports: [PageHero, QuickFilters, RnfSelectionChip, ScanAction, Workspace],
+  imports: [
+    PageHero,
+    QuickFilters,
+    RnfButton,
+    RnfSelectionChip,
+    ScanAction,
+    Workspace,
+  ],
   template: `
     <app-page-hero title="Songs">
       <span heroMeta>Every indexed track</span>
@@ -41,6 +54,17 @@ import { tracksSource } from './tracks-source';
         [emptyText]="filtered() ? 'No tracks match' : 'No tracks yet'"
         [emptyLink]="filtered() ? null : emptyLink"
         [exact]="exact()">
+        @if (!wide()) {
+          <button
+            workspaceBarStart
+            type="button"
+            rnfButton
+            class="mr-3 flex-none"
+            aria-haspopup="dialog"
+            (click)="openQuickFilters()">
+            {{ quickFiltersLabel() }}
+          </button>
+        }
         @if (url.genre(); as genre) {
           <rnf-selection-chip
             workspaceFilters
@@ -64,6 +88,7 @@ import { tracksSource } from './tracks-source';
 export class SongsPage {
   private readonly router = inject(Router);
   private readonly toasts = inject(RnfToasts);
+  private readonly modals = inject(RnfModals);
   protected readonly source = tracksSource;
   protected readonly wide = inject(Viewport).wide;
   protected readonly url = urlState();
@@ -71,6 +96,10 @@ export class SongsPage {
     const genre = this.url.genre();
     const artist = this.url.artist();
     return { ...(genre && { genre }), ...(artist && { artist }) };
+  });
+  protected readonly quickFiltersLabel = computed(() => {
+    const count = Object.keys(this.exact()).length;
+    return count > 0 ? `Genres & artists (${count})` : 'Genres & artists';
   });
   protected readonly filtered = computed(
     () =>
@@ -81,6 +110,10 @@ export class SongsPage {
     label: 'Scan the library on Jobs',
     href: '/jobs',
   };
+
+  protected openQuickFilters(): void {
+    this.modals.open(QuickFiltersSheet, { size: 'drawer', side: 'start' });
+  }
 
   protected scanStarted(jobId: string): void {
     this.toasts.show({

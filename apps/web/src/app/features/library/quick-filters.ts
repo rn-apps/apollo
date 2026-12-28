@@ -2,6 +2,7 @@ import {
   ChangeDetectionStrategy,
   Component,
   computed,
+  output,
   Signal,
   signal,
   WritableSignal,
@@ -71,6 +72,8 @@ interface QuickList {
   `,
 })
 export class QuickFilters {
+  /** A value was set; clearing one does not emit. */
+  readonly chosen = output<void>();
   protected readonly message = problemMessage;
   private readonly invalidation = injectInvalidation<ApolloKey>();
   private readonly version = toObservable(
@@ -84,7 +87,9 @@ export class QuickFilters {
 
   /** Choosing the current value clears it. */
   protected toggle(list: QuickList, value: string): void {
-    list.current.set(list.current() === value ? null : value);
+    const clearing = list.current() === value;
+    list.current.set(clearing ? null : value);
+    if (!clearing) this.chosen.emit();
   }
 
   private list(

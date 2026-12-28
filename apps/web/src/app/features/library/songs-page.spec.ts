@@ -708,6 +708,150 @@ describe('songs page', () => {
       expect(root(harness).querySelector('app-quick-filters')).toBeNull();
       http.expectNone(isFacet);
     });
+
+    const sheet = () =>
+      document.body.querySelector<HTMLElement>('[role=dialog]');
+    const sheetName = () =>
+      document.getElementById(sheet()!.getAttribute('aria-labelledby')!)
+        ?.textContent;
+    const sheetButton = (harness: RouterTestingHarness) =>
+      Array.from(root(harness).querySelectorAll('button')).find((b) =>
+        b.textContent?.trim().startsWith('Genres & artists'),
+      );
+    const press = async (harness: RouterTestingHarness) => {
+      sheetButton(harness)!.focus();
+      sheetButton(harness)!.click();
+      await next(harness);
+      for (const req of http.match(isFacet)) {
+        const values = req.request.url.includes('genres')
+          ? [{ value: 'Rock', count: 1 }]
+          : [];
+        req.flush({ field: 'genres', truncated: false, total: 1, values });
+      }
+      await next(harness);
+    };
+    const choose = async (harness: RouterTestingHarness) => {
+      Array.from(sheet()!.querySelectorAll('button'))
+        .find((b) => b.textContent?.trim() === 'Rock')!
+        .click();
+      await next(harness);
+      const req = http.expectOne(isList);
+      req.flush(empty);
+      await next(harness);
+      return params(req);
+    };
+    const escape = async (harness: RouterTestingHarness) => {
+      sheet()!.dispatchEvent(
+        new KeyboardEvent('keydown', {
+          key: 'Escape',
+          keyCode: 27,
+          bubbles: true,
+        }),
+      );
+      await next(harness);
+    };
+
+    it('S5.1.7: button', async () => {
+      setWidth(1439);
+      const { harness } = await open('/library', {
+        items: [t1, t2],
+        nextPageToken: null,
+        totalSize: 2,
+      });
+      const bar = () =>
+        root(harness).querySelector('[data-testid=workspace-bar-start]')!;
+      expect(root(harness).querySelector('app-quick-filters')).toBeNull();
+      const button = sheetButton(harness)!;
+      expect(button.textContent?.trim()).toBe('Genres & artists');
+      expect(button.getAttribute('aria-haspopup')).toBe('dialog');
+      expect(bar().firstElementChild).toBe(button);
+
+      const grid = await TestbedHarnessEnvironment.harnessForFixture(
+        harness.fixture,
+        GridHarness,
+      );
+      await (await grid.getRows())[0].toggleCheckbox();
+      await next(harness);
+      expect(root(harness).querySelector('rnf-toolbar')).not.toBeNull();
+      expect(bar().firstElementChild).toBe(button);
+
+      await TestBed.inject(Router).navigateByUrl(
+        '/library?genre=Rock&artist=X',
+      );
+      await next(harness);
+      http.expectOne(isList).flush(empty);
+      await next(harness);
+      expect(sheetButton(harness)!.textContent?.trim()).toBe(
+        'Genres & artists (2)',
+      );
+
+      setWidth(1440);
+      expect(await answerFacets(harness)).toBe(2);
+      expect(sheetButton(harness)).toBeUndefined();
+    });
+
+    it('S5.1.7: opens over', async () => {
+      setWidth(1000);
+      const { harness } = await open('/library', empty);
+      expect(sheet()).toBeNull();
+      await press(harness);
+      expect(sheetName()?.trim()).toBe('Genres & artists');
+      expect(
+        Array.from(sheet()!.querySelectorAll('section h2')).map((h) =>
+          h.textContent?.trim(),
+        ),
+      ).toEqual(['Genres', 'Artists']);
+      expect(root(harness).querySelector('app-workspace')).not.toBeNull();
+      expect(sheet()!.querySelector('rnf-modal')!.classList).toContain(
+        '[--rnf-drawer-width:320px]',
+      );
+      await escape(harness);
+
+      setWidth(390);
+      await next(harness);
+      await press(harness);
+      expect(sheet()!.querySelector('rnf-modal')!.classList).toContain(
+        '[--rnf-drawer-width:100vw]',
+      );
+      await escape(harness);
+    });
+
+    it('S5.1.7: choose and close', async () => {
+      setWidth(390);
+      const { harness } = await open('/library', empty);
+      await press(harness);
+      expect((await choose(harness)).get('genre')).toBe('Rock');
+      expect(TestBed.inject(Router).url).toBe('/library?genre=Rock');
+      expect(sheet()).toBeNull();
+      expect(chips(harness)).toEqual([expect.stringContaining('Genre: Rock')]);
+
+      await press(harness);
+      expect((await choose(harness)).has('genre')).toBe(false);
+      expect(TestBed.inject(Router).url).toBe('/library');
+      expect(sheet()).not.toBeNull();
+      await escape(harness);
+
+      setWidth(1000);
+      await next(harness);
+      await press(harness);
+      expect((await choose(harness)).get('genre')).toBe('Rock');
+      expect(sheet()).not.toBeNull();
+      await escape(harness);
+      expect(sheet()).toBeNull();
+      expect(document.activeElement).toBe(sheetButton(harness));
+    });
+
+    it('S5.1.7: widened', async () => {
+      setWidth(1000);
+      const { harness } = await open('/library', empty);
+      await press(harness);
+      expect(sheet()).not.toBeNull();
+
+      setWidth(1440);
+      expect(await answerFacets(harness)).toBe(2);
+      expect(sheet()).toBeNull();
+      expect(root(harness).querySelector('app-quick-filters')).not.toBeNull();
+    });
   });
 
   const scanButtons = (harness: RouterTestingHarness) =>

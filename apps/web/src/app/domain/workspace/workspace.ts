@@ -178,6 +178,7 @@ export const PLAY_ALL_LIMIT = 500;
       <div
         data-testid="workspace-bar-start"
         class="flex h-full min-w-0 flex-1 items-center overflow-x-auto px-1">
+        <ng-content select="[workspaceBarStart]" />
         @if (count() > 0) {
           <rnf-toolbar
             ariaLabel="Selection"
