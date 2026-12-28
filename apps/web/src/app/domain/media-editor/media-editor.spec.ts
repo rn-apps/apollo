@@ -206,6 +206,37 @@ describe('MediaEditor', () => {
     expect(panels().length).toBe(0);
   });
 
+  it('S4.1.2: only the shown route opens the panel', async () => {
+    const left = adapters();
+    const shown = adapters();
+    const route = (path: string, value: typeof left) => ({
+      path,
+      component: Blank,
+      providers: [
+        provideMediaEditor(),
+        { provide: MEDIA_ADAPTERS, useValue: value },
+      ],
+    });
+    TestBed.configureTestingModule({
+      providers: [
+        provideRouter([route('library', left), route('inbox', shown)]),
+        provideCommandRegistry({}),
+        provideRnfToasts({ closeLabel: 'Dismiss' }),
+      ],
+    });
+    const loadLeft = vi.spyOn(left.track, 'load');
+    const loadShown = vi.spyOn(shown.track, 'load');
+    const harness = await RouterTestingHarness.create();
+    // A route's injector outlives its page.
+    await harness.navigateByUrl('/library');
+    await harness.navigateByUrl('/inbox');
+    await harness.navigateByUrl('/inbox?item=track:42');
+    await settle();
+    expect(panels().length).toBe(1);
+    expect(loadShown).toHaveBeenCalled();
+    expect(loadLeft).not.toHaveBeenCalled();
+  });
+
   it('S4.1.2: previous and next', async () => {
     configure();
     const editor = TestBed.inject(MediaEditor);

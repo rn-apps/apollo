@@ -11,7 +11,7 @@ import {
   Signal,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { NavigationEnd, Router } from '@angular/router';
+import { ActivatedRouteSnapshot, NavigationEnd, Router } from '@angular/router';
 import { RnfModals } from '@rn-forge/ng-tailwind';
 import { filter, firstValueFrom, Subject } from 'rxjs';
 import { EditorTarget, MEDIA_ADAPTERS } from '../media/media';
@@ -74,15 +74,36 @@ export class MediaEditor {
   }
 }
 
+/** Every value provideMediaEditor() returned, to tell which route's editor is shown. */
+const provided = new WeakSet<object>();
+
 /** Provides MediaEditor and binds `?item=` to it; for a route's `providers`, beside MEDIA_ADAPTERS. */
 export function provideMediaEditor(): EnvironmentProviders {
-  return makeEnvironmentProviders([
+  const own: EnvironmentProviders = makeEnvironmentProviders([
     MediaEditor,
-    provideEnvironmentInitializer(bind),
+    provideEnvironmentInitializer(() => bind(own)),
   ]);
+  provided.add(own);
+  return own;
 }
 
-function bind(): void {
+/**
+ * Whether `own` belongs to the shown route, or no shown route has an editor. A
+ * route's injector outlives its page, so the editors of left routes still
+ * listen.
+ */
+function shown(router: Router, own: EnvironmentProviders): boolean {
+  const editors: object[] = [];
+  let route: ActivatedRouteSnapshot | null = router.routerState.snapshot.root;
+  for (; route; route = route.firstChild) {
+    for (const provider of route.routeConfig?.providers ?? []) {
+      if (provided.has(provider)) editors.push(provider);
+    }
+  }
+  return editors.length === 0 || editors.includes(own);
+}
+
+function bind(own: EnvironmentProviders): void {
   const router = inject(Router);
   const editor = inject(MediaEditor);
   const destroyRef = inject(DestroyRef);
@@ -103,7 +124,7 @@ function bind(): void {
       takeUntilDestroyed(destroyRef),
     )
     .subscribe(() => {
-      const item = urlItem();
+      const item = shown(router, own) ? urlItem() : null;
       if (item === last) return;
       last = item;
       const target = item === null ? null : decodeEditorTarget(item);
