@@ -10,8 +10,8 @@
 | Feature | State | Iteration | Stories |
 | -- | -- | -- | -- |
 | [F12.1 — Home dashboard](F12.1-home-dashboard.md) | New | — | — |
-| [F12.2 — Health and capabilities](F12.2-health-and-capabilities.md) | Active | release-1 | 3 Closed |
-| [F12.3 — Settings page](F12.3-settings-page.md) | Active | release-1 | 3 Closed |
+| [F12.2 — Health and capabilities](F12.2-health-and-capabilities.md) | Closed | release-1 | 3 Closed |
+| [F12.3 — Settings page](F12.3-settings-page.md) | Closed | release-1 | 3 Closed |
 | [F12.5 — Jobs page](F12.5-jobs-page.md) | Active | release-1 | 1 New · 3 Closed |
 
 <!-- END derived features -->
