@@ -5,6 +5,7 @@ import {
 } from '@angular/common/http/testing';
 import { ApplicationInitStatus, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { provideApiClient } from '../../core/api-client';
@@ -55,6 +56,7 @@ describe('job progress', () => {
     fake.lastFrames.set(new Map());
     TestBed.configureTestingModule({
       providers: [
+        provideRouter([]),
         provideHttpClient(),
         provideHttpClientTesting(),
         ...provideApiClient(),
@@ -122,6 +124,18 @@ describe('job progress', () => {
     const cel = compact.nativeElement as HTMLElement;
     expect(cel.querySelector('rnf-status-badge')).toBeNull();
     expect(cancelButtons(cel).length).toBe(0);
+  });
+
+  it('S12.5.3: link', () => {
+    const fixture = create(frame('j1', 'scan', 'running'), 'row');
+    const el = fixture.nativeElement as HTMLElement;
+    expect(el.querySelector('a')).toBeNull();
+    fixture.componentRef.setInput('link', '/jobs/x');
+    fixture.detectChanges();
+    const link = el.querySelector('a');
+    expect(link?.textContent?.trim()).toBe('scan');
+    expect(link?.getAttribute('href')).toBe('/jobs/x');
+    expect(link?.getAttribute('data-testid')).toBe('job-link');
   });
 
   it('S4.4.1: one rendering', () => {

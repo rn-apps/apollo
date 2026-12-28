@@ -5,6 +5,7 @@ import {
   inject,
   input,
 } from '@angular/core';
+import { RouterLink } from '@angular/router';
 import {
   RnfButton,
   RnfProgressBar,
@@ -41,7 +42,7 @@ const TONES = {
  */
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RnfButton, RnfProgressBar, RnfStatusBadge],
+  imports: [RnfButton, RnfProgressBar, RnfStatusBadge, RouterLink],
   selector: 'app-job-progress',
   host: { '[attr.data-variant]': 'variant()' },
   template: `
@@ -52,7 +53,16 @@ const TONES = {
       "
       [attr.data-variant]="variant()"
       [attr.data-state]="current().state">
-      <span>{{ current().type }}</span>
+      @if (link(); as to) {
+        <a
+          data-testid="job-link"
+          class="hover:underline focus-visible:underline"
+          [routerLink]="to"
+          >{{ current().type }}</a
+        >
+      } @else {
+        <span>{{ current().type }}</span>
+      }
       @if (variant() !== 'compact') {
         <rnf-status-badge
           [class.self-start]="variant() === 'full'"
@@ -81,6 +91,9 @@ export class JobProgress {
 
   /** How much to show. */
   readonly variant = input<JobProgressVariant>('row');
+
+  /** Where the job's type links to; null shows it as text. */
+  readonly link = input<string | null>(null);
 
   protected readonly current = computed<JobSnapshot>(
     () => this.live.lastFrames().get(this.job().id) ?? this.job(),

@@ -6,7 +6,7 @@ import {
   inject,
   signal,
 } from '@angular/core';
-import { Router, RouterLink } from '@angular/router';
+import { Router } from '@angular/router';
 import {
   RnfButton,
   RnfEmptyState,
@@ -50,7 +50,6 @@ export const JOBS_PAGE_SIZE = 50;
     RnfGridEmpty,
     RnfStateHeading,
     RnfStatusBadge,
-    RouterLink,
     ScanAction,
   ],
   selector: 'app-jobs-page',
@@ -86,28 +85,32 @@ export const JOBS_PAGE_SIZE = 50;
         <app-scan-action [busy]="scanBusy()" (submitted)="list.reload()" />
       </div>
     </app-page-hero>
-    <rnf-grid
-      [list]="list"
-      class="min-h-0 flex-1 px-4 py-4 md:px-8 md:py-5"
-      (rowActivate)="open($event.row)">
-      <rnf-grid-column id="job" header="Job" width="1fr">
-        <ng-template [rnfGridCell]="list" let-row>
-          <app-job-progress variant="row" [job]="row" />
+    <div class="flex min-h-0 flex-1 flex-col px-4 py-4 md:px-8 md:py-5">
+      <rnf-grid
+        [list]="list"
+        class="min-h-0 flex-1"
+        rowClick="activate"
+        (rowActivate)="open($event.row)">
+        <rnf-grid-column id="job" header="Job" width="1fr">
+          <ng-template [rnfGridCell]="list" let-row>
+            <app-job-progress
+              variant="row"
+              [job]="row"
+              [link]="'/jobs/' + row.id" />
+          </ng-template>
+        </rnf-grid-column>
+        <rnf-grid-column id="createdAt" header="Created" width="120px">
+          <ng-template [rnfGridCell]="list" let-row>
+            {{ row.createdAt | relative }}
+          </ng-template>
+        </rnf-grid-column>
+        <ng-template rnfGridEmpty>
+          <rnf-empty-state>
+            <h2 rnfStateHeading data-testid="jobs-empty">No jobs yet</h2>
+          </rnf-empty-state>
         </ng-template>
-      </rnf-grid-column>
-      <rnf-grid-column id="createdAt" header="Created" width="120px">
-        <ng-template [rnfGridCell]="list" let-row>
-          <a [routerLink]="['/jobs', row.id]" data-testid="job-link">{{
-            row.createdAt | relative
-          }}</a>
-        </ng-template>
-      </rnf-grid-column>
-      <ng-template rnfGridEmpty>
-        <rnf-empty-state>
-          <h2 rnfStateHeading data-testid="jobs-empty">No jobs yet</h2>
-        </rnf-empty-state>
-      </ng-template>
-    </rnf-grid>
+      </rnf-grid>
+    </div>
   `,
 })
 export class JobsPage {

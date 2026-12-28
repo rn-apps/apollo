@@ -132,7 +132,7 @@ describe('jobs page', () => {
   const types = (fixture: ComponentFixture<unknown>) =>
     rows(fixture).map((r) =>
       r
-        .querySelector('[data-testid=job-progress] > span:first-child')
+        .querySelector('[data-testid=job-progress] > :first-child')
         ?.textContent?.trim(),
     );
   const click = async (fixture: ComponentFixture<unknown>, id: string) => {
@@ -234,6 +234,52 @@ describe('jobs page', () => {
     );
     await settle(fixture);
     expect(spy).toHaveBeenCalledWith(['/jobs', 'j2']);
+  });
+
+  it('S12.5.3: click opens', async () => {
+    const fixture = mount();
+    const running = job('j1', 'artwork', '2026-01-01T00:00:01Z', {
+      state: 'running',
+      progress: 40,
+    });
+    await answer(fixture, { items: [j2, running], nextPageToken: null });
+    const router = TestBed.inject(Router);
+    const spy = vi.spyOn(router, 'navigate').mockResolvedValue(true);
+    const row = el(fixture).querySelectorAll('[role=row][data-row-index]')[1];
+    const cells = row.querySelectorAll('[role=gridcell]');
+    (cells[cells.length - 1] as HTMLElement).click();
+    await settle(fixture);
+    expect(spy).toHaveBeenCalledTimes(1);
+    expect(spy).toHaveBeenCalledWith(['/jobs', 'j1']);
+
+    [...row.querySelectorAll('button')]
+      .find((b) => b.textContent?.trim() === 'Cancel')
+      ?.click();
+    await tick();
+    const cancel = http.expectOne(
+      (r) => r.method === 'POST' && r.url.endsWith('/v1/jobs/j1/cancel'),
+    );
+    cancel.flush(null, { status: 202, statusText: 'Accepted' });
+    await settle(fixture);
+    expect(spy).toHaveBeenCalledTimes(1);
+  });
+
+  it('S12.5.3: link kept', async () => {
+    const fixture = mount();
+    await answer(fixture, { items: [j2, j1], nextPageToken: null });
+    const gridRows = [
+      ...el(fixture).querySelectorAll('[role=row][data-row-index]'),
+    ];
+    expect(gridRows).toHaveLength(2);
+    for (const [i, listed] of [j2, j1].entries()) {
+      const links = gridRows[i].querySelectorAll('a');
+      expect(links).toHaveLength(1);
+      expect(links[0].getAttribute('data-testid')).toBe('job-link');
+      expect(links[0].textContent?.trim()).toBe(listed.type);
+      expect(links[0].getAttribute('href')).toBe(`/jobs/${listed.id}`);
+      const cells = gridRows[i].querySelectorAll('[role=gridcell]');
+      expect(cells[cells.length - 1].querySelector('a')).toBeNull();
+    }
   });
 
   it('S12.5.1: empty', async () => {
