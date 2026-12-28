@@ -61,6 +61,20 @@
     #palette
     ariaLabel="Command palette"
     placeholder="Go to…"
-    emptyText="No matches" />
+    emptyText="No matches">
+    <ng-template rnfCommandIcon let-command>
+      <svg
+        viewBox="0 0 24 24"
+        aria-hidden="true"
+        class="size-[17px] flex-none fill-none stroke-current"
+        stroke-width="1.6"
+        stroke-linecap="round"
+        stroke-linejoin="round">
+        @for (d of commandIcon(command.id); track d) {
+          <path [attr.d]="d" />
+        }
+      </svg>
+    </ng-template>
+  </rnf-command-palette>
   <rnf-toast-stack />
 </div>

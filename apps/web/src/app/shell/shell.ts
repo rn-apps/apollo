@@ -8,13 +8,14 @@ import {
 import { Router, RouterLink } from '@angular/router';
 import { CommandRegistry } from '@rn-forge/ng/core';
 import {
+  RnfCommandIcon,
   RnfCommandPalette,
   RnfCommandPaletteTrigger,
   RnfToastStack,
 } from '@rn-forge/ng-tailwind';
 import { Viewport } from '../core/viewport';
 import { BottomBar } from './bottom-bar';
-import { navigationCommands } from './commands';
+import { navigationCommands, navigationIcon } from './commands';
 import { currentUrl } from './current-url';
 import { BUILT_SECTIONS, isActiveRoute } from './navigation';
 import { Rail } from './rail';
@@ -27,6 +28,7 @@ const TAB_HREFS = ['/', '/library', '/playlists', '/jobs', '/settings'];
   imports: [
     BottomBar,
     Rail,
+    RnfCommandIcon,
     RnfCommandPalette,
     RnfCommandPaletteTrigger,
     RnfToastStack,
@@ -36,6 +38,7 @@ const TAB_HREFS = ['/', '/library', '/playlists', '/jobs', '/settings'];
   templateUrl: './shell.html',
 })
 export class Shell {
+  protected readonly commandIcon = navigationIcon;
   protected readonly layout = inject(Viewport).layout;
   private readonly url = currentUrl();
   protected readonly tabs = computed(() => {

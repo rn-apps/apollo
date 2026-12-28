@@ -147,6 +147,11 @@ describe('shell', () => {
       expect(options.map((o) => o.textContent?.trim())).toEqual(
         BUILT_SECTIONS.flatMap((s) => s.items.map((i) => i.label)),
       );
+      expect(
+        options.map((o) =>
+          [...o.querySelectorAll('path')].map((p) => p.getAttribute('d')),
+        ),
+      ).toEqual(BUILT_SECTIONS.flatMap((s) => s.items.map((i) => i.icon)));
     });
   });
 });
