@@ -75,6 +75,7 @@ nav:
   - Runbooks:
       - runbooks/index.md
       - Recovering from drift: runbooks/recovering-from-drift.md
+      - Cutover: runbooks/cutover.md
       - Releasing — this repository's steps: runbooks/releasing-repo.md
       - Releasing: runbooks/releasing.md
   - Reference:
