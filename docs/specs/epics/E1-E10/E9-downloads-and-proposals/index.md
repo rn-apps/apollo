@@ -8,11 +8,11 @@
 
 | Feature | State | Iteration | Stories |
 | -- | -- | -- | -- |
-| [F9.1 — Single download](F9.1-single-download.md) | New | release-1 | — |
-| [F9.2 — Playlist download](F9.2-playlist-download.md) | New | release-1 | — |
-| [F9.3 — URL list builder](F9.3-url-list-builder.md) | New | release-1 | — |
-| [F9.4 — Tag proposals](F9.4-tag-proposals.md) | New | release-1 | — |
-| [F9.5 — Accept proposals](F9.5-accept-proposals.md) | New | release-1 | — |
+| [F9.1 — Single download](F9.1-single-download.md) | New | release-1 | 2 New |
+| [F9.2 — Playlist download](F9.2-playlist-download.md) | New | release-1 | 1 New |
+| [F9.3 — URL list builder](F9.3-url-list-builder.md) | New | release-1 | 1 New |
+| [F9.4 — Tag proposals](F9.4-tag-proposals.md) | New | release-1 | 1 New |
+| [F9.5 — Accept proposals](F9.5-accept-proposals.md) | New | release-1 | 2 New |
 
 <!-- END derived features -->
 
