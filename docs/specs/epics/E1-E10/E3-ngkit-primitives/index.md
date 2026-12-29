@@ -2,8 +2,9 @@
 
 |  |  |
 | -- | -- |
-| **State** | Active |
+| **State** | Closed |
 | **Start Date** | 2026-12-19 |
+| **Closed Date** | 2026-12-29 |
 
 <!-- BEGIN derived features -->
 
@@ -58,8 +59,8 @@ differs from the requirements.
 | 6 | [F3.6](F3.6-command-palette.md) command palette | shell palette (S2.5.3) |
 | 7 | [F3.7](F3.7-file-drop.md) file drop | artwork picker (F4.5) |
 
-## Open questions
+## Acceptance as run
 
-- The grid's empty, loading and error block sits 8 px inside the header on each
-  side. Rows share the header's columns, so only that block is affected. Is it
-  worth an ngkit change?
+At ngkit 0.11.0, on 2026-12-29, `task test` passes with every adoption spec
+(`S3.1.1` to `S3.5.2` and `S3.7.1`) and the shell palette's `S2.5.3` specs,
+which prove F3.6.
