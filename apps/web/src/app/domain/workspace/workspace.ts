@@ -10,6 +10,7 @@ import {
   input,
   linkedSignal,
   OnInit,
+  output,
   signal,
   untracked,
 } from '@angular/core';
@@ -367,7 +368,9 @@ export const PLAY_ALL_LIMIT = 500;
         (rowFocus)="frame.show($event?.row?.target ?? null)"
         (rowActivate)="frame.activate($event.row.target)"
         [sort]="sort()"
-        (sortChange)="onSort($event)">
+        (sortChange)="onSort($event)"
+        [reorderable]="reorderable()"
+        (rowMove)="moveRow($event)">
         @for (col of columnSet(); track col.id) {
           <rnf-grid-column
             [id]="col.id"
@@ -530,6 +533,11 @@ export class Workspace implements OnInit {
   readonly hiddenActions = input<readonly StandardAction[]>([]);
   /** When true, no source call is made until the URL carries a `q`. */
   readonly requireQuery = input(false);
+  /** Whether rows can be moved; a moved row stays put until the next reload. */
+  readonly reorderable = input(false);
+  readonly rowMoved = output<{ from: number; to: number }>();
+  /** The loaded rows are being fetched again, which restores the source's order. */
+  readonly reloaded = output<void>();
 
   protected readonly missing = MISSING;
   protected readonly message = problemMessage;
@@ -823,7 +831,13 @@ export class Workspace implements OnInit {
     );
   }
 
+  /** Fetches the loaded rows again. */
+  reload(): void {
+    this.refresh();
+  }
+
   private refresh(): void {
+    this.reloaded.emit();
     this.refreshing = true;
     this.refill = this.list.rows().length;
     this.list.reload();
@@ -968,6 +982,11 @@ export class Workspace implements OnInit {
 
   protected onSort(sorts: readonly SortState[] | undefined): void {
     this.url.sort.set(toBeetsSort(sorts ?? []) || null);
+  }
+
+  protected moveRow({ from, to }: { from: number; to: number }): void {
+    this.list.moveRow!(from, to);
+    this.rowMoved.emit({ from, to });
   }
 
   protected number(value: TagValue): number | null {

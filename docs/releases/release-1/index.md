@@ -101,7 +101,7 @@ release is cut.
 | [F12.5 — Jobs page](../../specs/epics/E11-E20/E12-home-status-settings/F12.5-jobs-page.md) | E12 | Active |
 | [F13.1 — Static playlists](../../specs/epics/E11-E20/E13-playlists-and-apple-music/F13.1-static-playlists.md) | E13 | Active |
 | [F13.2 — Smart playlists](../../specs/epics/E11-E20/E13-playlists-and-apple-music/F13.2-smart-playlists.md) | E13 | Active |
-| [F13.3 — Reorder](../../specs/epics/E11-E20/E13-playlists-and-apple-music/F13.3-reorder.md) | E13 | New |
+| [F13.3 — Reorder](../../specs/epics/E11-E20/E13-playlists-and-apple-music/F13.3-reorder.md) | E13 | Active |
 | [F13.4 — Export](../../specs/epics/E11-E20/E13-playlists-and-apple-music/F13.4-export.md) | E13 | Active |
 | [F13.5 — Apple stats import](../../specs/epics/E11-E20/E13-playlists-and-apple-music/F13.5-apple-stats-import.md) | E13 | Active |
 | [F13.6 — Playlist import job](../../specs/epics/E11-E20/E13-playlists-and-apple-music/F13.6-playlist-import-job.md) | E13 | Active |
