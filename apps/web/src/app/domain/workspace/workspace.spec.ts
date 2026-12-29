@@ -755,6 +755,70 @@ describe('workspace', () => {
     });
   });
 
+  describe('S4.2.14', () => {
+    afterEach(() => setWidth(1024));
+
+    const KEY = 'apollo.columns.library';
+    const formatStored = () =>
+      JSON.stringify(
+        defaultColumnState('library').map((c) =>
+          c.id === 'format' ? { ...c, visible: true } : c,
+        ),
+      );
+    const mountSet = async (columns: ColumnSetName = 'library') => {
+      TestBed.resetTestingModule();
+      const rows = fakeMediaRows('track', 1);
+      rows[0] = { ...rows[0], values: { ...rows[0].values, format: 'FLAC' } };
+      return mount({ source: createFakeMediaList({ rows }), columns });
+    };
+    const badge = (fixture: ComponentFixture<unknown>) =>
+      (fixture.nativeElement as HTMLElement).querySelector(
+        '[data-testid=title-cell] rnf-status-badge',
+      );
+
+    it('S4.2.14: column shown', async () => {
+      const { fixture, grid } = await mountSet();
+      expect(badge(fixture)).not.toBeNull();
+      const manager =
+        await TestbedHarnessEnvironment.loader(fixture).getHarness(
+          ColumnManagerHarness,
+        );
+      await manager.toggle('Format');
+      await settle(fixture);
+      expect(badge(fixture)).toBeNull();
+      expect(await grid.getHeaders()).toContain('Format');
+      await manager.toggle('Format');
+      await settle(fixture);
+      expect(badge(fixture)).not.toBeNull();
+
+      localStorage.clear();
+      const errors = await mountSet('errors');
+      expect(badge(errors.fixture)).toBeNull();
+    });
+
+    it('S4.2.14: no column', async () => {
+      localStorage.setItem(KEY, formatStored());
+      const library = await mountSet();
+      expect(badge(library.fixture)).toBeNull();
+      for (const columns of ['album', 'playlist'] as const) {
+        const { fixture } = await mountSet(columns);
+        expect(badge(fixture), columns).not.toBeNull();
+      }
+    });
+
+    it('S4.2.14: phone', async () => {
+      const stored = formatStored();
+      localStorage.setItem(KEY, stored);
+      const { fixture } = await mountSet();
+      expect(badge(fixture)).toBeNull();
+
+      setWidth(390);
+      await settle(fixture);
+      expect(badge(fixture)).not.toBeNull();
+      expect(localStorage.getItem(KEY)).toBe(stored);
+    });
+  });
+
   describe('column manager', () => {
     const catalogue = [
       'Title',

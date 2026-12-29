@@ -413,7 +413,10 @@ export const PLAY_ALL_LIMIT = 500;
                       </div>
                     }
                   </div>
-                  @if (filled(row.values['format']); as format) {
+                  @if (
+                    !formatShown() && filled(row.values['format']);
+                    as format
+                  ) {
                     <rnf-status-badge
                       class="flex-none"
                       tone="info"
@@ -651,6 +654,10 @@ export class Workspace implements OnInit {
     this.phone()
       ? this.columnState().map((c) => ({ ...c, visible: c.id === 'title' }))
       : this.columnState(),
+  );
+  /** Whether the Format column is on screen, which makes the title's badge redundant. */
+  protected readonly formatShown = computed(() =>
+    this.gridColumns().some((c) => c.id === 'format' && c.visible),
   );
   private readonly query = computed(() =>
     [this.baseQuery(), this.url.q() ?? '']
