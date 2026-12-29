@@ -23,7 +23,7 @@ from apollo_api.workflows.annotation_rows import (
 )
 from apollo_api.workflows.annotations import change_row
 from apollo_api.workflows.audit import AuditBatch
-from apollo_api.workflows.models import ArtistAnnotation
+from apollo_api.workflows.models import AlbumAnnotation, ArtistAnnotation
 from apollo_api.workflows.plans import (
     PlanItemOut,
     PlanOut,
@@ -87,6 +87,38 @@ class ArtistAnnotationIn(WireModel):
     plan_token: str | None = None
 
     @field_validator("sort_name", "born", "died", "country", "avatar_path", "notes")
+    @classmethod
+    def _blank_is_null(cls, value: str | None) -> str | None:
+        return (value or "").strip() or None
+
+
+class AlbumAnnotationOut(WireModel):
+    """One album's annotation, or the defaults when there is none."""
+
+    exists: bool
+    album_key: str
+    albumartist: str
+    album: str
+    edition: str | None
+    catalog_number: str | None
+    purchased_at: str | None
+    notes: str | None
+    updated_at: datetime | None
+
+
+class AlbumAnnotationIn(WireModel):
+    """The whole annotation to store; a dry run unless `dry_run` is false."""
+
+    albumartist: str
+    album: str
+    edition: str | None = None
+    catalog_number: str | None = None
+    purchased_at: str | None = None
+    notes: str | None = None
+    dry_run: bool = True
+    plan_token: str | None = None
+
+    @field_validator("edition", "catalog_number", "purchased_at", "notes")
     @classmethod
     def _blank_is_null(cls, value: str | None) -> str | None:
         return (value or "").strip() or None
@@ -199,6 +231,47 @@ async def save_artist_annotation(
         return plan
     require_plan_token(plan.plan_token, body.plan_token)
     return await _apply(sessions, plan, "artist", current, after)
+
+
+@router.get("/albums/{key:path}", operation_id="annotationsAlbumGet")
+async def get_album_annotation(request: Request, key: str) -> AlbumAnnotationOut:
+    """Return the album's annotation; an unannotated key answers the defaults."""
+    key = annotation_key(key)
+    async with request.app.state.sessions() as session:
+        found: AlbumAnnotation | None = await session.get(AlbumAnnotation, key)
+    if found is None:
+        return AlbumAnnotationOut.model_validate(
+            {
+                **_ALBUM_DEFAULTS,
+                "exists": False,
+                "album_key": key,
+                "albumartist": "",
+                "album": "",
+                "updated_at": None,
+            },
+            by_name=True,
+        )
+    columns = {c.key: getattr(found, c.key) for c in found.__table__.columns}
+    return AlbumAnnotationOut.model_validate({**columns, "exists": True}, by_name=True)
+
+
+@router.post("/albums/{key:path}", operation_id="annotationsAlbumSave")
+async def save_album_annotation(
+    request: Request, key: str, body: AlbumAnnotationIn
+) -> PlanOut | AnnotationApplyOut:
+    """Dry-run storing the album's annotation, or apply it against the plan's token."""
+    key = annotation_key(key)
+    if not key:
+        raise ValidationFailed("an album key is required")
+    sessions: async_sessionmaker[AsyncSession] = request.app.state.sessions
+    current = await load_row(sessions, "album", key)
+    fields = body.model_dump(exclude={"dry_run", "plan_token"}, by_alias=False)
+    after: Row = {"album_key": key, **fields}
+    plan = _plan("annotations.save", "album", key, fields, current, after)
+    if body.dry_run:
+        return plan
+    require_plan_token(plan.plan_token, body.plan_token)
+    return await _apply(sessions, plan, "album", current, after)
 
 
 @router.delete("/{kind}/{key:path}", operation_id="annotationsDelete")

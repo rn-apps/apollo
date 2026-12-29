@@ -75,7 +75,7 @@ release is cut.
 | [F7.2 — Album artwork](../../specs/epics/E1-E10/E7-artwork-and-annotations/F7.2-album-artwork.md) | E7 | New |
 | [F7.3 — Inbox artwork editing](../../specs/epics/E1-E10/E7-artwork-and-annotations/F7.3-inbox-artwork.md) | E7 | New |
 | [F7.4 — Artist annotations](../../specs/epics/E1-E10/E7-artwork-and-annotations/F7.4-artist-annotations.md) | E7 | Active |
-| [F7.5 — Album annotations](../../specs/epics/E1-E10/E7-artwork-and-annotations/F7.5-album-annotations.md) | E7 | New |
+| [F7.5 — Album annotations](../../specs/epics/E1-E10/E7-artwork-and-annotations/F7.5-album-annotations.md) | E7 | Active |
 | [F7.6 — Orphans and relink](../../specs/epics/E1-E10/E7-artwork-and-annotations/F7.6-orphans-and-relink.md) | E7 | New |
 | [F7.7 — Showing track artwork](../../specs/epics/E1-E10/E7-artwork-and-annotations/F7.7-showing-artwork.md) | E7 | Closed |
 | [F8.1 — Inbox listing](../../specs/epics/E1-E10/E8-inbox-and-intake/F8.1-inbox-listing.md) | E8 | Active |

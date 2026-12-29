@@ -369,6 +369,7 @@ async def patch_track(
                     [plan.item],
                     sessions=request.app.state.sessions,
                     library=library,
+                    settings=get_settings(),
                 )
     invalidate_all()
     if error is not None:

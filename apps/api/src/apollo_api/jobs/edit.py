@@ -50,5 +50,11 @@ async def bulk_edit(ctx: JobContext) -> dict[str, Any]:
             else:
                 failed.append({"id": item.id, "reason": error})
             await ctx.progress(done, total, progress_note(done, total))
-        await follow_renames(batch, applied, sessions=sessions, library=library)
+        await follow_renames(
+            batch,
+            applied,
+            sessions=sessions,
+            library=library,
+            settings=get_settings(),
+        )
     return {"batchId": batch.id, "changed": len(applied), "failed": failed}

@@ -6,12 +6,15 @@ import hashlib
 from collections import Counter
 from collections.abc import Callable, Iterable
 from dataclasses import dataclass
+from pathlib import Path
 from typing import Any, Final
 
 from rn_forge.web import WireModel
 
+from apollo_api.index.annotations import album_key
 from apollo_api.index.dto import TrackOut, track_out
 from apollo_api.index.snapshot import Snapshot
+from apollo_api.platform.settings import get_settings
 
 
 class AlbumOut(WireModel):
@@ -29,6 +32,7 @@ class AlbumOut(WireModel):
     comp: bool
     needs_review_count: int
     missing_count: int
+    annotation_key: str | None = None
 
 
 ALBUM_SORTS: Final = ("albumartist+", "album+", "year-", "year+", "track_count-")
@@ -59,7 +63,17 @@ def _group(items: Iterable[Any]) -> dict[tuple[str, str], list[TrackOut]]:
     return groups
 
 
-def _album(albumartist: str, album: str, tracks: list[TrackOut]) -> AlbumOut:
+def _library_root() -> Path:
+    return get_settings().library_root.expanduser().resolve()
+
+
+def _order(track: TrackOut) -> tuple[int, int, int]:
+    return (track.disc or 0, track.track or 0, track.id)
+
+
+def _album(
+    albumartist: str, album: str, tracks: list[TrackOut], root: Path
+) -> AlbumOut:
     genres = Counter(t.genres[0] for t in tracks if t.genres)
     years = Counter(t.year for t in tracks if t.year)
     return AlbumOut(
@@ -75,6 +89,7 @@ def _album(albumartist: str, album: str, tracks: list[TrackOut]) -> AlbumOut:
         comp=any(t.comp for t in tracks),
         needs_review_count=sum(1 for t in tracks if t.apollo_needs_review),
         missing_count=sum(1 for t in tracks if t.file_missing),
+        annotation_key=album_key(Path(min(tracks, key=_order).path), root),
     )
 
 
@@ -97,8 +112,9 @@ def sort_albums(albums: Iterable[AlbumOut], sort: str) -> list[AlbumOut]:
 def albums_from_items(items: Iterable[Any]) -> list[AlbumOut]:
     """Group items into albums, ordered by album artist then album."""
     groups = _group(items)
+    root = _library_root()
     return sort_albums(
-        (_album(aa, al, tracks) for (aa, al), tracks in groups.items()),
+        (_album(aa, al, tracks, root) for (aa, al), tracks in groups.items()),
         "albumartist+",
     )
 
@@ -106,15 +122,13 @@ def albums_from_items(items: Iterable[Any]) -> list[AlbumOut]:
 def build_album_index(lib: Any) -> AlbumIndex:
     """Build the album list and members index from the whole library."""
     groups = _group(lib.items())
+    root = _library_root()
     albums = sort_albums(
-        (_album(aa, al, tracks) for (aa, al), tracks in groups.items()),
+        (_album(aa, al, tracks, root) for (aa, al), tracks in groups.items()),
         "albumartist+",
     )
     members = {
-        album_id(aa, al): tuple(
-            t.id
-            for t in sorted(tracks, key=lambda t: (t.disc or 0, t.track or 0, t.id))
-        )
+        album_id(aa, al): tuple(t.id for t in sorted(tracks, key=_order))
         for (aa, al), tracks in groups.items()
     }
     return AlbumIndex(

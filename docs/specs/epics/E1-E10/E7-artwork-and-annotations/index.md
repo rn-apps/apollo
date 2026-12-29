@@ -13,7 +13,7 @@
 | [F7.2 — Album artwork](F7.2-album-artwork.md) | New | release-1 | 1 New |
 | [F7.3 — Inbox artwork editing](F7.3-inbox-artwork.md) | New | release-1 | 1 New |
 | [F7.4 — Artist annotations](F7.4-artist-annotations.md) | Active | release-1 | 1 New · 1 Closed |
-| [F7.5 — Album annotations](F7.5-album-annotations.md) | New | release-1 | 2 New |
+| [F7.5 — Album annotations](F7.5-album-annotations.md) | Active | release-1 | 1 New · 1 Closed |
 | [F7.6 — Orphans and relink](F7.6-orphans-and-relink.md) | New | release-1 | 2 New |
 | [F7.7 — Showing track artwork](F7.7-showing-artwork.md) | Closed | release-1 | 2 Closed |
 

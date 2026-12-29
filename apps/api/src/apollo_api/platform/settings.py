@@ -3,7 +3,7 @@
 from functools import lru_cache
 from pathlib import Path
 
-from pydantic import Field
+from pydantic import Field, field_validator
 from pydantic_settings import SettingsConfigDict
 from rn_forge.commons.logging.settings import LogSettings
 
@@ -22,13 +22,20 @@ class Settings(LogSettings):
 
     state_dir: Path = Path(".apollo")
     library_root: Path = Field(
-        default_factory=lambda: Path.home() / "Music" / "Library"
+        default_factory=lambda: Path.home() / "Music" / "Library",
+        validate_default=True,
     )
     music_xml_path: Path | None = None
     default_page_size: int = 100
     bind_host: str = "127.0.0.1"
     apple_relocation_verified: bool = False
     job_history_limit: int = 500
+
+    @field_validator("library_root")
+    @classmethod
+    def _resolved(cls, value: Path) -> Path:
+        """Follow links once, so that every indexed path is under this root."""
+        return value.expanduser().resolve()
 
     @property
     def config_path(self) -> Path:
