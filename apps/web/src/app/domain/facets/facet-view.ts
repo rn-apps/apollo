@@ -109,10 +109,14 @@ import { FacetRow, SortState, sortFacets, toggleSort } from './facet-sort';
         }
       </ul>
     } @else {
-      <rnf-field class="pb-3" [label]="'Filter ' + label()">
+      <rnf-field
+        class="max-w-[480px] pb-3"
+        hideLabel
+        [label]="'Filter ' + label()">
         <input
           rnfControl
           type="search"
+          [placeholder]="'Filter ' + label()"
           [value]="filter()"
           (input)="filter.set($any($event.target).value)" />
       </rnf-field>

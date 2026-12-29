@@ -10,7 +10,11 @@ import { tracksSource } from './tracks-source';
   host: { class: 'flex h-full min-h-0 flex-col' },
   imports: [PageHero, Workspace],
   template: `
-    <app-page-hero title="Search" />
+    <app-page-hero title="Search">
+      <span heroMeta
+        >Search with a beets query, such as genres:'Jazz' year:1990..2000</span
+      >
+    </app-page-hero>
     <app-workspace
       class="min-h-0 flex-1 px-4 py-4 md:px-8 md:py-5"
       [source]="source"

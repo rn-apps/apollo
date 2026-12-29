@@ -10,9 +10,13 @@ import { SystemStatus } from './system-status';
   selector: 'app-settings-page',
   host: { class: 'flex h-full min-h-0 flex-col' },
   template: `
-    <app-page-hero title="Settings" />
+    <app-page-hero title="Settings">
+      <span heroMeta
+        >Resolved paths, external tools and what this host can do</span
+      >
+    </app-page-hero>
     <div class="min-h-0 flex-1 overflow-auto px-4 py-4 md:px-8 md:py-5">
-      <div class="flex max-w-5xl flex-col gap-8">
+      <div class="flex flex-col gap-8">
         <app-system-status />
         <app-settings-list />
       </div>

@@ -10,6 +10,7 @@ import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import {
+  injectInvalidation,
   provideCommandRegistry,
   provideRnForgeCoreConfig,
 } from '@rn-forge/ng/core';
@@ -17,6 +18,7 @@ import { provideRnfToasts } from '@rn-forge/ng-tailwind';
 import { GridHarness } from '@rn-forge/ng-tailwind/testing';
 import type { TrackOut } from '../../api/client';
 import { provideApiClient } from '../../core/api-client';
+import type { ApolloKey } from '../../core/live/invalidation-keys';
 import type { StatusFrame } from '../../core/live/frames';
 import { LiveState } from '../../core/live/live-state';
 import { trackEditorProviders } from '../../domain/media-editor/track-editor-providers';
@@ -29,6 +31,8 @@ const isList = (r: { method: string; url: string }) =>
   r.method === 'GET' && /\/v1\/facets\/genres(\?|$)/.test(r.url);
 const isTracks = (r: { method: string; url: string }) =>
   r.method === 'GET' && /\/v1\/facets\/genres\/tracks(\?|$)/.test(r.url);
+const isSummary = (r: { method: string; url: string }) =>
+  r.method === 'GET' && /\/v1\/facets\/genres\/summary(\?|$)/.test(r.url);
 
 const track = (id: number, title: string): TrackOut => ({
   id,
@@ -128,6 +132,7 @@ describe('facet tracks page', () => {
     await next();
   };
   const answerTracks = async (items: TrackOut[]) => {
+    http.match(isSummary);
     const req = http.expectOne(isTracks);
     req.flush({ items, nextPageToken: null, totalSize: items.length });
     await next();
@@ -253,5 +258,97 @@ describe('facet tracks page', () => {
     http.expectOne((r) => r.url.endsWith('/v1/tracks/2')).flush(t2);
     http.expectOne((r) => r.url.includes('/v1/fields')).flush({ items: [] });
     await next();
+  });
+
+  const meta = () =>
+    el().querySelector('[data-testid=facet-meta]')?.textContent?.trim();
+  const summary = (value: string, trackCount = 2, albumCount = 1) => ({
+    field: 'genres',
+    value,
+    trackCount,
+    albumCount,
+    totalLength: 450,
+  });
+  const failure = {
+    status: 500,
+    statusText: 'Error',
+    headers: { 'Content-Type': 'application/problem+json' },
+  };
+  /** The track list alone, leaving the summary request open. */
+  const answerRows = async (items: TrackOut[]) => {
+    http
+      .expectOne(isTracks)
+      .flush({ items, nextPageToken: null, totalSize: items.length });
+    await next();
+  };
+
+  it('S2.9.1: search within', async () => {
+    await visit('/library/genres/Jazz');
+    await answerTracks([t1]);
+    expect(
+      el().querySelector('input[type=search]')?.getAttribute('placeholder'),
+    ).toBe('Search within this view…');
+  });
+
+  it('S2.9.1: context line (facet)', async () => {
+    await visit('/library/genres/Jazz');
+    const first = http.expectOne(isSummary);
+    expect(param(first, 'value')).toBe('Jazz');
+    expect(meta()).toBeUndefined();
+    await answerRows([t1, t2]);
+    first.flush(summary('Jazz'));
+    await next();
+    expect(meta()).toBe('2 tracks · 1 album · 7:30');
+
+    await visit('/library/genres/Rock');
+    expect(meta()).toBeUndefined();
+    const rock = http.expectOne(isSummary);
+    await answerRows([t2]);
+    await visit('/library/genres/Pop');
+    const pop = http.expectOne(isSummary);
+    await answerRows([t1]);
+    pop.flush(summary('Pop', 3, 2));
+    await next();
+    rock.flush(summary('Rock', 9, 9));
+    await next();
+    expect(meta()).toBe('3 tracks · 2 albums · 7:30');
+
+    await visit('/library/genres/Blues');
+    const blues = http.expectOne(isSummary);
+    await answerRows([t1, t2]);
+    blues.flush({}, failure);
+    await next();
+    expect(meta()).toBeUndefined();
+    expect(rows()).toHaveLength(2);
+  });
+
+  it('S2.9.1: context line (refresh)', async () => {
+    await visit('/library/genres/Jazz');
+    const first = http.expectOne(isSummary);
+    await answerRows([t1]);
+    first.flush(summary('Jazz'));
+    await next();
+    const invalidation = TestBed.runInInjectionContext(() =>
+      injectInvalidation<ApolloKey>(),
+    );
+    const refresh = async () => {
+      invalidation.invalidate('facets');
+      await next();
+      for (const req of http.match(isTracks)) {
+        req.flush({ items: [t1], nextPageToken: null, totalSize: 1 });
+      }
+      await next();
+      return http.expectOne(isSummary);
+    };
+
+    const second = await refresh();
+    expect(meta()).toBe('2 tracks · 1 album · 7:30');
+    second.flush(summary('Jazz', 3, 1));
+    await next();
+    expect(meta()).toBe('3 tracks · 1 album · 7:30');
+
+    (await refresh()).flush({}, failure);
+    await next();
+    expect(meta()).toBeUndefined();
   });
 });

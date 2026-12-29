@@ -25,6 +25,8 @@ import { FACETS } from './facets';
 
 const isTracks = (r: { method: string; url: string }) =>
   r.method === 'GET' && /\/v1\/facets\/genres\/tracks(\?|$)/.test(r.url);
+const isSummary = (r: { method: string; url: string }) =>
+  r.method === 'GET' && /\/v1\/facets\/genres\/summary(\?|$)/.test(r.url);
 
 const track = (id: number, title: string): TrackOut => ({
   id,
@@ -110,6 +112,7 @@ describe('facet tracks panel', () => {
     await next();
   };
   const answerTracks = async (items: TrackOut[]) => {
+    http.match(isSummary);
     const req = http.expectOne(isTracks);
     req.flush({ items, nextPageToken: null, totalSize: items.length });
     await next();

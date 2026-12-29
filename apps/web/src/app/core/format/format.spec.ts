@@ -1,4 +1,12 @@
-import { bytes, duration, MISSING, quality, relative, time } from './format';
+import {
+  bytes,
+  counted,
+  duration,
+  MISSING,
+  quality,
+  relative,
+  time,
+} from './format';
 
 const bad = [null, undefined, NaN, -1, Infinity];
 type Row = [number | null | undefined, string];
@@ -68,5 +76,11 @@ describe('format', () => {
     [undefined, MISSING],
   ])('S4.8.1: cases relative(%s) -> %s', (input, expected) => {
     expect(relative(input, now)).toBe(expected);
+  });
+
+  it('S2.9.1: counted', () => {
+    expect(counted(1, 'track')).toBe('1 track');
+    expect(counted(2, 'track')).toBe('2 tracks');
+    expect(counted(12338, 'track')).toBe('12,338 tracks');
   });
 });

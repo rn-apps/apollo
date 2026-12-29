@@ -16,6 +16,13 @@ function valid(n: Num): n is number {
 
 const pad = (n: number): string => String(n).padStart(2, '0');
 
+const COUNT = new Intl.NumberFormat('en-US');
+
+/** A count with its noun, plural but for one: "12,338 tracks". */
+export function counted(n: number, noun: string): string {
+  return `${COUNT.format(n)} ${noun}${n === 1 ? '' : 's'}`;
+}
+
 /** Formats whole seconds as `m:ss` or `h:mm:ss`. */
 export function duration(seconds: Num): string {
   if (!valid(seconds)) return MISSING;

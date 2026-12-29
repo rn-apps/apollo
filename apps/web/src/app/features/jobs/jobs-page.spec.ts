@@ -450,4 +450,25 @@ describe('jobs page', () => {
     expect(scanButton(fixture).disabled).toBe(true);
     expect(q(fixture, 'scan-reason')).toBeNull();
   });
+
+  it('S2.9.1: context line (jobs)', async () => {
+    const fixture = mount();
+    await answer(fixture, { items: [], nextPageToken: null });
+    expect(text(fixture, 'hero-meta')).toBe(
+      'Scans, imports, edits and promotions, newest first',
+    );
+  });
+
+  it('S2.9.1: hero actions', async () => {
+    const fixture = mount();
+    await answer(fixture, { items: [], nextPageToken: null });
+    const scan = scanButton(fixture);
+    for (const id of ['worker-state', 'worker-pause']) {
+      expect(
+        scan.compareDocumentPosition(q(fixture, id)!) &
+          Node.DOCUMENT_POSITION_FOLLOWING,
+        id,
+      ).toBeTruthy();
+    }
+  });
 });

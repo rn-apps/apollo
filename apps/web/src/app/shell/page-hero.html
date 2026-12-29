@@ -30,7 +30,7 @@
   <div data-testid="hero-meta" class="mb-2 text-sm text-(--apollo-hero-muted) empty:hidden"><ng-content select="[heroMeta]" /></div>
   <div
     data-testid="hero-actions"
-    class="[--rnf-radius-control:var(--rnf-radius-pill)]">
+    class="[--rnf-radius-control:var(--rnf-radius-pill)] [&_[data-variant=secondary]]:[--rnf-button-bg:var(--apollo-hero-action-bg)] [&_[data-variant=secondary]]:[--rnf-button-bg-hover:var(--apollo-hero-action-bg-hover)] [&_[data-variant=secondary]]:[--rnf-button-edge:var(--apollo-hero-action-edge)]">
     <ng-content select="[heroActions]" />
   </div>
 </header>

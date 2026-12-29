@@ -258,4 +258,25 @@ describe('system status', () => {
     expect(tone('capability-library_mutation')).toBe('success');
     expect(tone('capability-download')).toBe('warning');
   });
+
+  const settingsPage = async () => {
+    const fixture = TestBed.createComponent(SettingsPage);
+    fixture.detectChanges();
+    await tick();
+    http.expectOne((r) => r.url.endsWith('/v1/settings'));
+    return fixture.nativeElement as HTMLElement;
+  };
+
+  it('S2.9.1: context line (settings)', async () => {
+    const el = await settingsPage();
+    expect(
+      el.querySelector('[data-testid=hero-meta]')?.textContent?.trim(),
+    ).toBe('Resolved paths, external tools and what this host can do');
+  });
+
+  it('S2.9.1: settings width', async () => {
+    const el = await settingsPage();
+    const wrapper = el.querySelector('app-system-status')!.parentElement!;
+    expect(wrapper.className).not.toMatch(/(^|\s|:)max-w-/);
+  });
 });

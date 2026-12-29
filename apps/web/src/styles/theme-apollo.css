@@ -77,6 +77,9 @@
   --apollo-hero-text: var(--rnf-text);
   --apollo-hero-muted: var(--rnf-text-muted);
   --apollo-hero-link: var(--rnf-text);
+  --apollo-hero-action-bg: rgb(255 255 255 / 0.12);
+  --apollo-hero-action-bg-hover: rgb(255 255 255 / 0.2);
+  --apollo-hero-action-edge: rgb(255 255 255 / 0.24);
   --apollo-scrim: rgb(5 6 10 / 0.6);
 }
 

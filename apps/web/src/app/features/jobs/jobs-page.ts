@@ -56,7 +56,9 @@ export const JOBS_PAGE_SIZE = 50;
   host: { class: 'flex h-full min-h-0 flex-col' },
   template: `
     <app-page-hero title="Jobs">
+      <span heroMeta>Scans, imports, edits and promotions, newest first</span>
       <div heroActions class="flex flex-wrap items-center gap-3">
+        <app-scan-action [busy]="scanBusy()" (submitted)="list.reload()" />
         @if (workerBadge(); as badge) {
           <rnf-status-badge
             data-testid="worker-state"
@@ -82,7 +84,6 @@ export const JOBS_PAGE_SIZE = 50;
             </button>
           }
         }
-        <app-scan-action [busy]="scanBusy()" (submitted)="list.reload()" />
       </div>
     </app-page-hero>
     <div class="flex min-h-0 flex-1 flex-col px-4 py-4 md:px-8 md:py-5">

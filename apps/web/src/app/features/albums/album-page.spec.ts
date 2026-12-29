@@ -499,4 +499,23 @@ describe('album page', () => {
     http.expectNone(anyTracks);
     expect(open).not.toHaveBeenCalled();
   });
+
+  it('S2.9.1: album meta moves', async () => {
+    await mount();
+    await answerAlbum();
+    await answerTracks([t1]);
+    expect(el().querySelectorAll('[data-testid=album-meta]')).toHaveLength(1);
+    expect(
+      el().querySelector('app-page-hero [data-testid=album-meta]'),
+    ).not.toBeNull();
+  });
+
+  it('S2.9.1: search within', async () => {
+    await mount();
+    await answerAlbum();
+    await answerTracks([t1]);
+    expect(
+      el().querySelector('input[type=search]')?.getAttribute('placeholder'),
+    ).toBe('Search within this view…');
+  });
 });

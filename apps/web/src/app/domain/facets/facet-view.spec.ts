@@ -105,6 +105,19 @@ describe('facet view', () => {
     HTMLElement.prototype.scrollTo ??= () => undefined;
   });
 
+  it('S2.9.1: facet filter', async () => {
+    const { el } = await mount({ label: 'artists' });
+    const field = el.querySelector('rnf-field')!;
+    const input = field.querySelector('input')!;
+    expect(input.getAttribute('placeholder')).toBe('Filter artists');
+    expect(field.querySelector('label')?.textContent?.trim()).toBe(
+      'Filter artists',
+    );
+    expect(input.labels?.[0]).toBe(field.querySelector('label'));
+    expect(field.classList).toContain('max-w-[480px]');
+    expect(field.classList).toContain('rnf-field-label-hidden');
+  });
+
   it('S4.6.1: variants', async () => {
     const expected = [
       { value: 'Rock', count: 5063 },

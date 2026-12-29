@@ -174,6 +174,7 @@ it('S5.4.2: facets (route)', async () => {
   http
     .expectOne((r) => r.url.includes('/v1/facets/composers/tracks'))
     .flush({ items: [], nextPageToken: null, totalSize: 0 });
+  http.expectOne((r) => r.url.includes('/v1/facets/composers/summary'));
   await next();
   http.verify();
 });

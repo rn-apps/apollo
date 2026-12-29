@@ -24,6 +24,33 @@ function names(css: string): Set<string> {
   return new Set([...css.matchAll(/(--rnf-[a-z0-9-]+)\s*:/g)].map((m) => m[1]));
 }
 
+function themeColors() {
+  const theme = read(join(root, 'apps/web/src/styles/theme-apollo.css'));
+  const token = (name: string) => {
+    const found = new RegExp(`${name}:\\s*([^;]+);`).exec(theme);
+    if (!found) throw new Error(`Missing token: ${name}`);
+    return found[1].trim();
+  };
+  const rgb = (name: string) => {
+    const hex = /^#([0-9a-f]{6})$/i.exec(token(name))![1];
+    return [0, 2, 4].map((i) => parseInt(hex.slice(i, i + 2), 16));
+  };
+  return { token, rgb };
+}
+
+function luminance(color: number[]): number {
+  const [r, g, b] = color.map((channel) => {
+    const c = channel / 255;
+    return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+  });
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+}
+
+function contrast(a: number[], b: number[]): number {
+  const [light, dark] = [luminance(a), luminance(b)].sort((x, y) => y - x);
+  return (light + 0.05) / (dark + 0.05);
+}
+
 describe('theme', () => {
   it('S2.4.1: no colour literals', () => {
     const files = [
@@ -46,24 +73,7 @@ describe('theme', () => {
   });
 
   it('S4.2.7: contrast', () => {
-    const theme = read(join(root, 'apps/web/src/styles/theme-apollo.css'));
-    const token = (name: string) =>
-      new RegExp(`${name}:\\s*([^;]+);`).exec(theme)![1].trim();
-    const rgb = (name: string) => {
-      const hex = /^#([0-9a-f]{6})$/i.exec(token(name))![1];
-      return [0, 2, 4].map((i) => parseInt(hex.slice(i, i + 2), 16));
-    };
-    const luminance = (color: number[]) => {
-      const [r, g, b] = color.map((channel) => {
-        const c = channel / 255;
-        return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
-      });
-      return 0.2126 * r + 0.7152 * g + 0.0722 * b;
-    };
-    const contrast = (a: number[], b: number[]) => {
-      const [light, dark] = [luminance(a), luminance(b)].sort((x, y) => y - x);
-      return (light + 0.05) / (dark + 0.05);
-    };
+    const { token, rgb } = themeColors();
 
     expect(token('--rnf-grid-row-selected').replace(/\s+/g, '')).toBe(
       'color-mix(insrgb,var(--rnf-accent)14%,var(--rnf-surface-1))',
@@ -74,6 +84,22 @@ describe('theme', () => {
     );
     for (const name of ['--rnf-text', '--rnf-text-muted']) {
       expect(contrast(rgb(name), tint), name).toBeGreaterThanOrEqual(4.5);
+    }
+  });
+
+  it('S2.9.1: hero action contrast', () => {
+    const { token, rgb } = themeColors();
+    const [r, g, b, alpha] = /^rgb\((\d+) (\d+) (\d+) \/ ([\d.]+)\)$/
+      .exec(token('--apollo-hero-action-bg-hover'))!
+      .slice(1)
+      .map(Number);
+    for (const name of ['--apollo-hero-1', '--apollo-hero-2']) {
+      const fill = rgb(name).map(
+        (channel, i) => alpha * [r, g, b][i] + (1 - alpha) * channel,
+      );
+      expect(contrast(rgb('--rnf-text'), fill), name).toBeGreaterThanOrEqual(
+        4.5,
+      );
     }
   });
 

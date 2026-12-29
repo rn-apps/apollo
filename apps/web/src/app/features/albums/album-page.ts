@@ -19,7 +19,7 @@ import {
 } from '@rn-forge/ng-tailwind';
 import { map } from 'rxjs';
 import { albumsGet, tracksGet, type AlbumOut } from '../../api/client';
-import { duration } from '../../core/format';
+import { counted, duration } from '../../core/format';
 import { TERMINAL_STATES } from '../../core/live/frames';
 import { LiveState } from '../../core/live/live-state';
 import { MediaEditor } from '../../domain/media-editor/media-editor';
@@ -27,8 +27,6 @@ import { mediaCapabilities } from '../../domain/media/capabilities';
 import { Workspace } from '../../domain/workspace/workspace';
 import { PageHero } from '../../shell/page-hero';
 import { albumTracksSource } from './album-tracks-source';
-
-const count = (n: number, noun: string) => `${n} ${noun}${n === 1 ? '' : 's'}`;
 
 /** One album: its header, then its tracks in the workspace grid. */
 @Component({
@@ -48,6 +46,9 @@ const count = (n: number, noun: string) => `${n} ${noun}${n === 1 ? '' : 's'}`;
     <app-page-hero
       [title]="album()?.album ?? 'Album'"
       [context]="{ albumTitle: album()?.album }">
+      @if (album(); as a) {
+        <span heroMeta data-testid="album-meta">{{ meta(a) }}</span>
+      }
       <div heroActions>
         @if (album()) {
           <button
@@ -62,15 +63,13 @@ const count = (n: number, noun: string) => `${n} ${noun}${n === 1 ? '' : 's'}`;
       </div>
     </app-page-hero>
     <div class="flex min-h-0 flex-1 flex-col px-4 py-4 md:px-8 md:py-5">
-      @if (album(); as a) {
-        <p data-testid="album-meta" class="pb-3 text-sm text-muted">
-          {{ meta(a) }}
-        </p>
+      @if (album()) {
         @for (n of [reloads()]; track n) {
           <app-workspace
             class="min-h-0 flex-1"
             [source]="source()!"
             columns="album"
+            searchPlaceholder="Search within this view…"
             emptyText="No tracks match" />
         }
       }
@@ -195,8 +194,8 @@ export class AlbumPage {
     return [
       album.albumartist,
       album.year,
-      count(album.trackCount, 'track'),
-      album.discCount > 1 ? count(album.discCount, 'disc') : null,
+      counted(album.trackCount, 'track'),
+      album.discCount > 1 ? counted(album.discCount, 'disc') : null,
       duration(album.totalLength),
     ]
       .filter((part) => part !== null)

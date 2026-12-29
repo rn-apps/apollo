@@ -215,4 +215,12 @@ describe('searches page', () => {
     expect(decoded).toContain('/searches?q=artist:X');
     expect(decoded).toContain('sort=title+');
   });
+
+  it('S2.9.1: context line (search)', async () => {
+    const harness = await mount('/searches');
+    const el: HTMLElement = harness.fixture.nativeElement;
+    expect(
+      el.querySelector('[data-testid=hero-meta]')?.textContent?.trim(),
+    ).toBe("Search with a beets query, such as genres:'Jazz' year:1990..2000");
+  });
 });

@@ -96,4 +96,18 @@ describe('page hero', () => {
       slot?.classList.contains('[--rnf-radius-control:var(--rnf-radius-pill)]'),
     ).toBe(true);
   });
+
+  it('S2.9.1: hero actions (style)', async () => {
+    const el = await mount(Filled);
+    const slot = el.querySelector('[data-testid=hero-actions]');
+    for (const [name, token] of [
+      ['--rnf-button-bg', '--apollo-hero-action-bg'],
+      ['--rnf-button-bg-hover', '--apollo-hero-action-bg-hover'],
+      ['--rnf-button-edge', '--apollo-hero-action-edge'],
+    ]) {
+      expect(slot?.classList).toContain(
+        `[&_[data-variant=secondary]]:[${name}:var(${token})]`,
+      );
+    }
+  });
 });
