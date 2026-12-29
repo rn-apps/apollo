@@ -198,4 +198,21 @@ describe('searches page', () => {
       el.querySelector('[data-testid=hero-meta]')?.textContent?.trim(),
     ).toBe("Search with a beets query, such as genres:'Jazz' year:1990..2000");
   });
+  it('S5.1.8: search page', async () => {
+    const harness = await mount('/searches?genre=Rock');
+    const req = http.expectOne(isList);
+    const params = new URL(req.request.urlWithParams, 'http://x').searchParams;
+    expect(params.get('genre')).toBe('Rock');
+    req.flush({ items: [t1, t2], nextPageToken: null, totalSize: 2 });
+    await settle(harness.fixture);
+    const grid = await TestbedHarnessEnvironment.harnessForFixture(
+      harness.fixture,
+      GridHarness,
+    );
+    expect(await grid.getRows()).toHaveLength(2);
+
+    await TestBed.inject(Router).navigateByUrl('/searches');
+    await settle(harness.fixture);
+    http.expectNone(isList);
+  });
 });

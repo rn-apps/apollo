@@ -2,7 +2,6 @@ import {
   ChangeDetectionStrategy,
   Component,
   computed,
-  output,
   Signal,
   signal,
   WritableSignal,
@@ -42,7 +41,7 @@ interface QuickList {
   error: Signal<unknown>;
 }
 
-/** Genres and Artists to filter the list beside by one value each. */
+/** Genres and album artists to filter the list beside by one value each. */
 @Component({
   selector: 'app-quick-filters',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -75,8 +74,6 @@ interface QuickList {
   `,
 })
 export class QuickFilters {
-  /** A value was set; clearing one does not emit. */
-  readonly chosen = output<void>();
   protected readonly message = problemMessage;
   private readonly invalidation = injectInvalidation<ApolloKey>();
   private readonly version = toObservable(
@@ -85,14 +82,12 @@ export class QuickFilters {
   private readonly url = urlState();
   protected readonly lists: readonly QuickList[] = [
     this.list('genres', 'Genres', this.url.genre),
-    this.list('albumartist', 'Artists', this.url.artist),
+    this.list('albumartist', 'Album artists', this.url.artist),
   ];
 
   /** Choosing the current value clears it. */
   protected toggle(list: QuickList, value: string): void {
-    const clearing = list.current() === value;
-    list.current.set(clearing ? null : value);
-    if (!clearing) this.chosen.emit();
+    list.current.set(list.current() === value ? null : value);
   }
 
   private list(

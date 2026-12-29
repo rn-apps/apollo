@@ -7,15 +7,19 @@ import {
 } from '@angular/core';
 import { RnfModal, RnfModalTitle } from '@rn-forge/ng-tailwind';
 import { Viewport } from '../../core/viewport';
+import { ExactName, FilterResult } from './exact-filters';
 import { FilterForm } from './filter-form';
+import { ExactFilters } from './media-list';
 import { Filters } from './query-filters';
 
 /** What the filter sheet is opened with. */
 export interface FilterSheetData {
   filters: Filters;
+  exact: ExactFilters;
+  exactFilters: readonly ExactName[];
 }
 
-/** The filter form on a phone; closes with the filters, or null when dismissed. */
+/** The filter form on a phone; closes with the result, or null when dismissed. */
 @Component({
   selector: 'app-filter-sheet',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -25,6 +29,8 @@ export interface FilterSheetData {
       <h2 rnfModalTitle>Filters</h2>
       <app-filter-form
         [filters]="data.filters"
+        [exact]="data.exact"
+        [exactFilters]="data.exactFilters"
         (applied)="ref.close($event)"
         (cancelled)="ref.close(null)" />
     </rnf-modal>
@@ -32,7 +38,7 @@ export interface FilterSheetData {
 })
 export class FilterSheet {
   protected readonly data = inject<FilterSheetData>(DIALOG_DATA);
-  protected readonly ref = inject<DialogRef<Filters | null>>(DialogRef);
+  protected readonly ref = inject<DialogRef<FilterResult | null>>(DialogRef);
 
   constructor() {
     const layout = inject(Viewport).layout;

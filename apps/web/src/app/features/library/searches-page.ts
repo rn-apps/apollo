@@ -21,7 +21,8 @@ import { tracksSource } from './tracks-source';
       columns="library"
       baseQuery=""
       [requireQuery]="true"
-      emptyText="No tracks match" />
+      emptyText="No tracks match"
+      [exactFilters]="['genre', 'artist']" />
   `,
 })
 export class SearchesPage {

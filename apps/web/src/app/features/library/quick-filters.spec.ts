@@ -98,7 +98,7 @@ describe('quick filters', () => {
       ['Rock', 3],
       ['Jazz', 7],
     ]);
-    expect(shown('Artists')).toEqual([['Ann', 2]]);
+    expect(shown('Album artists')).toEqual([['Ann', 2]]);
 
     type('Genres', 'r');
     type('Genres', 'ro');
@@ -117,7 +117,7 @@ describe('quick filters', () => {
     older.flush(answer('genres', [['Romance', 1]]));
     await next();
     expect(shown('Genres')).toEqual([['Rock', 3]]);
-    expect(shown('Artists')).toEqual([['Ann', 2]]);
+    expect(shown('Album artists')).toEqual([['Ann', 2]]);
   });
 
   it('S5.1.6: choose', async () => {
@@ -133,25 +133,9 @@ describe('quick filters', () => {
 
     await press('Genres', 'Rock');
     expect(query()).toEqual({ genre: 'Rock' });
-    await press('Artists', 'Ann');
+    await press('Album artists', 'Ann');
     expect(query()).toEqual({ genre: 'Rock', artist: 'Ann' });
     await press('Genres', 'Rock');
     expect(query()).toEqual({ artist: 'Ann' });
-  });
-
-  it('S5.1.7: chosen', async () => {
-    await flushBoth();
-    const chosen = vi.fn();
-    harness.routeDebugElement!.componentInstance.chosen.subscribe(chosen);
-    const press = async () => {
-      Array.from(section('Genres').querySelectorAll('button'))
-        .find((b) => b.textContent?.trim() === 'Rock')!
-        .click();
-      await next();
-    };
-    await press();
-    expect(chosen).toHaveBeenCalledTimes(1);
-    await press();
-    expect(chosen).toHaveBeenCalledTimes(1);
   });
 });

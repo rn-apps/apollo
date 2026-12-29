@@ -75,6 +75,7 @@ import { Player } from '../player/player';
 import { playerItem } from '../player/track-item';
 import { loadColumns, saveColumns } from './column-store';
 import { COLUMN_SETS, SORT_ORDERS, ColumnSetName } from './columns';
+import { EXACT_FILTERS, ExactName, FilterResult } from './exact-filters';
 import { FilterForm } from './filter-form';
 import { FilterSheet, FilterSheetData } from './filter-sheet';
 import { ExactFilters, MediaListSource, MediaRow } from './media-list';
@@ -82,7 +83,6 @@ import {
   FILTER_FIELDS,
   FILTER_LABELS,
   FilterField,
-  Filters,
   readFilters,
   writeFilters,
 } from './query-filters';
@@ -203,6 +203,8 @@ export const PLAY_ALL_LIMIT = 500;
                   <div class="w-80 max-w-full">
                     <app-filter-form
                       [filters]="draftFilters() ?? {}"
+                      [exact]="urlExact()"
+                      [exactFilters]="exactFilters()"
                       (applied)="applyFilters($event); close()"
                       (cancelled)="close()" />
                   </div>
@@ -228,12 +230,12 @@ export const PLAY_ALL_LIMIT = 500;
     </div>
     @if (chips().length > 0) {
       <div data-testid="workspace-chips" class="flex flex-wrap gap-2 pb-3">
-        @for (chip of chips(); track chip.field) {
+        @for (chip of chips(); track chip.label) {
           <rnf-selection-chip
             [count]="1"
             [label]="chip.label"
             [clearLabel]="'Remove ' + chip.label"
-            (cleared)="removeFilter(chip.field)" />
+            (cleared)="chip.remove()" />
         }
       </div>
     }
@@ -243,7 +245,6 @@ export const PLAY_ALL_LIMIT = 500;
       <div
         data-testid="workspace-bar-start"
         class="flex h-full min-w-0 flex-1 items-center overflow-x-auto px-1 [scrollbar-width:none]">
-        <ng-content select="[workspaceBarStart]" />
         @if (count() > 0) {
           <rnf-toolbar
             ariaLabel="Selection"
@@ -457,6 +458,8 @@ export class Workspace implements OnInit {
   readonly baseQuery = input('');
   /** The route's own filters, sent beside the query. */
   readonly exact = input<ExactFilters>({});
+  /** The URL's exact filters the source accepts; the workspace owns them. */
+  readonly exactFilters = input<readonly ExactName[]>([]);
   readonly emptyText = input('Nothing to show');
   readonly emptyLink = input<WorkspaceEmptyLink | null>(null);
   /** A line under the empty heading. */
@@ -500,8 +503,24 @@ export class Workspace implements OnInit {
   protected readonly hasQuery = computed(
     () => (this.url.q() ?? '').trim() !== '',
   );
+  /** The listed URL params that are set. */
+  protected readonly urlExact = computed((): ExactFilters => {
+    const exact: Partial<Record<ExactName, string>> = {};
+    for (const name of this.exactFilters()) {
+      const value = this.url[name]();
+      if (value?.trim()) exact[name] = value;
+    }
+    return exact;
+  });
+  private readonly allExact = computed((): ExactFilters => ({
+    ...this.exact(),
+    ...this.urlExact(),
+  }));
   protected readonly requireNothing = computed(
-    () => this.requireQuery() && !this.hasQuery(),
+    () =>
+      this.requireQuery() &&
+      !this.hasQuery() &&
+      Object.keys(this.urlExact()).length === 0,
   );
   protected readonly emptyMessage = computed(() =>
     this.requireNothing() ? 'Nothing searched yet' : this.emptyText(),
@@ -533,15 +552,29 @@ export class Workspace implements OnInit {
   protected readonly draftFilters = computed(() => readFilters(this.draft()));
   protected readonly chips = computed(() => {
     const filters = this.filterable() ? (this.filters() ?? {}) : {};
+    const exact = this.urlExact();
     return FILTER_FIELDS.flatMap((field) => {
+      const chips: { label: string; remove: () => void }[] = [];
+      const name = this.exactFilters().find((n) => EXACT_FILTERS[n] === field);
+      if (name && exact[name]) {
+        chips.push({
+          label: `${FILTER_LABELS[field]}: ${exact[name]}`,
+          remove: () => this.url[name].set(null),
+        });
+      }
       const value = filters[field];
-      if (value === undefined) return [];
-      const verb = field === 'year' ? 'is' : 'contains';
-      return { field, label: `${FILTER_LABELS[field]} ${verb} ${value}` };
+      if (value !== undefined) {
+        const verb = field === 'year' ? 'is' : 'contains';
+        chips.push({
+          label: `${FILTER_LABELS[field]} ${verb} ${value}`,
+          remove: () => this.removeFilter(field),
+        });
+      }
+      return chips;
     });
   });
   protected readonly filtersLabel = computed(() => {
-    const count = Object.keys(this.filters() ?? {}).length;
+    const count = this.chips().length;
     return count > 0 ? `Filters (${count})` : 'Filters';
   });
 
@@ -568,7 +601,7 @@ export class Workspace implements OnInit {
   );
   /** The list's filter: the query and each exact filter. */
   private readonly listFilter = computed((): Record<string, string> => ({
-    ...(this.exact() as Record<string, string>),
+    ...(this.allExact() as Record<string, string>),
     q: this.query(),
   }));
   protected readonly sort = computed(() => fromBeetsSort(this.url.sort()));
@@ -686,7 +719,7 @@ export class Workspace implements OnInit {
       .pipe(skip(1), takeUntilDestroyed(this.destroyRef))
       .subscribe(() => {
         // A filtered list would drop the row under the open drawer.
-        if (this.editor?.current() && Object.keys(this.exact()).length > 0) {
+        if (this.editor?.current() && Object.keys(this.allExact()).length > 0) {
           this.putOff = true;
         } else {
           this.refresh();
@@ -744,21 +777,32 @@ export class Workspace implements OnInit {
   }
 
   protected async openFilters(): Promise<void> {
-    const ref = this.modals.open<FilterSheet, FilterSheetData, Filters | null>(
+    const ref = this.modals.open<
       FilterSheet,
-      { size: 'drawer', data: { filters: this.draftFilters() ?? {} } },
-    );
+      FilterSheetData,
+      FilterResult | null
+    >(FilterSheet, {
+      size: 'drawer',
+      data: {
+        filters: this.draftFilters() ?? {},
+        exact: this.urlExact(),
+        exactFilters: this.exactFilters(),
+      },
+    });
     const result = await firstValueFrom(ref.closed, {
       defaultValue: undefined,
     });
     if (result) this.applyFilters(result);
   }
 
-  protected applyFilters(filters: Filters): void {
+  protected applyFilters({ filters, exact }: FilterResult): void {
     const next = writeFilters(this.draft(), filters);
     // The URL may already hold `next`, which would leave the box as typed.
     this.draft.set(next);
     this.url.q.set(next || null);
+    for (const name of this.exactFilters()) {
+      this.url[name].set(exact[name] ?? null);
+    }
   }
 
   protected removeFilter(field: FilterField): void {
@@ -775,7 +819,7 @@ export class Workspace implements OnInit {
         PLAY_ALL_LIMIT,
         this.query(),
         toBeetsSort(this.list.sort()),
-        this.exact(),
+        this.allExact(),
       );
       this.player.play(items.map(playerItem));
       if (totalSize && totalSize > PLAY_ALL_LIMIT) {

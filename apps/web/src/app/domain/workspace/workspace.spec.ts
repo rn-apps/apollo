@@ -1,8 +1,17 @@
 import { Dialog } from '@angular/cdk/dialog';
 import { CdkVirtualScrollViewport } from '@angular/cdk/scrolling';
 import { TestbedHarnessEnvironment } from '@angular/cdk/testing/testbed';
-import { HttpErrorResponse, HttpHeaders } from '@angular/common/http';
 import {
+  HttpErrorResponse,
+  HttpHeaders,
+  provideHttpClient,
+} from '@angular/common/http';
+import {
+  HttpTestingController,
+  provideHttpClientTesting,
+} from '@angular/common/http/testing';
+import {
+  ApplicationInitStatus,
   Component,
   EnvironmentProviders,
   Provider,
@@ -21,6 +30,7 @@ import {
   ColumnManagerHarness,
   GridHarness,
 } from '@rn-forge/ng-tailwind/testing';
+import { provideApiClient } from '../../core/api-client';
 import { BULK_ADAPTERS } from '../bulk-edit/bulk';
 import { BulkEdit } from '../bulk-edit/bulk-edit';
 import { provideMediaDetails } from '../details/media-details';
@@ -50,6 +60,7 @@ import { StandardAction, Workspace, WorkspaceAction } from './workspace';
     [bulkActions]="bulkActions"
     [hiddenActions]="hiddenActions"
     [requireQuery]="requireQuery"
+    [exactFilters]="exactFilters"
     emptyText="No tracks" />`,
 })
 class Host {
@@ -60,6 +71,7 @@ class Host {
   bulkActions: WorkspaceAction[] = [];
   hiddenActions: StandardAction[] = [];
   requireQuery = false;
+  exactFilters: readonly ('genre' | 'artist')[] = [];
 
   constructor() {
     Object.assign(this, Host.setup);
@@ -2140,6 +2152,103 @@ describe('workspace', () => {
       expect(q()).toBe('love');
       expect(box(fixture).value).toBe('love');
       expect(dialog()).toBeNull();
+    });
+
+    it('S5.1.8: elsewhere (workspace)', async () => {
+      const fake = createFakeMediaList();
+      const sent: (ExactFilters | undefined)[] = [];
+      const source: MediaListSource = {
+        kind: 'track',
+        fetch: (pageToken, pageSize, query, sort, exact) => {
+          sent.push(exact);
+          return fake.fetch(pageToken, pageSize, query, sort);
+        },
+      };
+      const { fixture } = await mount({ source }, '/library?genre=Rock');
+      expect(sent).toEqual([{}]);
+      expect(chips(fixture)).toBeNull();
+    });
+
+    const listsBoth = { exactFilters: ['genre', 'artist'] as const };
+    const chipTexts = (fixture: ComponentFixture<unknown>) =>
+      Array.from(
+        chips(fixture)?.querySelectorAll('rnf-selection-chip') ?? [],
+      ).map((c) => c.textContent?.trim());
+    const params = () =>
+      TestBed.inject(Router).parseUrl(TestBed.inject(Router).url).queryParams;
+    const remove = async (
+      fixture: ComponentFixture<unknown>,
+      label: string,
+    ) => {
+      chips(fixture)!
+        .querySelector<HTMLElement>(`[aria-label="Remove ${label}"]`)!
+        .click();
+      await settle(fixture);
+    };
+
+    it('S5.1.8: exact (url)', async () => {
+      for (const width of [1024, 390]) {
+        TestBed.resetTestingModule();
+        setWidth(width);
+        const source = createFakeMediaList();
+        const { fixture } = await mount(
+          { ...listsBoth, source },
+          "/library?q=love genres:'Ja'",
+          [provideHttpClient(), provideHttpClientTesting(), provideApiClient()],
+        );
+        await TestBed.inject(ApplicationInitStatus).donePromise;
+        const http = TestBed.inject(HttpTestingController);
+        await open(fixture);
+        const genre = input('Genre');
+        genre.dispatchEvent(new Event('focusin', { bubbles: true }));
+        genre.value = 'Ro';
+        genre.dispatchEvent(new Event('input', { bubbles: true }));
+        await settle(fixture);
+        await new Promise((r) => setTimeout(r, 250));
+        http
+          .expectOne((r) => r.url.startsWith('/v1/facets/genres'))
+          .flush({
+            field: 'genres',
+            values: [{ value: 'Rock', count: 1 }],
+            truncated: false,
+          });
+        await settle(fixture);
+        document.body.querySelector<HTMLElement>('[role=option]')!.click();
+        await settle(fixture);
+        const before = source.calls.length;
+        await press(fixture, 'Apply');
+        expect(dialog()).toBeNull();
+        expect(params()).toEqual({ q: 'love', genre: 'Rock' });
+        expect(source.calls.slice(before).map((c) => c.query)).toEqual([
+          'love',
+        ]);
+      }
+    });
+
+    it('S5.1.8: chips', async () => {
+      const url = "/library?genre=Rock&artist=X&q=genres:'Ja'";
+      const { fixture } = await mount(listsBoth, url);
+      expect(chipTexts(fixture)).toEqual([
+        expect.stringContaining('Album artist: X'),
+        expect.stringContaining('Genre: Rock'),
+        expect.stringContaining('Genre contains Ja'),
+      ]);
+      expect(filtersButton(fixture)?.textContent?.trim()).toBe('Filters (3)');
+
+      await remove(fixture, 'Genre: Rock');
+      expect(params()).toEqual({ artist: 'X', q: "genres:'Ja'" });
+      expect(chipTexts(fixture)).toHaveLength(2);
+
+      await open(fixture);
+      await press(fixture, 'Clear filters');
+      expect(params()).toEqual({});
+      expect(chips(fixture)).toBeNull();
+
+      TestBed.resetTestingModule();
+      const or = await mount(listsBoth, '/library?genre=Rock&q=a , b');
+      expect(chipTexts(or.fixture)).toEqual([
+        expect.stringContaining('Genre: Rock'),
+      ]);
     });
   });
 });
