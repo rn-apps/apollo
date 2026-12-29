@@ -1,7 +1,8 @@
 import type { TrackCheckOut } from '../../api/client';
 import { CheckIssue, MediaItem, MISSING_TAG, PATH_MISMATCH } from './media';
 
-const LABELS: Readonly<Partial<Record<string, string>>> = {
+/** The checked fields' display names. */
+export const LABELS: Readonly<Partial<Record<string, string>>> = {
   title: 'Title',
   album: 'Album',
   albumartist: 'Album artist',

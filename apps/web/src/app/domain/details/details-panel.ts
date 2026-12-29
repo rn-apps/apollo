@@ -12,6 +12,7 @@ import {
   RnfButton,
   RnfStateBlock,
   RnfStateHeading,
+  RnfStatusBadge,
 } from '@rn-forge/ng-tailwind';
 import { catchError, map, Observable, of, switchMap, timer } from 'rxjs';
 import { Artwork } from '../media/artwork';
@@ -35,7 +36,14 @@ type Shown =
 @Component({
   selector: 'app-details-panel',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [Artwork, CheckBadge, RnfButton, RnfStateBlock, RnfStateHeading],
+  imports: [
+    Artwork,
+    CheckBadge,
+    RnfButton,
+    RnfStateBlock,
+    RnfStateHeading,
+    RnfStatusBadge,
+  ],
   template: `
     <section aria-label="Details" class="flex flex-col gap-3">
       @if (target() === null || gone()) {
@@ -90,15 +98,44 @@ type Shown =
             }
           </div>
         }
-        <dl class="text-xs">
-          @for (fact of visibleFacts(); track fact.key) {
-            <div
-              class="grid grid-cols-[5rem_1fr] gap-2 border-b border-border py-1.5">
-              <dt class="text-subtle">{{ fact.label }}</dt>
-              <dd class="min-w-0 break-words">{{ fact.value }}</dd>
-            </div>
-          }
-        </dl>
+        @if (visibleFacts().length > 0) {
+          <dl class="text-xs">
+            @for (fact of visibleFacts(); track fact.key) {
+              <div
+                class="grid grid-cols-[5rem_1fr] gap-2 border-b border-border py-1.5">
+                <dt class="text-subtle">{{ fact.label }}</dt>
+                <dd class="min-w-0 break-words">{{ fact.value }}</dd>
+              </div>
+            }
+          </dl>
+        }
+        @for (problem of shown.details.problems; track $index) {
+          <section
+            data-testid="problem"
+            class="flex flex-col gap-2 rounded border border-border p-2 text-xs">
+            <h3>
+              <rnf-status-badge [tone]="problem.tone" [label]="problem.title" />
+            </h3>
+            @for (group of problem.groups; track $index) {
+              <div>
+                @if (group.title) {
+                  <h4 class="font-semibold">{{ group.title }}</h4>
+                }
+                <dl>
+                  @for (fact of group.facts; track fact.key) {
+                    <div class="grid grid-cols-[5rem_1fr] gap-2 py-0.5">
+                      <dt class="text-subtle">{{ fact.label }}</dt>
+                      <dd class="min-w-0 break-words">{{ fact.value }}</dd>
+                    </div>
+                  }
+                </dl>
+              </div>
+            }
+            @if (problem.hint; as hint) {
+              <p class="text-muted">{{ hint }}</p>
+            }
+          </section>
+        }
         @if (shown.details.check; as check) {
           <div>
             <app-check-badge

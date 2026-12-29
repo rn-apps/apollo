@@ -23,6 +23,15 @@ export function fact(key: string, label: string, value: unknown): Fact {
   return { key, label, value: text.trim() ? text : MISSING };
 }
 
+/** One thing wrong with an item, with the values that show it. */
+export interface Problem {
+  title: string;
+  tone: 'danger' | 'warning';
+  groups: readonly { title?: string; facts: readonly Fact[] }[];
+  /** How to fix it. */
+  hint?: string;
+}
+
 export type DetailsAction = 'play' | 'open' | 'edit';
 
 export interface Details {
@@ -33,6 +42,8 @@ export interface Details {
   /** In display order. */
   facts: Fact[];
   check?: MediaItem['check'];
+  /** Shown one card each. */
+  problems?: readonly Problem[];
   actions: readonly DetailsAction[];
 }
 

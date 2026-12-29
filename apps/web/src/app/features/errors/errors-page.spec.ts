@@ -27,7 +27,7 @@ import type { ApolloKey } from '../../core/live/invalidation-keys';
 import { LiveState } from '../../core/live/live-state';
 import { trackEditorProviders } from '../../domain/media-editor/track-editor-providers';
 import { UNDO_ADAPTER, UndoAdapter } from '../../domain/dry-run/dry-run-flow';
-import { provideCheckedDetails } from './errors-details';
+import { problems, provideCheckedDetails } from './errors-details';
 import { ErrorsPage } from './errors-page';
 
 const check = (extra: Partial<TrackCheckOut> = {}): TrackCheckOut => ({
@@ -46,6 +46,7 @@ const e1: ErrorOut = {
   check: check({
     missing: ['genres', 'language'],
     inconsistent: { album: ['First', 'Frist'] },
+    expectedPath: '/m/Pop/A/First/One.flac',
   }),
   rules: ['missing-tags', 'path-mismatch'],
 };
@@ -309,7 +310,45 @@ describe('errors page', () => {
     await (await grid.getRows())[0].clickCell(1);
     await settle(harness.fixture);
     await answerTrack(harness);
-    expect(issues(el.querySelector('app-details-panel')!)).toEqual(expected);
+    const panel = el.querySelector('app-details-panel')!;
+    const cards = Array.from(panel.querySelectorAll('[data-testid=problem]'));
+    const all = (root: Element, selector: string) =>
+      Array.from(root.querySelectorAll(selector)).map(text);
+    expect(all(panel, 'h3')).toEqual(['Missing tags', 'Path mismatch']);
+    expect(all(cards[0], 'dt')).toEqual(['Genre', 'Language']);
+    expect(all(cards[1], 'h4')).toEqual(['Album', 'File path']);
+    expect(all(cards[1], 'dt')).toEqual([
+      'From tags',
+      'In path',
+      'From tags',
+      'Current',
+    ]);
+    expect(all(cards[1], 'dd')).toEqual([
+      'First',
+      'Frist',
+      '/m/Pop/A/First/One.flac',
+      '/m/1.flac',
+    ]);
+    expect(panel.querySelector('app-artwork')).toBeNull();
+    expect(all(panel, 'dt')).not.toContain('Format');
+  });
+
+  it('S11.2.2: panel problems', () => {
+    const titles = (extra: Partial<TrackCheckOut>) =>
+      problems(check(extra), '/m/2.flac').map((p) => p.title);
+    expect(titles({ failedChecks: ['file_missing'] })).toEqual([
+      'File missing',
+    ]);
+    expect(titles({ failedChecks: ['tag_check', 'audio_probe'] })).toEqual([
+      'Tags unreadable',
+      'Audio',
+    ]);
+    expect(titles({ failedChecks: [], leftovers: ['TXXX:x'] })).toEqual([
+      'Leftover tags',
+    ]);
+    expect(
+      problems(check({ error: 'bad header' }), '/m/2.flac')[0].groups[0].facts,
+    ).toEqual([{ key: 'error', label: 'Error', value: 'bad header' }]);
   });
 
   it('S11.2.2: checks tab', async () => {
