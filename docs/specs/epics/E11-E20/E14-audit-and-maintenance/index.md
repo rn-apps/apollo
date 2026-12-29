@@ -9,11 +9,11 @@
 
 | Feature | State | Iteration | Stories |
 | -- | -- | -- | -- |
-| [F14.1 — Audit log](F14.1-audit-log.md) | New | release-1 | — |
+| [F14.1 — Audit log](F14.1-audit-log.md) | New | release-1 | 1 New |
 | [F14.2 — Batch undo](F14.2-batch-undo.md) | Closed | release-1 | 2 Closed |
-| [F14.3 — History page](F14.3-history-page.md) | New | release-1 | — |
-| [F14.4 — Maintenance page](F14.4-maintenance-page.md) | New | release-1 | — |
-| [F14.5 — Prune and empty trash](F14.5-prune-and-empty-trash.md) | New | release-1 | — |
+| [F14.3 — History page](F14.3-history-page.md) | New | release-1 | 1 New |
+| [F14.4 — Maintenance page](F14.4-maintenance-page.md) | New | release-1 | 2 New |
+| [F14.5 — Prune and empty trash](F14.5-prune-and-empty-trash.md) | New | release-1 | 2 New |
 
 <!-- END derived features -->
 
