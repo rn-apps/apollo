@@ -366,6 +366,8 @@ export type CapabilityOut = {
     reason: string | null;
 };
 
+export type CheckName = 'tag_check' | 'file_missing' | 'audio_probe';
+
 /**
  * CheckOut
  *
@@ -1950,6 +1952,44 @@ export type ToolOut = {
      * Version
      */
     version: string | null;
+};
+
+/**
+ * TrackCheckOut
+ *
+ * What the checks found in one track's file.
+ */
+export type TrackCheckOut = {
+    /**
+     * Error
+     */
+    error: string | null;
+    /**
+     * Expectedpath
+     */
+    expectedPath: string | null;
+    /**
+     * Failedchecks
+     */
+    failedChecks: Array<CheckName>;
+    /**
+     * Inconsistent
+     */
+    inconsistent: {
+        [key: string]: Array<string>;
+    };
+    /**
+     * Leftovers
+     */
+    leftovers: Array<string>;
+    /**
+     * Missing
+     */
+    missing: Array<'title' | 'album' | 'albumartist' | 'artist' | 'genres' | 'composers' | 'language'>;
+    /**
+     * Ok
+     */
+    ok: boolean;
 };
 
 /**
@@ -6223,6 +6263,88 @@ export type AudioListResponses = {
      */
     200: unknown;
 };
+
+export type TracksCheckData = {
+    body?: never;
+    path: {
+        /**
+         * Track Id
+         */
+        track_id: number;
+    };
+    query?: never;
+    url: '/v1/tracks/{track_id}/check';
+};
+
+export type TracksCheckErrors = {
+    /**
+     * Bad Request
+     */
+    400: ProblemDetail;
+    /**
+     * Unauthorized
+     */
+    401: ProblemDetail;
+    /**
+     * Forbidden
+     */
+    403: ProblemDetail;
+    /**
+     * Not Found
+     */
+    404: ProblemDetail;
+    /**
+     * Conflict
+     */
+    409: ProblemDetail;
+    /**
+     * Precondition Failed
+     */
+    412: ProblemDetail;
+    /**
+     * Content Too Large
+     */
+    413: ProblemDetail;
+    /**
+     * Unsupported Media Type
+     */
+    415: ProblemDetail;
+    /**
+     * Unprocessable Content
+     */
+    422: ProblemDetail;
+    /**
+     * Precondition Required
+     */
+    428: ProblemDetail;
+    /**
+     * Too Many Requests
+     */
+    429: ProblemDetail;
+    /**
+     * Internal Server Error
+     */
+    500: ProblemDetail;
+    /**
+     * Bad Gateway
+     */
+    502: ProblemDetail;
+    /**
+     * Service Unavailable
+     */
+    503: ProblemDetail;
+};
+
+export type TracksCheckError = TracksCheckErrors[keyof TracksCheckErrors];
+
+export type TracksCheckResponses = {
+    /**
+     * Successful Response
+     */
+    200: TrackCheckOut;
+};
+
+export type TracksCheckResponse = TracksCheckResponses[keyof TracksCheckResponses];
 
 export type CleanTagsCreateData = {
     body: CleanTagsIn;

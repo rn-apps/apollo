@@ -14,7 +14,7 @@ export const JOB_INVALIDATES = {
   apple_sync: ['playlists'],
   intake: ['inbox', 'tracks', 'albums', 'facets', 'audit'],
   artwork: ['tracks', 'albums', 'audit'],
-  check: ['errors'],
+  check: ['errors', 'tracks', 'albums'],
   apple_stats: ['tracks'],
   trim: ['tracks', 'audit'],
   undo: ['tracks', 'albums', 'facets', 'inbox', 'playlists', 'audit'],

@@ -58,12 +58,13 @@ startup runs at once. No job silently re-runs on a reload.
 `JobType` is stored as `VARCHAR`, so a new type needs no migration. Each
 declares whether it mutates the library, which decides snapshot invalidation
 ([Actor and caches](actor-and-caches.md#snapshots)). `download` runs yt-dlp as a
-subprocess, one URL per job, and cancel terminates it.
+subprocess, one URL per job, and cancel terminates it. A `scan` also checks the
+files that changed.
 
 | Type | Handler module | Mutates library |
 | -- | -- | -- |
 | `scan` | `jobs/library` | yes |
-| `check` | `jobs/library` | no (writes `track_check`) |
+| `check` | `jobs/check` | yes (index attributes and `track_check`) |
 | `bulk_edit` | `jobs/edit` | yes |
 | `relocate` | `jobs/edit` | yes |
 | `trim` | `jobs/media` | yes |

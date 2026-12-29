@@ -38,4 +38,8 @@ describe('job invalidation table', () => {
       'audit',
     ]);
   });
+
+  it('S11.1.1: check refreshes tracks', () => {
+    expect(JOB_INVALIDATES.check).toEqual(['errors', 'tracks', 'albums']);
+  });
 });

@@ -105,4 +105,5 @@ def test_s1_6_1_3_settings_wired(monkeypatch: pytest.MonkeyPatch) -> None:
     resources = kwargs["resources"]
     assert isinstance(resources.pop("music"), MusicApp)
     assert isinstance(resources.pop("ytdlp"), YtDlp)
+    assert resources.pop("runner") is not None
     assert resources == {"library": library, "sessions": sessions}

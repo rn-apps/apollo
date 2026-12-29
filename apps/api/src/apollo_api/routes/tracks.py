@@ -53,6 +53,7 @@ from apollo_api.routes.artwork import artwork_response, artwork_source
 from apollo_api.routes.audio import audio_response
 from apollo_api.routes.jobs import JobSubmitted
 from apollo_api.routes.status import require_capability
+from apollo_api.validation.library import TrackCheckOut
 from apollo_api.workflows.annotations import follow_renames
 from apollo_api.workflows.artwork import apply_item_artwork, plan_item_artwork
 from apollo_api.workflows.audit import AuditBatch
@@ -61,6 +62,7 @@ from apollo_api.workflows.bulk_edit import (
     plan_bulk_edit,
     validate_operations,
 )
+from apollo_api.workflows.checks import check_one
 from apollo_api.workflows.clean_tags import CleanTagsIn, apply_clean, plan_clean
 from apollo_api.workflows.common_tags import CommonTagsOut, common_tags
 from apollo_api.workflows.edit_apply import apply_item
@@ -212,6 +214,20 @@ async def get_track_audio(request: Request, track_id: int) -> FileResponse:
         raise NotFound("track {} not found", track_id)
     path = await asyncio.to_thread(_media_path, track_id, track.path)
     return audio_response(path)
+
+
+@router.get("/{track_id:int}/check", operation_id="tracksCheck")
+async def get_track_check(request: Request, track_id: int) -> TrackCheckOut:
+    """Check the track's file now; the cached results are left alone."""
+    result = await check_one(
+        track_id,
+        library=request.app.state.library,
+        runner=request.app.state.runner,
+        settings=get_settings(),
+    )
+    if result is None:
+        raise NotFound("track {} not found", track_id)
+    return result
 
 
 @router.get(

@@ -15,10 +15,10 @@ from apollo_api.apple.music import MusicApp
 from apollo_api.index.actor import LibraryActor
 from apollo_api.index.snapshot import invalidate_all
 from apollo_api.jobs.audit import undo_job
+from apollo_api.jobs.check import check, scan_then_check
 from apollo_api.jobs.download import download
 from apollo_api.jobs.edit import bulk_edit
 from apollo_api.jobs.intake import intake
-from apollo_api.jobs.library import scan
 from apollo_api.jobs.promote import inbox_promote
 from apollo_api.media.ytdlp import Spawn, YtDlp
 from apollo_api.platform.settings import Settings
@@ -52,7 +52,9 @@ class JobSpec:
 
 #: Every job type apollo can run; features add their handlers here.
 JOB_SPECS: Final[dict[JobType, JobSpec]] = {
-    JobType.SCAN: JobSpec(scan, mutates_library=True),
+    JobType.SCAN: JobSpec(scan_then_check, mutates_library=True),
+    # It rewrites index attributes.
+    JobType.CHECK: JobSpec(check, mutates_library=True),
     JobType.BULK_EDIT: JobSpec(bulk_edit, mutates_library=True),
     JobType.UNDO: JobSpec(undo_job, mutates_library=True),
     JobType.INTAKE: JobSpec(intake, mutates_library=False),
@@ -84,6 +86,7 @@ def build_worker(
             "library": library,
             "sessions": sessions,
             "music": MusicApp(runner),
+            "runner": runner,
             "ytdlp": YtDlp(spawn),
         },
         on_terminal=_on_terminal,

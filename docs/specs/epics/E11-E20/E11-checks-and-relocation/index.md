@@ -2,13 +2,14 @@
 
 |  |  |
 | -- | -- |
-| **State** | New |
+| **State** | Active |
+| **Start Date** | 2026-12-29 |
 
 <!-- BEGIN derived features -->
 
 | Feature | State | Iteration | Stories |
 | -- | -- | -- | -- |
-| [F11.1 — Track checks cache](F11.1-track-checks-cache.md) | New | release-1 | 1 New |
+| [F11.1 — Track checks cache](F11.1-track-checks-cache.md) | Active | release-1 | 1 Closed |
 | [F11.2 — Errors page](F11.2-errors-page.md) | New | release-1 | 2 New |
 | [F11.3 — Recheck](F11.3-recheck.md) | New | release-1 | 1 New |
 | [F11.4 — Update tags from path](F11.4-update-tags-from-path.md) | New | release-1 | 1 New |
