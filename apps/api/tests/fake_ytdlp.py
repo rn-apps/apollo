@@ -62,7 +62,10 @@ class FakeProcess:
 
 
 class FakeYtDlp:
-    """Records each argv and behaves per URL; a URL not named succeeds."""
+    """Records each argv and behaves per URL; a URL not named succeeds.
+
+    A listing call answers from `playlists`; a URL not in it is a single video.
+    """
 
     def __init__(
         self,
@@ -70,15 +73,23 @@ class FakeYtDlp:
         behaviours: Mapping[str, Behaviour] | None = None,
         *,
         source: Path | None = None,
+        playlists: Mapping[str, list[dict[str, Any]]] | None = None,
     ) -> None:
         self._audio = source or audio_fixtures / "base.mp3"
         self._behaviours = dict(behaviours or {})
+        self._playlists = dict(playlists or {})
         self.calls: list[list[str]] = []
         self.processes: list[FakeProcess] = []
 
     async def __call__(self, *argv: str, **_: Any) -> FakeProcess:
         self.calls.append(list(argv))
         url = argv[-1]
+        if "--dump-single-json" in argv:
+            # Listings are not in `processes`, which holds the downloads.
+            found: dict[str, Any] = {"title": "x"}
+            if url in self._playlists:
+                found["entries"] = self._playlists[url]
+            return FakeProcess([json.dumps(found)], 0)
         folder = Path(argv[argv.index("--paths") + 1])
         process = self._process(url, folder)
         self.processes.append(process)

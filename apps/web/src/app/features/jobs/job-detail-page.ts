@@ -18,6 +18,7 @@ import { LiveState } from '../../core/live/live-state';
 import { JobProgress } from '../../domain/job-progress/job-progress';
 import { PageCard } from '../../shell/page-card';
 import { PageHero } from '../../shell/page-hero';
+import { jobEntries } from './job-entries';
 import { resultRows } from './job-result';
 
 const LEVEL_CLASSES: Record<string, string> = {
@@ -84,6 +85,32 @@ const LEVEL_CLASSES: Record<string, string> = {
                   }
                 }
               </dl>
+            </app-page-card>
+          }
+          @if (entries().length > 0) {
+            <app-page-card heading="Entries" [level]="2">
+              <table class="apollo-table" data-testid="job-entries">
+                <thead>
+                  <tr>
+                    <th scope="col">Title</th>
+                    <th scope="col">State</th>
+                    <th scope="col">File or error</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (entry of entries(); track $index) {
+                    <tr>
+                      <td class="wrap-anywhere">{{ entry.title }}</td>
+                      <td [class.text-danger]="entry.state === 'failed'">
+                        {{ entry.state === 'failed' ? 'Failed' : 'Succeeded' }}
+                      </td>
+                      <td class="wrap-anywhere">
+                        {{ entry.path ?? entry.error }}
+                      </td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
             </app-page-card>
           }
           <app-page-card heading="Log" [level]="2">
@@ -153,9 +180,17 @@ export class JobDetailPage {
     const job = this.current();
     return job?.state === 'failed' ? job.error : null;
   });
-  protected readonly rows = computed(() =>
-    resultRows(this.detail()?.result ?? {}),
-  );
+  protected readonly entries = computed(() => {
+    const detail = this.detail();
+    return detail ? jobEntries(detail.type, detail.result) : [];
+  });
+  protected readonly rows = computed(() => {
+    const rows = resultRows(this.detail()?.result ?? {});
+    // The entries have their own card.
+    return this.entries().length > 0
+      ? rows.filter((row) => row.key !== 'entries')
+      : rows;
+  });
 
   protected levelClass(level: string): string {
     return LEVEL_CLASSES[level.toLowerCase()] ?? '';

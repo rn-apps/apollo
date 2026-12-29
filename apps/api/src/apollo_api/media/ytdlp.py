@@ -8,8 +8,11 @@ import os
 import re
 import signal
 from collections.abc import Awaitable, Callable
+from dataclasses import dataclass
 from pathlib import Path
-from typing import Final
+from typing import Any, Final, cast
+
+from rn_forge.commons.fs.documents import JsonUtils
 
 type Spawn = Callable[..., Awaitable[asyncio.subprocess.Process]]
 
@@ -19,7 +22,23 @@ _ERROR: Final = "ERROR:"
 
 
 class YtDlpError(Exception):
-    """yt-dlp did not produce a file."""
+    """yt-dlp did not produce what was asked of it."""
+
+
+@dataclass(frozen=True)
+class Entry:
+    """One video of a playlist."""
+
+    url: str
+    title: str
+
+
+@dataclass(frozen=True)
+class Listing:
+    """What a URL holds; `entries` is `None` when it is not a playlist."""
+
+    title: str | None
+    entries: list[Entry] | None
 
 
 def _stop(process: asyncio.subprocess.Process) -> None:
@@ -32,12 +51,64 @@ def _stop(process: asyncio.subprocess.Process) -> None:
         os.killpg(pid, signal.SIGTERM)
 
 
+def _message(errors: bytes) -> str:
+    """Return the last error yt-dlp printed."""
+    lines = errors.decode("utf-8", errors="replace").splitlines()
+    found = [line for line in lines if line.startswith(_ERROR)]
+    return (found[-1].removeprefix(_ERROR).strip() if found else "") or "yt-dlp failed"
+
+
+def _listing(found: dict[str, Any]) -> Listing:
+    """Read the flat listing's JSON."""
+    if "entries" not in found:
+        return Listing(None, None)
+    entries: list[Entry] = []
+    for item in cast(list[dict[str, Any] | None], found["entries"]):
+        if item is None:
+            continue
+        url = str(item.get("webpage_url") or item.get("url") or "")
+        if url.startswith(("http://", "https://")):
+            entries.append(Entry(url, str(item.get("title") or "Untitled")))
+    return Listing(found.get("title"), entries)
+
+
 class YtDlp:
     """Runs yt-dlp as a subprocess, never through a shell."""
 
     def __init__(self, spawn: Spawn = asyncio.create_subprocess_exec) -> None:
         """Keep the function that starts the process."""
         self._spawn = spawn
+
+    async def listing(self, url: str) -> Listing:
+        """List the entries of `url` without downloading anything."""
+        process = await self._spawn(
+            "yt-dlp",
+            "--ignore-config",
+            "--no-warnings",
+            "--flat-playlist",
+            "--dump-single-json",
+            "--",
+            url,
+            stdout=asyncio.subprocess.PIPE,
+            stderr=asyncio.subprocess.PIPE,
+            start_new_session=True,
+        )
+        try:
+            # The JSON is one line, longer than a stream reader's line limit.
+            output, errors = await process.communicate()
+        finally:
+            if process.returncode is None:
+                _stop(process)
+                await process.wait()
+        if process.returncode != 0:
+            raise YtDlpError(_message(errors or b""))
+        try:
+            found: object = JsonUtils.load(output.decode("utf-8", errors="replace"))
+        except ValueError as exc:
+            raise YtDlpError("yt-dlp failed") from exc
+        if not isinstance(found, dict):
+            raise YtDlpError("yt-dlp failed")
+        return _listing(cast(dict[str, Any], found))
 
     async def download(
         self,

@@ -53,7 +53,7 @@ def test_s9_1_1_1_downloads(audio_fixtures: Path) -> None:
     with _client(fake) as client:
         job = _download(client)
     assert job["state"] == "succeeded", job
-    [argv] = fake.calls
+    [_, argv] = fake.calls
     assert argv[0] == "yt-dlp"
     assert argv[-2:] == ["--", URL]
     assert "--ignore-config" in argv

@@ -313,4 +313,46 @@ describe('job detail page', () => {
       card('Log')?.querySelector('[data-testid=job-log-empty]')?.textContent,
     ).toContain('No log lines');
   });
+
+  it('S9.2.1: entries', async () => {
+    const entry = (
+      title: string,
+      path: string | null,
+      error: string | null,
+    ) => ({
+      url: `https://example.com/watch/${title}`,
+      title,
+      state: error === null ? 'succeeded' : 'failed',
+      path,
+      error,
+    });
+    await show({
+      type: 'download',
+      result: {
+        folder: 'j1',
+        downloaded: 1,
+        playlistTitle: 'Mix',
+        entries: [entry('one', 'j1/one.mp3', null), entry('two', null, 'boom')],
+      },
+    });
+    expect(headings()).toEqual(['Progress', 'Result', 'Entries', 'Log']);
+    const table = q('job-entries') as HTMLElement;
+    expect(
+      [...table.querySelectorAll('th')].map((h) => h.textContent?.trim()),
+    ).toEqual(['Title', 'State', 'File or error']);
+    const rows = [...table.querySelectorAll('tbody tr')];
+    const cells = rows.map((r) =>
+      [...r.querySelectorAll('td')].map((c) => c.textContent?.trim()),
+    );
+    expect(cells).toEqual([
+      ['one', 'Succeeded', 'j1/one.mp3'],
+      ['two', 'Failed', 'boom'],
+    ]);
+    expect(rows[1].querySelectorAll('td')[1].classList).toContain(
+      'text-danger',
+    );
+    expect(q('job-result')?.textContent).toContain('Mix');
+    expect(q('job-result')?.textContent).not.toContain('Entries');
+    expect(q('job-result')?.querySelector('pre')).toBeNull();
+  });
 });
