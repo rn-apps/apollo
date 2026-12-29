@@ -113,7 +113,7 @@ lazy-loaded from `features/<screen>`.
 | `/playlists/:id` | track workspace for one playlist, in its order, with export and send to Music.app; a manual one has remove and reorder |
 | `/errors` | rule filters, the workspace, the drawer's checks and recheck, update tags from path, relocate |
 | `/inbox` | staged media, download, parse tags and promote |
-| `/jobs`, `/jobs/:id` | job list and detail |
+| `/jobs`, `/jobs/:id` | job list, with its own column choice, and detail |
 | `/history` | audit batches, their entries and undo; `?job=` narrows to one job |
 | `/apple` | Apple Music status, imports, reconcile and statistics |
 | `/maintenance` | storage, logs, configuration, cache rebuild, prune history, empty trash |

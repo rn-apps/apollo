@@ -1,5 +1,6 @@
 import { DatePipe, NgTemplateOutlet } from '@angular/common';
 import {
+  afterNextRender,
   ChangeDetectionStrategy,
   Component,
   computed,
@@ -15,10 +16,12 @@ import {
   RnfGrid,
   RnfGridCell,
   RnfGridColumn,
+  RnfGridColumnManager,
   RnfGridEmpty,
   RnfStateHeading,
   RnfStatusBadge,
 } from '@rn-forge/ng-tailwind';
+import { LocalStorageService } from '@rn-forge/ng/core';
 import { createWindowedList, GridColumnState } from '@rn-forge/ng/data';
 import {
   jobsGet,
@@ -39,11 +42,22 @@ import {
   JobSnapshot,
 } from '../../domain/job-progress/job-progress';
 import { ScanAction } from '../../domain/scan/scan-action';
+import { loadColumns, saveColumns } from '../../domain/workspace/column-store';
 import { PageHero } from '../../shell/page-hero';
 import { outcome } from './job-result';
 
 /** Jobs requested per page. */
 export const JOBS_PAGE_SIZE = 50;
+
+const JOB_COLUMNS: GridColumnState[] = [
+  { id: 'job', visible: true, width: '150px' },
+  { id: 'status', visible: true, width: '110px' },
+  { id: 'progress', visible: true, width: '1fr' },
+  { id: 'outcome', visible: true, width: '1fr' },
+  { id: 'createdAt', visible: true, width: '110px' },
+  { id: 'startedAt', visible: true, width: '110px' },
+  { id: 'took', visible: true, width: '90px' },
+];
 
 /** Below 820 px only Job and Created show. */
 const PHONE_COLUMNS: GridColumnState[] = [
@@ -74,6 +88,7 @@ type JobCells = JobSnapshot &
     RnfGrid,
     RnfGridCell,
     RnfGridColumn,
+    RnfGridColumnManager,
     RnfGridEmpty,
     RnfStateHeading,
     RnfStatusBadge,
@@ -115,13 +130,24 @@ type JobCells = JobSnapshot &
       </div>
     </app-page-hero>
     <div class="flex min-h-0 flex-1 flex-col px-4 py-4 md:px-8 md:py-5">
+      @if (columnsReady() && !phone()) {
+        <div class="flex flex-none justify-end pb-2">
+          <rnf-grid-column-manager
+            [grid]="grid"
+            [columnState]="columnState()"
+            (columnStateChange)="onColumns($event)" />
+        </div>
+      }
       <rnf-grid
+        #grid
         [list]="list"
-        [columnState]="phone() ? phoneColumns : undefined"
+        [columnState]="phone() ? phoneColumns : columnState()"
+        (columnStateChange)="onColumns($event)"
+        [resizable]="!phone()"
         class="min-h-0 flex-1"
         rowClick="activate"
         (rowActivate)="open($event.row)">
-        <rnf-grid-column id="job" header="Job" width="150px">
+        <rnf-grid-column id="job" header="Job" width="150px" [hideable]="false">
           <ng-template [rnfGridCell]="list" let-row>
             @if (phone()) {
               <app-job-progress
@@ -145,7 +171,11 @@ type JobCells = JobSnapshot &
             <rnf-status-badge [label]="job.state" [tone]="tones[job.state]" />
           </ng-template>
         </rnf-grid-column>
-        <rnf-grid-column id="progress" header="Progress" width="1fr">
+        <rnf-grid-column
+          id="progress"
+          header="Progress"
+          width="1fr"
+          [hideable]="phone()">
           <ng-template [rnfGridCell]="list" let-row>
             <app-job-progress
               class="min-w-0 flex-1"
@@ -204,6 +234,7 @@ type JobCells = JobSnapshot &
 export class JobsPage {
   private readonly live = inject(LiveState);
   private readonly router = inject(Router);
+  private readonly storage = inject(LocalStorageService);
   private readonly loaded = signal(false);
   private readonly seen = new Set<string>();
   private readonly layout = inject(Viewport).layout;
@@ -212,6 +243,14 @@ export class JobsPage {
 
   protected readonly phone = computed(() => this.layout() === 'tabs');
   protected readonly phoneColumns = PHONE_COLUMNS;
+  protected readonly columnState = signal(
+    loadColumns(this.storage, 'jobs', JOB_COLUMNS),
+  );
+  /**
+   * The column manager waits for this: inside `@if` it would otherwise read the
+   * grid's columns before their inputs are set.
+   */
+  protected readonly columnsReady = signal(false);
   protected readonly missing = MISSING;
   protected readonly tones = JOB_TONES;
   protected readonly outcome = outcome;
@@ -258,6 +297,7 @@ export class JobsPage {
   });
 
   constructor() {
+    afterNextRender(() => this.columnsReady.set(true));
     effect(() => {
       const status = this.live.status();
       if (status) this.worker.set(status.worker);
@@ -291,6 +331,12 @@ export class JobsPage {
         untracked(() => this.loadEnded(row.id));
       }
     });
+  }
+
+  protected onColumns(state: readonly GridColumnState[] | undefined): void {
+    if (state === undefined || this.phone()) return;
+    this.columnState.set([...state]);
+    saveColumns(this.storage, 'jobs', state);
   }
 
   protected current(job: JobOut): JobCells {

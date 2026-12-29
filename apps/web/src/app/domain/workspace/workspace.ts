@@ -73,7 +73,12 @@ import { AddToPlaylist } from '../playlists/add-to-playlist';
 import { SaveAsPlaylist } from '../playlists/save-as-playlist';
 import { playerItem } from '../player/track-item';
 import { loadColumns, saveColumns } from './column-store';
-import { COLUMN_SETS, SORT_ORDERS, ColumnSetName } from './columns';
+import {
+  COLUMN_SETS,
+  SORT_ORDERS,
+  ColumnSetName,
+  defaultColumnState,
+} from './columns';
 import { ExactName, readExact } from './exact-filters';
 import { ExactFilters, MediaListSource, MediaRow } from './media-list';
 import { fromBeetsSort, toBeetsSort } from './sort';
@@ -543,7 +548,11 @@ export class Workspace implements OnInit {
   );
   protected readonly columnSet = computed(() => COLUMN_SETS[this.columns()]);
   protected readonly columnState = linkedSignal(() =>
-    loadColumns(this.storage, this.columns()),
+    loadColumns(
+      this.storage,
+      this.columns(),
+      defaultColumnState(this.columns()),
+    ),
   );
   /**
    * The column manager waits for this: inside `@if` it would otherwise read the

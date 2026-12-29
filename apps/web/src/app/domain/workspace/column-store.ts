@@ -1,8 +1,10 @@
 import { LocalStorageService } from '@rn-forge/ng/core';
 import { GridColumnState, reconcileColumns } from '@rn-forge/ng/data';
-import { ColumnSetName, defaultColumnState } from './columns';
+import { ColumnSetName } from './columns';
 
-const keyOf = (set: ColumnSetName) => `columns.${set}`;
+export type ColumnKey = ColumnSetName | 'jobs';
+
+const keyOf = (key: ColumnKey) => `columns.${key}`;
 
 const isState = (value: unknown): value is GridColumnState[] | null =>
   value === null ||
@@ -14,23 +16,24 @@ const isState = (value: unknown): value is GridColumnState[] | null =>
         typeof item?.width === 'string',
     ));
 
-/** The column state of `set`: what was saved, reconciled with the catalogue; the defaults when nothing usable was saved. */
+/** The column state of `key`: what was saved, reconciled with `defaults`; the defaults when nothing usable was saved. */
 export function loadColumns(
   storage: LocalStorageService,
-  set: ColumnSetName,
+  key: ColumnKey,
+  defaults: readonly GridColumnState[],
 ): GridColumnState[] {
-  const { value } = storage.tryGetJSON<GridColumnState[] | null>(keyOf(set), {
+  const { value } = storage.tryGetJSON<GridColumnState[] | null>(keyOf(key), {
     validate: isState,
     fallback: null,
   });
-  return reconcileColumns(value, defaultColumnState(set));
+  return reconcileColumns(value, [...defaults]);
 }
 
-/** Remembers `state` as the column state of `set`. */
+/** Remembers `state` as the column state of `key`. */
 export function saveColumns(
   storage: LocalStorageService,
-  set: ColumnSetName,
+  key: ColumnKey,
   state: readonly GridColumnState[],
 ): void {
-  storage.trySetJSON(keyOf(set), state);
+  storage.trySetJSON(keyOf(key), state);
 }

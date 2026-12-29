@@ -4,9 +4,12 @@ import {
   provideHttpClientTesting,
   TestRequest,
 } from '@angular/common/http/testing';
+import { TestbedHarnessEnvironment } from '@angular/cdk/testing/testbed';
 import { ApplicationInitStatus, signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
+import { provideRnForgeCoreConfig } from '@rn-forge/ng/core';
+import { ColumnManagerHarness } from '@rn-forge/ng-tailwind/testing';
 import type { JobOut } from '../../api/client';
 import { provideApiClient } from '../../core/api-client';
 import type { JobFrame, StatusFrame } from '../../core/live/frames';
@@ -70,21 +73,27 @@ const isList = (r: { method: string; url: string }) =>
 describe('jobs page', () => {
   let http: HttpTestingController;
 
-  beforeEach(async () => {
-    fake.status.set(defaultStatus());
-    fake.jobs.set(new Map());
-    fake.lastFrames.set(new Map());
+  const configure = async () => {
     TestBed.configureTestingModule({
       providers: [
         provideRouter([{ path: 'jobs/:id', component: JobsPage }]),
         provideHttpClient(),
         provideHttpClientTesting(),
         ...provideApiClient(),
+        provideRnForgeCoreConfig({ appName: 'apollo' }),
         { provide: LiveState, useValue: fake },
       ],
     });
     await TestBed.inject(ApplicationInitStatus).donePromise;
     http = TestBed.inject(HttpTestingController);
+  };
+
+  beforeEach(async () => {
+    localStorage.clear();
+    fake.status.set(defaultStatus());
+    fake.jobs.set(new Map());
+    fake.lastFrames.set(new Map());
+    await configure();
   });
 
   afterEach(() => http.verify());
@@ -625,5 +634,99 @@ describe('jobs page', () => {
     setWidth(820);
     await settle(fixture);
     expect(headers(fixture)).toEqual(COLUMNS);
+  });
+
+  const managerOf = (fixture: ComponentFixture<unknown>) =>
+    TestbedHarnessEnvironment.loader(fixture).getHarness(ColumnManagerHarness);
+  const listed = (hidden: string[] = []) =>
+    COLUMNS.map((name) => ({ name, visible: !hidden.includes(name) }));
+  const managerElement = (fixture: ComponentFixture<unknown>) =>
+    el(fixture).querySelector('rnf-grid-column-manager');
+  const handles = (fixture: ComponentFixture<unknown>) =>
+    el(fixture).querySelectorAll('[role=separator]');
+  const mountRows = async () => {
+    const fixture = mount();
+    await answer(fixture, { items: [j2, j1], nextPageToken: null });
+    return fixture;
+  };
+  const reconfigure = async () => {
+    http.verify();
+    TestBed.resetTestingModule();
+    await configure();
+  };
+
+  it('S12.5.6: manager', async () => {
+    const fixture = await mountRows();
+    const manager = await managerOf(fixture);
+    expect(await manager.getColumns()).toEqual(listed());
+    expect(await manager.isHideable('Job')).toBe(false);
+    expect(await manager.isHideable('Progress')).toBe(false);
+    expect(await manager.isHideable('Status')).toBe(true);
+    expect(handles(fixture).length).toBeGreaterThan(0);
+    expect(el(fixture).querySelector('app-workspace')).toBeNull();
+
+    await manager.toggle('Status');
+    await settle(fixture);
+    expect(headers(fixture)).not.toContain('Status');
+
+    await manager.moveUp('Outcome');
+    await settle(fixture);
+    expect(headers(fixture)).toEqual([
+      'Job',
+      'Outcome',
+      'Progress',
+      'Queued',
+      'Started',
+      'Took',
+    ]);
+
+    await manager.reset();
+    await settle(fixture);
+    expect(headers(fixture)).toEqual(COLUMNS);
+  });
+
+  it('S12.5.6: remembered', async () => {
+    const first = await mountRows();
+    await (await managerOf(first)).toggle('Status');
+    await settle(first);
+    const saved = JSON.parse(
+      localStorage.getItem('apollo.columns.jobs') ?? '[]',
+    ) as { id: string; visible: boolean }[];
+    expect(saved.find((c) => c.id === 'status')?.visible).toBe(false);
+    expect(localStorage.getItem('apollo.columns.library')).toBeNull();
+
+    await reconfigure();
+    expect(headers(await mountRows())).not.toContain('Status');
+
+    await reconfigure();
+    localStorage.setItem(
+      'apollo.columns.jobs',
+      JSON.stringify([{ id: 'outcome', visible: true, width: '200px' }]),
+    );
+    const grid = (await mountRows()).nativeElement.querySelector(
+      'rnf-grid',
+    ) as HTMLElement;
+    expect(grid.style.getPropertyValue('--rnf-grid-columns')).toContain(
+      '200px',
+    );
+  });
+
+  it('S12.5.6: phone', async () => {
+    const stored = JSON.stringify([
+      { id: 'status', visible: false, width: '110px' },
+    ]);
+    localStorage.setItem('apollo.columns.jobs', stored);
+    setWidth(390);
+    const fixture = await mountRows();
+    expect(headers(fixture)).toEqual(['Job', 'Created']);
+    expect(managerElement(fixture)).toBeNull();
+    expect(handles(fixture)).toHaveLength(0);
+    expect(localStorage.getItem('apollo.columns.jobs')).toBe(stored);
+
+    setWidth(1024);
+    await settle(fixture);
+    expect(managerElement(fixture)).not.toBeNull();
+    expect(headers(fixture)).not.toContain('Status');
+    expect(headers(fixture)).toContain('Progress');
   });
 });
