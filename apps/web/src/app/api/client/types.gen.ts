@@ -3013,6 +3013,54 @@ export type PruneIn = {
 };
 
 /**
+ * PushOut
+ *
+ * What an applied push left in Music.app, and its audit batch.
+ */
+export type PushOut = {
+    /**
+     * Added
+     */
+    added: number;
+    /**
+     * Batchid
+     */
+    batchId: string;
+    /**
+     * Playlist
+     */
+    playlist: string;
+    /**
+     * Sent
+     */
+    sent: number;
+    /**
+     * Unmatched
+     */
+    unmatched: number;
+};
+
+/**
+ * PushPlaylist
+ *
+ * A playlist to send to Music.app; a dry run unless `dry_run` is false.
+ */
+export type PushPlaylist = {
+    /**
+     * Dryrun
+     */
+    dryRun?: boolean;
+    /**
+     * Plantoken
+     */
+    planToken?: string | null;
+    /**
+     * Playlistid
+     */
+    playlistId: string;
+};
+
+/**
  * RecheckIn
  *
  * The tracks to check again: `ids`, or every track; `stale_only` skips unchanged files.
@@ -5174,6 +5222,85 @@ export type AppleImportStatsResponses = {
 };
 
 export type AppleImportStatsResponse = AppleImportStatsResponses[keyof AppleImportStatsResponses];
+
+export type ApplePushPlaylistData = {
+    body: PushPlaylist;
+    path?: never;
+    query?: never;
+    url: '/v1/apple/push-playlist';
+};
+
+export type ApplePushPlaylistErrors = {
+    /**
+     * Bad Request
+     */
+    400: ProblemDetail;
+    /**
+     * Unauthorized
+     */
+    401: ProblemDetail;
+    /**
+     * Forbidden
+     */
+    403: ProblemDetail;
+    /**
+     * Not Found
+     */
+    404: ProblemDetail;
+    /**
+     * Conflict
+     */
+    409: ProblemDetail;
+    /**
+     * Precondition Failed
+     */
+    412: ProblemDetail;
+    /**
+     * Content Too Large
+     */
+    413: ProblemDetail;
+    /**
+     * Unsupported Media Type
+     */
+    415: ProblemDetail;
+    /**
+     * Unprocessable Content
+     */
+    422: ProblemDetail;
+    /**
+     * Precondition Required
+     */
+    428: ProblemDetail;
+    /**
+     * Too Many Requests
+     */
+    429: ProblemDetail;
+    /**
+     * Internal Server Error
+     */
+    500: ProblemDetail;
+    /**
+     * Bad Gateway
+     */
+    502: ProblemDetail;
+    /**
+     * Service Unavailable
+     */
+    503: ProblemDetail;
+};
+
+export type ApplePushPlaylistError = ApplePushPlaylistErrors[keyof ApplePushPlaylistErrors];
+
+export type ApplePushPlaylistResponses = {
+    /**
+     * Response Applepushplaylist
+     *
+     * Successful Response
+     */
+    200: PlanOut | PushOut;
+};
+
+export type ApplePushPlaylistResponse = ApplePushPlaylistResponses[keyof ApplePushPlaylistResponses];
 
 export type AppleReconcileGetData = {
     body?: never;

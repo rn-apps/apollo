@@ -13,6 +13,8 @@ export interface DryRunRequest {
   title: string;
   preview: () => Promise<Plan>;
   apply: (token: string) => Promise<ApplyResult>;
+  /** Shown with the first confirm. */
+  notice?: string;
   /** Whether a job result opens the job dialog (default); false when the caller shows the job. */
   showJob?: boolean;
   /** False when the change has no undo. */
@@ -67,7 +69,7 @@ export class DryRunFlow {
     offerUndo: boolean,
   ): Promise<ApplyResult | null> {
     let plan = await request.preview();
-    let notice: string | undefined;
+    let notice = request.notice;
     let retried = false;
     for (;;) {
       const answer = await this.confirm(request.title, plan, notice);

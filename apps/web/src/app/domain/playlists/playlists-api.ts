@@ -1,5 +1,6 @@
 import { Injectable } from '@angular/core';
 import {
+  applePushPlaylist,
   ExportOut,
   PlanOut,
   PlaylistApplyOut,
@@ -13,6 +14,7 @@ import {
   playlistsList,
   playlistsPatch,
   playlistsRemoveTracks,
+  PushOut,
 } from '../../api/client';
 import { REFILL_PAGE_SIZE } from '../../core/cursor-source';
 import { Plan } from '../media/media';
@@ -154,6 +156,17 @@ export class PlaylistsApi {
       throwOnError: true,
     });
     return token === undefined ? toPlan(data as PlanOut) : (data as ExportOut);
+  }
+
+  /** Sends the playlist to Music.app. */
+  push(id: string): Promise<Plan>;
+  push(id: string, token: string): Promise<PushOut>;
+  async push(id: string, token?: string): Promise<Plan | PushOut> {
+    const { data } = await applePushPlaylist({
+      body: { playlistId: id, ...this.mode(token) },
+      throwOnError: true,
+    });
+    return token === undefined ? toPlan(data as PlanOut) : (data as PushOut);
   }
 
   private mode(token?: string) {

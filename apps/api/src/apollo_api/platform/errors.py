@@ -28,10 +28,13 @@ class WriteFailedError(ApolloError):
 
 
 class MusicAppError(ApolloError):
-    """Music.app did not do what it was asked."""
+    """Music.app did not do what it was asked.
+
+    Not a 5xx: the kit hides a 5xx detail, and this one says what to do.
+    """
 
     code = "music-app-failed"
-    status_code = 502
+    status_code = 409
 
 
 class ArtworkFetchError(ApolloError):

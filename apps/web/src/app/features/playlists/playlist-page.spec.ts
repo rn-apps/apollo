@@ -14,12 +14,13 @@ import {
   provideCommandRegistry,
   provideRnForgeCoreConfig,
 } from '@rn-forge/ng/core';
-import { provideRnfToasts } from '@rn-forge/ng-tailwind';
+import { provideRnfToasts, RnfToasts } from '@rn-forge/ng-tailwind';
 import { GridHarness } from '@rn-forge/ng-tailwind/testing';
 import type { PlaylistDetailOut, PlaylistTrackOut } from '../../api/client';
 import { provideApiClient } from '../../core/api-client';
 import type { StatusFrame } from '../../core/live/frames';
 import { LiveState } from '../../core/live/live-state';
+import { UNDO_ADAPTER } from '../../domain/dry-run/dry-run-flow';
 import { trackEditorProviders } from '../../domain/media-editor/track-editor-providers';
 import { PlaylistPage } from './playlist-page';
 
@@ -93,6 +94,10 @@ describe('playlist page', () => {
         provideRnfToasts({ closeLabel: 'Dismiss' }),
         provideRnForgeCoreConfig({ appName: 'apollo' }),
         { provide: LiveState, useValue: live },
+        {
+          provide: UNDO_ADAPTER,
+          useValue: { preview: vi.fn(), apply: vi.fn() },
+        },
       ],
     });
     await TestBed.inject(ApplicationInitStatus).donePromise;
@@ -284,5 +289,99 @@ describe('playlist page', () => {
     expect(el().textContent).toContain('No tracks match this query');
     expect(el().querySelector('[data-testid=workspace-empty-hint]')).toBeNull();
     expect(el().querySelector('[data-testid=workspace-empty-link]')).toBeNull();
+  });
+
+  it('S13.7.1: send', async () => {
+    const isPush = { method: 'POST', url: '/v1/apple/push-playlist' };
+    const plan = {
+      affected: 1,
+      truncated: false,
+      planToken: 'tok',
+      refusals: [],
+      items: [
+        {
+          id: 0,
+          path: 'Playlist: Late night',
+          before: { 'Music.app': 'not there' },
+          after: { 'Music.app': 'new playlist with 2 tracks' },
+        },
+      ],
+    };
+    const send = async () => {
+      button('app-playlist-page', 'Send to Music.app').click();
+      await next();
+      const preview = http.expectOne(isPush);
+      expect(preview.request.body).toEqual({ playlistId: 'p1', dryRun: true });
+      preview.flush(plan);
+      await next();
+      expect(document.body.textContent).toContain(
+        'This writes to Music.app only and cannot be undone from apollo. No library file is changed.',
+      );
+      button('app-dry-run-dialog', 'Apply').click();
+      await next();
+      const apply = http.expectOne(isPush);
+      expect(apply.request.body).toEqual({
+        playlistId: 'p1',
+        dryRun: false,
+        planToken: 'tok',
+      });
+      return apply;
+    };
+    const result = () =>
+      el().querySelector('[data-testid=push-result]')?.textContent?.trim();
+    const sent = async (added: number) => {
+      (await send()).flush({
+        playlist: 'Late night',
+        sent: 2,
+        added,
+        unmatched: 2 - added,
+        batchId: 'b1',
+      });
+      await next();
+      await answerOne();
+      await answerTracks([t1, t2]);
+    };
+
+    const toast = vi.spyOn(TestBed.inject(RnfToasts), 'show');
+    await visit();
+    await sent(2);
+    expect(result()).toBe('Sent 2 track(s) to “Late night” in Music.app.');
+    // No action, so no Undo, though an undo adapter is provided.
+    expect(toast.mock.calls).toEqual([
+      [{ message: 'Changes applied', tone: 'success', action: undefined }],
+    ]);
+
+    await sent(1);
+    expect(result()).toBe(
+      'Sent 2 track(s); Music.app matched 1. 1 could not be matched — they may not be in its library.',
+    );
+
+    (await send()).flush(
+      {
+        type: '/problems/music-app-failed',
+        title: 'Error',
+        status: 409,
+        detail: 'macOS denied Automation access to Music.app.',
+      },
+      {
+        status: 409,
+        statusText: 'Error',
+        headers: { 'Content-Type': 'application/problem+json' },
+      },
+    );
+    await next();
+    expect(result()).toBe(
+      'Music.app refused the push: macOS denied Automation access to Music.app.',
+    );
+  });
+
+  it('S13.7.1: send (no tracks)', async () => {
+    await harness.navigateByUrl('/playlists/p1');
+    await next();
+    await answerOne({ ...playlist, ids: [], trackCount: 0 });
+    await answerTracks([]);
+    const send = button('app-playlist-page', 'Send to Music.app');
+    expect(send.disabled).toBe(true);
+    expect(send.title).toBe('The playlist has no tracks');
   });
 });

@@ -4,6 +4,7 @@ import {
   computed,
   effect,
   inject,
+  linkedSignal,
   signal,
   untracked,
   viewChild,
@@ -80,16 +81,36 @@ const trackIds = (targets: readonly MediaTarget[]) =>
           </button>
         }
         @if (playlist()) {
-          <button type="button" rnfButton (click)="exportFile()">
+          <button
+            type="button"
+            rnfButton
+            [disabled]="!!pending()"
+            [title]="pending() ? unsaved : ''"
+            (click)="exportFile()">
             Export M3U8
           </button>
           <button type="button" rnfButton (click)="edit()">
             Edit playlist
           </button>
+          <button
+            type="button"
+            rnfButton
+            [disabled]="!!sendBlocked()"
+            [title]="sendBlocked() ?? ''"
+            (click)="send()">
+            Send to Music.app
+          </button>
         }
       </div>
     </app-page-hero>
     <div class="flex min-h-0 flex-1 flex-col px-4 py-4 md:px-8 md:py-5">
+      @if (pushed(); as result) {
+        <rnf-state-block
+          [tone]="result.refused ? 'danger' : 'neutral'"
+          live="polite">
+          <p data-testid="push-result">{{ result.text }}</p>
+        </rnf-state-block>
+      }
       @if (playlist()) {
         <!-- The workspace never refetches on a new source, so rebuild it. -->
         @for (id of [id()]; track id) {
@@ -194,6 +215,17 @@ export class PlaylistPage {
       run: (targets) => void this.remove(targets),
     },
   ];
+  protected readonly unsaved = UNSAVED;
+  /** Why the playlist cannot be sent now; null when it can. */
+  protected readonly sendBlocked = computed(() => {
+    if (this.pending()) return UNSAVED;
+    return this.playlist()?.trackCount ? null : 'The playlist has no tracks';
+  });
+  /** What the last push of the shown playlist did. */
+  protected readonly pushed = linkedSignal<
+    string,
+    { text: string; refused?: boolean } | null
+  >({ source: () => this.id(), computation: () => null });
   /** The number of the last fetch started; only it may answer. */
   private last = 0;
 
@@ -231,6 +263,39 @@ export class PlaylistPage {
 
   protected exportFile(): void {
     void this.exporter.run(this.id());
+  }
+
+  protected async send(): Promise<void> {
+    const id = this.id();
+    let text = '';
+    try {
+      const result = await this.flow.run({
+        title: 'Send to Music.app',
+        notice:
+          'This writes to Music.app only and cannot be undone from apollo. No library file is changed.',
+        undo: false,
+        preview: () => this.api.push(id),
+        apply: async (token) => {
+          const out = await this.api.push(id, token);
+          text = out.unmatched
+            ? `Sent ${out.sent} track(s); Music.app matched ${out.added}. ${out.unmatched} could not be matched — they may not be in its library.`
+            : `Sent ${out.sent} track(s) to “${out.playlist}” in Music.app.`;
+          return out;
+        },
+      });
+      if (result === null) return;
+      this.invalidation.invalidate('playlists', 'audit');
+      if (id === this.id()) this.pushed.set({ text });
+    } catch (error) {
+      if (!hasProblemType(error, '/problems/music-app-failed')) {
+        this.toasts.show({ message: problemMessage(error), tone: 'danger' });
+      } else if (id === this.id()) {
+        this.pushed.set({
+          text: `Music.app refused the push: ${problemMessage(error)}`,
+          refused: true,
+        });
+      }
+    }
   }
 
   protected meta(playlist: PlaylistDetailOut): string {

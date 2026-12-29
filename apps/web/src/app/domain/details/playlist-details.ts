@@ -7,7 +7,7 @@ import { Details, DetailsSource, fact, ItemTarget } from './details';
 
 /** The details of one playlist. */
 export function playlistDetails(playlist: PlaylistDetailOut): Details {
-  const { query, exportPath, fromApple, appleImportedAt } = playlist;
+  const { query, exportPath, appleImportedAt } = playlist;
   return {
     title: playlist.name,
     subtitle: playlist.kind === 'smart' ? 'Smart playlist' : 'Manual playlist',
@@ -15,12 +15,12 @@ export function playlistDetails(playlist: PlaylistDetailOut): Details {
       fact('tracks', 'Tracks', grouped(playlist.trackCount)),
       ...(query ? [fact('query', 'Query', query)] : []),
       ...(exportPath ? [fact('export', 'Exported to', exportPath)] : []),
-      ...(fromApple
+      ...(appleImportedAt
         ? [
             fact(
               'imported',
               'Imported from Music.app',
-              appleImportedAt?.slice(0, 10),
+              appleImportedAt.slice(0, 10),
             ),
           ]
         : []),

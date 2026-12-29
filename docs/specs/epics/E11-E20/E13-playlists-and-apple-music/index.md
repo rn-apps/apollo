@@ -15,7 +15,7 @@
 | [F13.4 — Export](F13.4-export.md) | Active | release-1 | 1 Closed |
 | [F13.5 — Apple stats import](F13.5-apple-stats-import.md) | Active | release-1 | 2 Closed |
 | [F13.6 — Playlist import job](F13.6-playlist-import-job.md) | Active | release-1 | 1 Closed |
-| [F13.7 — Push to Music.app](F13.7-push-to-apple.md) | New | release-1 | 1 New |
+| [F13.7 — Push to Music.app](F13.7-push-to-apple.md) | Active | release-1 | 1 Closed |
 
 <!-- END derived features -->
 

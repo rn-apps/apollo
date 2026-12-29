@@ -19,6 +19,12 @@ returns the playlists that would be created or changed and, as refusals, the
 tracks apollo does not have. Applying its token queues an `apple_sync` job that
 reads the same file.
 
+`POST /apple/push-playlist` takes `playlistId`, `dryRun` and `planToken`. The
+dry run says whether a Music.app playlist is created or refilled; applying it
+answers `playlist`, `sent`, `added`, `unmatched` and `batchId`. It refills only
+the playlist whose persistent id apollo holds, never deletes one, and cannot be
+undone from apollo ([ADR-0017](../adr/ADR-0017.md)).
+
 | Area | Routes |
 | -- | -- |
 | Tracks | `GET /tracks`, `GET /tracks/{id}`, `GET /tracks/{id}/audio`, `PATCH /tracks/{id}`, `POST /tracks/bulk-edit`, `POST /tracks/common-tags`, `POST /tracks/{id}/clean-tags`, `GET /tracks/{id}/check` |

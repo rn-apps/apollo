@@ -141,7 +141,11 @@ async def plan_import(
     changes: list[Change] = []
     refusals: list[RefusalOut] = []
     states = [TargetState(0, str(xml), mtime_ns, None)]
+    # A smart one is linked by a push, but its query decides its tracks.
+    smart = {row.id for row in rows if row.kind is PlaylistKind.SMART}
     for playlist, pid in zip(playlists, _match(playlists, rows), strict=True):
+        if pid in smart:
+            continue
         found = [known[path] for path in playlist.paths if path in known]
         ids = list(dict.fromkeys(found))
         lost = playlist.missing + len(playlist.paths) - len(found)

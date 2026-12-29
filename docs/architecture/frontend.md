@@ -109,7 +109,7 @@ lazy-loaded from `features/<screen>`.
 | `/albums/:id/edit` | album edit |
 | `/searches` | search: a query box over the track workspace |
 | `/playlists` | playlist list with details panel and drawer |
-| `/playlists/:id` | track workspace for one playlist, in its order; a manual one has remove and reorder |
+| `/playlists/:id` | track workspace for one playlist, in its order, with export and send to Music.app; a manual one has remove and reorder |
 | `/errors` | rule filters, the workspace, the drawer's checks and recheck, update tags from path, relocate |
 | `/inbox` | staged media, download, parse tags and promote |
 | `/jobs`, `/jobs/:id` | job list and detail |

@@ -196,12 +196,19 @@ describe('playlist reorder', () => {
     expect(titles()).toEqual(['So What', 'Freddie Freeloader']);
     expect(has('Save order')).toBe(true);
     expect(has('Discard order')).toBe(true);
+    // Both would use the saved order, not the one shown.
+    const blocked = () =>
+      ['Export M3U8', 'Send to Music.app'].map(
+        (label) => button('app-playlist-page', label).disabled,
+      );
+    expect(blocked()).toEqual([true, true]);
 
     // Back to the saved order: nothing is left to save.
     await move(1, 'up');
     expect(titles()).toEqual(['Freddie Freeloader', 'So What']);
     expect(has('Save order')).toBe(false);
     expect(has('Discard order')).toBe(false);
+    expect(blocked()).toEqual([false, false]);
   });
 
   it('S13.3.1: save', async () => {
