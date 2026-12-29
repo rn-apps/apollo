@@ -9,7 +9,7 @@
 
 | Feature | State | Iteration | Stories |
 | -- | -- | -- | -- |
-| [F14.1 — Audit log](F14.1-audit-log.md) | Active | release-1 | 1 Closed |
+| [F14.1 — Audit log](F14.1-audit-log.md) | Closed | release-1 | 1 Closed |
 | [F14.2 — Batch undo](F14.2-batch-undo.md) | Closed | release-1 | 2 Closed |
 | [F14.3 — History page](F14.3-history-page.md) | Active | release-1 | 1 Closed |
 | [F14.4 — Maintenance page](F14.4-maintenance-page.md) | Active | release-1 | 2 Closed |

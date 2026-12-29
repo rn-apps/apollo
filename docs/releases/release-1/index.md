@@ -54,7 +54,7 @@ release is cut.
 | [F4.2 — Track workspace](../../specs/epics/E1-E10/E4-shared-domain-components/F4.2-track-workspace.md) | E4 | Active |
 | [F4.3 — Dry-run flow](../../specs/epics/E1-E10/E4-shared-domain-components/F4.3-dry-run-flow.md) | E4 | Closed |
 | [F4.4 — Job progress](../../specs/epics/E1-E10/E4-shared-domain-components/F4.4-job-progress.md) | E4 | Closed |
-| [F4.5 — Artwork picker](../../specs/epics/E1-E10/E4-shared-domain-components/F4.5-artwork-picker.md) | E4 | Active |
+| [F4.5 — Artwork picker](../../specs/epics/E1-E10/E4-shared-domain-components/F4.5-artwork-picker.md) | E4 | Closed |
 | [F4.6 — Facet view](../../specs/epics/E1-E10/E4-shared-domain-components/F4.6-facet-view.md) | E4 | Closed |
 | [F4.7 — Bulk edit panel](../../specs/epics/E1-E10/E4-shared-domain-components/F4.7-bulk-edit-panel.md) | E4 | Closed |
 | [F4.8 — Formatting](../../specs/epics/E1-E10/E4-shared-domain-components/F4.8-formatting.md) | E4 | Closed |
@@ -72,8 +72,8 @@ release is cut.
 | [F6.5 — Identity editor](../../specs/epics/E1-E10/E6-tag-editing/F6.5-identity-editor.md) | E6 | Closed |
 | [F6.6 — Album edit](../../specs/epics/E1-E10/E6-tag-editing/F6.6-album-edit.md) | E6 | Closed |
 | [F7.1 — Track artwork editing](../../specs/epics/E1-E10/E7-artwork-and-annotations/F7.1-track-artwork.md) | E7 | Active |
-| [F7.2 — Album artwork](../../specs/epics/E1-E10/E7-artwork-and-annotations/F7.2-album-artwork.md) | E7 | Active |
-| [F7.3 — Inbox artwork editing](../../specs/epics/E1-E10/E7-artwork-and-annotations/F7.3-inbox-artwork.md) | E7 | Active |
+| [F7.2 — Album artwork](../../specs/epics/E1-E10/E7-artwork-and-annotations/F7.2-album-artwork.md) | E7 | Closed |
+| [F7.3 — Inbox artwork editing](../../specs/epics/E1-E10/E7-artwork-and-annotations/F7.3-inbox-artwork.md) | E7 | Closed |
 | [F7.4 — Artist annotations](../../specs/epics/E1-E10/E7-artwork-and-annotations/F7.4-artist-annotations.md) | E7 | Active |
 | [F7.5 — Album annotations](../../specs/epics/E1-E10/E7-artwork-and-annotations/F7.5-album-annotations.md) | E7 | Active |
 | [F7.6 — Orphans and relink](../../specs/epics/E1-E10/E7-artwork-and-annotations/F7.6-orphans-and-relink.md) | E7 | Active |
@@ -85,28 +85,28 @@ release is cut.
 | [F8.5 — External folder onboarding](../../specs/epics/E1-E10/E8-inbox-and-intake/F8.5-external-onboarding.md) | E8 | Active |
 | [F9.1 — Single download](../../specs/epics/E1-E10/E9-downloads-and-proposals/F9.1-single-download.md) | E9 | Active |
 | [F9.2 — Playlist download](../../specs/epics/E1-E10/E9-downloads-and-proposals/F9.2-playlist-download.md) | E9 | Active |
-| [F9.3 — URL list builder](../../specs/epics/E1-E10/E9-downloads-and-proposals/F9.3-url-list-builder.md) | E9 | Active |
-| [F9.4 — Tag proposals](../../specs/epics/E1-E10/E9-downloads-and-proposals/F9.4-tag-proposals.md) | E9 | Active |
+| [F9.3 — URL list builder](../../specs/epics/E1-E10/E9-downloads-and-proposals/F9.3-url-list-builder.md) | E9 | Closed |
+| [F9.4 — Tag proposals](../../specs/epics/E1-E10/E9-downloads-and-proposals/F9.4-tag-proposals.md) | E9 | Closed |
 | [F9.5 — Accept proposals](../../specs/epics/E1-E10/E9-downloads-and-proposals/F9.5-accept-proposals.md) | E9 | Active |
 | [F10.1 — Trim](../../specs/epics/E1-E10/E10-trim-and-replace/F10.1-trim.md) | E10 | Active |
 | [F10.2 — Replace](../../specs/epics/E1-E10/E10-trim-and-replace/F10.2-replace.md) | E10 | Active |
-| [F11.1 — Track checks cache](../../specs/epics/E11-E20/E11-checks-and-relocation/F11.1-track-checks-cache.md) | E11 | Active |
+| [F11.1 — Track checks cache](../../specs/epics/E11-E20/E11-checks-and-relocation/F11.1-track-checks-cache.md) | E11 | Closed |
 | [F11.2 — Errors page](../../specs/epics/E11-E20/E11-checks-and-relocation/F11.2-errors-page.md) | E11 | Active |
-| [F11.3 — Recheck](../../specs/epics/E11-E20/E11-checks-and-relocation/F11.3-recheck.md) | E11 | Active |
-| [F11.4 — Update tags from path](../../specs/epics/E11-E20/E11-checks-and-relocation/F11.4-update-tags-from-path.md) | E11 | Active |
+| [F11.3 — Recheck](../../specs/epics/E11-E20/E11-checks-and-relocation/F11.3-recheck.md) | E11 | Closed |
+| [F11.4 — Update tags from path](../../specs/epics/E11-E20/E11-checks-and-relocation/F11.4-update-tags-from-path.md) | E11 | Closed |
 | [F11.5 — Relocate plan and apply](../../specs/epics/E11-E20/E11-checks-and-relocation/F11.5-relocate-plan-apply.md) | E11 | Active |
 | [F12.1 — Home dashboard](../../specs/epics/E11-E20/E12-home-status-settings/F12.1-home-dashboard.md) | E12 | Active |
 | [F12.2 — Health and capabilities](../../specs/epics/E11-E20/E12-home-status-settings/F12.2-health-and-capabilities.md) | E12 | Closed |
 | [F12.3 — Settings page](../../specs/epics/E11-E20/E12-home-status-settings/F12.3-settings-page.md) | E12 | Closed |
 | [F12.5 — Jobs page](../../specs/epics/E11-E20/E12-home-status-settings/F12.5-jobs-page.md) | E12 | Active |
 | [F13.1 — Static playlists](../../specs/epics/E11-E20/E13-playlists-and-apple-music/F13.1-static-playlists.md) | E13 | Active |
-| [F13.2 — Smart playlists](../../specs/epics/E11-E20/E13-playlists-and-apple-music/F13.2-smart-playlists.md) | E13 | Active |
-| [F13.3 — Reorder](../../specs/epics/E11-E20/E13-playlists-and-apple-music/F13.3-reorder.md) | E13 | Active |
-| [F13.4 — Export](../../specs/epics/E11-E20/E13-playlists-and-apple-music/F13.4-export.md) | E13 | Active |
+| [F13.2 — Smart playlists](../../specs/epics/E11-E20/E13-playlists-and-apple-music/F13.2-smart-playlists.md) | E13 | Closed |
+| [F13.3 — Reorder](../../specs/epics/E11-E20/E13-playlists-and-apple-music/F13.3-reorder.md) | E13 | Closed |
+| [F13.4 — Export](../../specs/epics/E11-E20/E13-playlists-and-apple-music/F13.4-export.md) | E13 | Closed |
 | [F13.5 — Apple stats import](../../specs/epics/E11-E20/E13-playlists-and-apple-music/F13.5-apple-stats-import.md) | E13 | Active |
 | [F13.6 — Playlist import job](../../specs/epics/E11-E20/E13-playlists-and-apple-music/F13.6-playlist-import-job.md) | E13 | Active |
 | [F13.7 — Push to Music.app](../../specs/epics/E11-E20/E13-playlists-and-apple-music/F13.7-push-to-apple.md) | E13 | Active |
-| [F14.1 — Audit log](../../specs/epics/E11-E20/E14-audit-and-maintenance/F14.1-audit-log.md) | E14 | Active |
+| [F14.1 — Audit log](../../specs/epics/E11-E20/E14-audit-and-maintenance/F14.1-audit-log.md) | E14 | Closed |
 | [F14.2 — Batch undo](../../specs/epics/E11-E20/E14-audit-and-maintenance/F14.2-batch-undo.md) | E14 | Closed |
 | [F14.3 — History page](../../specs/epics/E11-E20/E14-audit-and-maintenance/F14.3-history-page.md) | E14 | Active |
 | [F14.4 — Maintenance page](../../specs/epics/E11-E20/E14-audit-and-maintenance/F14.4-maintenance-page.md) | E14 | Active |
