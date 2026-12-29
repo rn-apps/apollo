@@ -84,6 +84,7 @@ import {
 import { encodeTarget } from '../media/target-codec';
 import { PlayIcon } from '../player/play-icon';
 import { Player } from '../player/player';
+import { Relocate } from '../relocate/relocate';
 import { AlbumAdapter } from './album-adapter';
 import { AlbumForm } from './album-form';
 import { ArtworkPicker } from './artwork-picker';
@@ -400,14 +401,28 @@ const SAVE_INVALIDATES: Record<MediaTarget['kind'], readonly ApolloKey[]> = {
                   </ul>
                 }
                 @if (pathMismatch()) {
-                  <button
-                    type="button"
-                    rnfButton
-                    [disabled]="!caps().tags.available || dirty() || saving()"
-                    [disabledReason]="actionReason('tags')"
-                    (click)="fromPath()">
-                    Update tags from path
-                  </button>
+                  <div class="flex flex-wrap gap-2">
+                    <button
+                      type="button"
+                      rnfButton
+                      [disabled]="!caps().tags.available || dirty() || saving()"
+                      [disabledReason]="actionReason('tags')"
+                      (click)="fromPath()">
+                      Update tags from path
+                    </button>
+                    @if (isTrack()) {
+                      <button
+                        type="button"
+                        rnfButton
+                        [disabled]="
+                          !caps().tags.available || dirty() || saving()
+                        "
+                        [disabledReason]="actionReason('tags')"
+                        (click)="relocateFile()">
+                        Relocate file
+                      </button>
+                    }
+                  </div>
                 }
               }
             </div>
@@ -466,6 +481,7 @@ export class MediaEditorPanel {
   private readonly ref = inject<DialogRef<void>>(DialogRef);
   private readonly confirm = inject(RnfConfirm);
   private readonly flow = inject(DryRunFlow);
+  private readonly relocate = inject(Relocate);
   private readonly annotations = inject(AnnotationsApi);
   private readonly invalidation = injectInvalidation<ApolloKey>();
   private readonly player = inject(Player);
@@ -490,6 +506,7 @@ export class MediaEditorPanel {
   private readonly index = signal(this.data.index);
   private readonly target = computed(() => this.data.list[this.index()]);
   protected readonly isAlbum = computed(() => this.target().kind === 'album');
+  protected readonly isTrack = computed(() => this.target().kind === 'track');
   /** The open artist; null for anything else. */
   protected readonly artist = computed(() => {
     const t = this.target();
@@ -959,6 +976,23 @@ export class MediaEditorPanel {
       () => firstValueFrom(adapter.tagsFromPath(target, true)),
       (token) => firstValueFrom(adapter.tagsFromPath(target, false, token)),
     );
+  }
+
+  protected async relocateFile(): Promise<void> {
+    const target = this.single() as Extract<MediaTarget, { kind: 'track' }>;
+    this.saving.set(true);
+    this.failure.set(null);
+    try {
+      const result = await this.relocate.run([target.id]);
+      if (result === null) return;
+      // The job's end invalidates the tracks, which loads the item again.
+      this.jobTarget.set(encodeTarget(target));
+      this.reload.update((n) => n + 1);
+    } catch (error) {
+      this.failure.set({ error });
+    } finally {
+      this.saving.set(false);
+    }
   }
 
   protected trim(range: TrimRange): Promise<void> {

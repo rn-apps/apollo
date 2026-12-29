@@ -26,6 +26,7 @@ import type { JobFrame, StatusFrame } from '../../core/live/frames';
 import type { ApolloKey } from '../../core/live/invalidation-keys';
 import { LiveState } from '../../core/live/live-state';
 import { trackEditorProviders } from '../../domain/media-editor/track-editor-providers';
+import { UNDO_ADAPTER, UndoAdapter } from '../../domain/dry-run/dry-run-flow';
 import { provideCheckedDetails } from './errors-details';
 import { ErrorsPage } from './errors-page';
 
@@ -98,6 +99,22 @@ const running: JobFrame = {
   finishedAt: null,
 };
 
+const undoAdapter = {
+  preview: vi.fn<UndoAdapter['preview']>(async () => ({
+    token: 'u1',
+    items: [
+      {
+        target: { kind: 'track', id: 1 },
+        before: {},
+        after: {},
+        relocation: { from: '/m/new.flac', to: '/m/1.flac' },
+      },
+    ],
+    refusals: [],
+  })),
+  apply: vi.fn<UndoAdapter['apply']>(async () => ({ batchId: 'b2' })),
+};
+
 const isRecheck = (r: { method: string; url: string }) =>
   r.method === 'POST' && r.url.endsWith('/v1/errors/recheck');
 
@@ -120,6 +137,9 @@ describe('errors page', () => {
   beforeEach(async () => {
     localStorage.clear();
     live.jobs.set(new Map());
+    live.lastFrames.set(new Map());
+    undoAdapter.preview.mockClear();
+    undoAdapter.apply.mockClear();
     setWidth(1280);
     TestBed.configureTestingModule({
       providers: [
@@ -137,6 +157,7 @@ describe('errors page', () => {
         provideRnfToasts({ closeLabel: 'Dismiss' }),
         provideRnForgeCoreConfig({ appName: 'apollo' }),
         { provide: LiveState, useValue: live },
+        { provide: UNDO_ADAPTER, useValue: undoAdapter },
       ],
     });
     await TestBed.inject(ApplicationInitStatus).donePromise;
@@ -502,6 +523,153 @@ describe('errors page', () => {
       locked.click();
       await settle(harness.fixture);
       http.expectNone(isUrl('/v1/proposals'));
+    } finally {
+      live.status.set(status);
+    }
+  });
+
+  /** Selects rows 1 and 3, asks to relocate them and answers the plan. */
+  const relocate = async (moves = [1], refused = [3]) => {
+    const opened = await open();
+    const { harness, el, grid } = opened;
+    const rows = await grid.getRows();
+    await rows[0].toggleCheckbox();
+    await rows[2].toggleCheckbox();
+    await settle(harness.fixture);
+    button(el, 'Relocate 2').click();
+    await settle(harness.fixture);
+    const req = http.expectOne(isUrl('/v1/relocate/plan'));
+    expect(req.request.body).toEqual({ ids: [1, 3] });
+    req.flush({
+      planToken: 'p1',
+      affected: moves.length,
+      truncated: false,
+      items: moves.map((id) => ({
+        id,
+        path: `/m/${id}.flac`,
+        before: {},
+        after: {},
+        relocation: { from: `/m/${id}.flac`, to: '/m/new.flac' },
+      })),
+      refusals: refused.map((id) => ({
+        id,
+        code: 'destination-exists',
+        message: 'A file is already there',
+      })),
+    });
+    await settle(harness.fixture);
+    return opened;
+  };
+
+  const applyRelocation = async (harness: RouterTestingHarness) => {
+    dialogButton('Apply').click();
+    await settle(harness.fixture);
+    const req = http.expectOne(isUrl('/v1/relocate/apply'));
+    req.flush({ jobId: 'j1' }, { status: 202, statusText: 'Accepted' });
+    await settle(harness.fixture);
+    return req.request.body;
+  };
+
+  it('S11.5.3: errors', async () => {
+    const { harness } = await relocate();
+    const dialog = document.body.querySelector('app-dry-run-dialog')!;
+    const cells = Array.from(dialog.querySelectorAll('tbody td')).map(text);
+    expect(cells.slice(1)).toEqual(['File', '/m/1.flac', '/m/new.flac']);
+    expect(text(dialog.querySelector('section h3'))).toBe('destination-exists');
+    expect(text(dialog.querySelector('section li'))).toContain(
+      'A file is already there',
+    );
+    expect(await applyRelocation(harness)).toEqual({
+      ids: [1, 3],
+      planToken: 'p1',
+    });
+    expect(document.body.querySelector('app-job-dialog')).toBeTruthy();
+    dialogButton('Close').click();
+  });
+
+  it('S11.5.3: nothing', async () => {
+    const { harness } = await relocate([], []);
+    const dialog = document.body.querySelector('app-dry-run-dialog')!;
+    expect(dialog.textContent).toContain('Nothing to change');
+    expect(button(dialog, 'Apply')).toBeUndefined();
+    button(dialog, 'Close').click();
+    await settle(harness.fixture);
+    http.expectNone(isUrl('/v1/relocate/apply'));
+  });
+
+  it('S11.5.3: undo', async () => {
+    const { harness } = await relocate();
+    await applyRelocation(harness);
+    dialogButton('Close').click();
+    await settle(harness.fixture);
+    http.expectNone(isUrl('/v1/jobs/j1'));
+    const frame: JobFrame = {
+      ...running,
+      id: 'j1',
+      type: 'relocate',
+      state: 'succeeded',
+    };
+    live.lastFrames.set(new Map([[frame.id, frame]]));
+    await settle(harness.fixture);
+    http.expectOne(isUrl('/v1/jobs/j1')).flush({
+      ...frame,
+      result: {
+        batchId: 'b1',
+        changed: 1,
+        failed: [{ id: 3, reason: 'A file is already there' }],
+        musicUpdated: 0,
+        musicFailed: 1,
+      },
+    });
+    await settle(harness.fixture);
+    const toast = TestBed.inject(RnfToasts).toasts().slice(-1)[0].options;
+    expect(toast.message).toBe(
+      'Moved 1 file · 1 failed · Music.app not updated for 1',
+    );
+    expect(toast.action?.label).toBe('Undo');
+    // A later frame change neither asks for the job again nor repeats the toast.
+    live.lastFrames.set(new Map([[frame.id, { ...frame }]]));
+    await settle(harness.fixture);
+    http.expectNone(isUrl('/v1/jobs/j1'));
+    toast.action!.run();
+    await settle(harness.fixture);
+    expect(undoAdapter.preview).toHaveBeenCalledWith('b1');
+    dialogButton('Apply').click();
+    await settle(harness.fixture);
+    expect(undoAdapter.apply).toHaveBeenCalledWith('u1');
+  });
+
+  it('S11.5.3: locked', async () => {
+    const status = live.status();
+    live.status.set({
+      worker: { state: 'running', held: 0 },
+      capabilities: {
+        library_mutation: { available: false, reason: 'Library is locked' },
+      },
+    });
+    try {
+      const { harness, el, grid } = await open();
+      await (await grid.getRows())[0].toggleCheckbox();
+      await settle(harness.fixture);
+      const bulk = button(el, 'Relocate 1');
+      expect(bulk.getAttribute('aria-disabled')).toBe('true');
+      expect(reason(bulk)).toContain('Library is locked');
+      bulk.click();
+      await settle(harness.fixture);
+      http.expectNone(isUrl('/v1/relocate/plan'));
+
+      await (await grid.getRows())[0].doubleClickCell(1);
+      await settle(harness.fixture);
+      await answerTrack(harness);
+      const drawer = document.body.querySelector('app-media-editor-panel')!;
+      Array.from(drawer.querySelectorAll<HTMLButtonElement>('[role=tab]'))
+        .find((b) => text(b) === 'Checks')!
+        .click();
+      await settle(harness.fixture);
+      await answerTrack(harness);
+      const single = button(drawer, 'Relocate file');
+      expect(single.getAttribute('aria-disabled')).toBe('true');
+      expect(reason(single)).toContain('Library is locked');
     } finally {
       live.status.set(status);
     }

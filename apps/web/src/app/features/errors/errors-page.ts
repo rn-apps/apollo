@@ -24,6 +24,7 @@ import { JobProgress } from '../../domain/job-progress/job-progress';
 import { mediaCapabilities } from '../../domain/media/capabilities';
 import { MediaTarget } from '../../domain/media/media';
 import { TagsFromPath } from '../../domain/media/tags-from-path';
+import { Relocate } from '../../domain/relocate/relocate';
 import { ExactFilters } from '../../domain/workspace/media-list';
 import { Workspace, WorkspaceAction } from '../../domain/workspace/workspace';
 import { PageHero } from '../../shell/page-hero';
@@ -104,6 +105,7 @@ export class ErrorsPage {
   private readonly toasts = inject(RnfToasts);
   private readonly flow = inject(DryRunFlow);
   private readonly fromPath = inject(TagsFromPath);
+  private readonly relocate = inject(Relocate);
   private readonly submitting = signal(false);
 
   /** The check job now queued or running, if any. */
@@ -134,6 +136,18 @@ export class ErrorsPage {
           ? { available: false, reason: 'Select at most 200 tracks' }
           : mediaCapabilities(this.live.status()).tags,
       run: (targets) => void this.updateTags(trackIds(targets)),
+    },
+    {
+      id: 'relocate',
+      label: (count) => `Relocate ${grouped(count)}`,
+      capability: () => mediaCapabilities(this.live.status()).tags,
+      run: (targets) =>
+        void this.relocate.run(trackIds(targets)).catch((error: unknown) =>
+          this.toasts.show({
+            message: problemMessage(error),
+            tone: 'danger',
+          }),
+        ),
     },
   ];
 

@@ -39,6 +39,7 @@ import {
   PATH_MISMATCH,
 } from '../media/media';
 import { Player } from '../player/player';
+import { Relocate } from '../relocate/relocate';
 import {
   createFakeMediaAdapter,
   fakeAdapters as makeFakeAdapters,
@@ -774,6 +775,31 @@ describe('MediaEditor', () => {
     await settle();
     expect(text()).toContain('No check issues');
     expect(buttonNamed('Update tags from path')).toBeUndefined();
+  });
+
+  it('S11.5.3: checks tab', async () => {
+    const relocate = { run: vi.fn(async () => ({ jobId: 'j1' })) };
+    TestBed.configureTestingModule({
+      providers: [{ provide: Relocate, useValue: relocate }],
+    });
+    const fakes = {
+      track: createFakeMediaAdapter({ items: [mismatched] }),
+      inbox: createFakeMediaAdapter(),
+    };
+    configure(fakes);
+    void TestBed.inject(MediaEditor).open(track42.target);
+    await settle();
+    tabNamed('Checks').click();
+    await settle();
+    const loads = () => fakes.track.calls.filter((c) => c.op === 'load').length;
+    expect(loads()).toBe(1);
+    await click('Relocate file');
+    expect(relocate.run).toHaveBeenCalledWith([42]);
+    expect(loads()).toBe(2);
+    // The job's terminal frame invalidates the tracks, which reloads again.
+    TestBed.inject(Invalidation).invalidate('tracks');
+    await settle();
+    expect(loads()).toBe(3);
   });
 
   it('S4.1.4: reason on disabled', async () => {
