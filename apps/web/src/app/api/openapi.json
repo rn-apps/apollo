@@ -978,6 +978,17 @@
             "title": "Hasartwork",
             "type": "boolean"
           },
+          "jobId": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Jobid"
+          },
           "labels": {
             "items": {
               "type": "string"
@@ -1047,6 +1058,17 @@
           "path": {
             "title": "Path",
             "type": "string"
+          },
+          "source": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source"
           },
           "title": {
             "anyOf": [
@@ -1290,6 +1312,17 @@
             "title": "Hasartwork",
             "type": "boolean"
           },
+          "jobId": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Jobid"
+          },
           "language": {
             "anyOf": [
               {
@@ -1323,6 +1356,17 @@
           "path": {
             "title": "Path",
             "type": "string"
+          },
+          "source": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source"
           },
           "title": {
             "anyOf": [

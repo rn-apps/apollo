@@ -123,7 +123,10 @@ def capabilities_for(
     return {
         "trim": _need(ffmpeg, _FFMPEG_REASON),
         "replace": _need(ffmpeg, _FFMPEG_REASON),
-        "download": _need(tools["yt-dlp"].available, "yt-dlp is unavailable"),
+        "download": _need(
+            tools["yt-dlp"].available and ffmpeg,
+            _FFMPEG_REASON if tools["yt-dlp"].available else "yt-dlp is unavailable",
+        ),
         "music_app": _need(tools["osascript"].available, "osascript is unavailable"),
         "artwork_url": _need(mutable, _ICLOUD_REASON),
         "library_mutation": _need(mutable, _ICLOUD_REASON),

@@ -28,6 +28,7 @@ from sqlalchemy import text
 from apollo_api.index.actor import open_library_actor
 from apollo_api.jobs.worker import build_worker
 from apollo_api.media.tools import probe_tools
+from apollo_api.media.ytdlp import Spawn
 from apollo_api.migrations import SCRIPT_LOCATION
 from apollo_api.platform.db import open_database
 from apollo_api.platform.errors import ApolloError
@@ -75,7 +76,11 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None]:
     app.state.library = open_library_actor(settings)
     app.state.tools = await asyncio.to_thread(probe_tools, app.state.runner)
     app.state.jobs = build_worker(
-        app.state.sessions, app.state.library, settings, app.state.runner
+        app.state.sessions,
+        app.state.library,
+        settings,
+        app.state.runner,
+        spawn=app.state.spawn,
     )
     try:
         await app.state.jobs.start()
@@ -91,7 +96,9 @@ def build_registry() -> ProblemRegistry:
     return default_registry(type_base="/problems/").register_hierarchy(ApolloError)
 
 
-def create_app(runner: CommandRunner | None = None) -> FastApiApp:
+def create_app(
+    runner: CommandRunner | None = None, spawn: Spawn | None = None
+) -> FastApiApp:
     """Build the application."""
 
     async def db_ready() -> bool:
@@ -129,6 +136,7 @@ def create_app(runner: CommandRunner | None = None) -> FastApiApp:
         lifespan=lifespan,
     )
     application.state.runner = runner or SubprocessRunner()
+    application.state.spawn = spawn or asyncio.create_subprocess_exec
     return application
 
 

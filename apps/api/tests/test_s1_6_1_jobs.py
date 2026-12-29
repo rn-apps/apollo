@@ -13,6 +13,7 @@ from apollo_api.app import create_app
 from apollo_api.apple.music import MusicApp
 from apollo_api.jobs import worker as worker_module
 from apollo_api.jobs.worker import JOB_SPECS, JobSpec, JobType, build_worker
+from apollo_api.media.ytdlp import YtDlp
 from apollo_api.platform.settings import get_settings
 
 _TERMINAL = {JobState.SUCCEEDED, JobState.FAILED, JobState.CANCELLED}
@@ -103,4 +104,5 @@ def test_s1_6_1_3_settings_wired(monkeypatch: pytest.MonkeyPatch) -> None:
     assert kwargs["history_limit"] == 7
     resources = kwargs["resources"]
     assert isinstance(resources.pop("music"), MusicApp)
+    assert isinstance(resources.pop("ytdlp"), YtDlp)
     assert resources == {"library": library, "sessions": sessions}

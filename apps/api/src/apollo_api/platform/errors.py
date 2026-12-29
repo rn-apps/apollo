@@ -54,6 +54,10 @@ class JobFailedError(ApolloError):
     code = "job-failed"
     status_code = 500
 
+    def __str__(self) -> str:
+        """Return the message alone: the worker stores it as the job's error."""
+        return self.message
+
 
 class ICloudSyncActiveError(ApolloError):
     """A destructive action is blocked by Music Sync Library."""

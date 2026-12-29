@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 from dataclasses import dataclass
 from enum import StrEnum
 from typing import Final, cast
@@ -14,10 +15,12 @@ from apollo_api.apple.music import MusicApp
 from apollo_api.index.actor import LibraryActor
 from apollo_api.index.snapshot import invalidate_all
 from apollo_api.jobs.audit import undo_job
+from apollo_api.jobs.download import download
 from apollo_api.jobs.edit import bulk_edit
 from apollo_api.jobs.intake import intake
 from apollo_api.jobs.library import scan
 from apollo_api.jobs.promote import inbox_promote
+from apollo_api.media.ytdlp import Spawn, YtDlp
 from apollo_api.platform.settings import Settings
 
 
@@ -53,6 +56,7 @@ JOB_SPECS: Final[dict[JobType, JobSpec]] = {
     JobType.BULK_EDIT: JobSpec(bulk_edit, mutates_library=True),
     JobType.UNDO: JobSpec(undo_job, mutates_library=True),
     JobType.INTAKE: JobSpec(intake, mutates_library=False),
+    JobType.DOWNLOAD: JobSpec(download, mutates_library=False),
     JobType.INBOX_PROMOTE: JobSpec(inbox_promote, mutates_library=True),
 }
 
@@ -69,6 +73,8 @@ def build_worker(
     library: LibraryActor,
     settings: Settings,
     runner: CommandRunner,
+    *,
+    spawn: Spawn = asyncio.create_subprocess_exec,
 ) -> JobWorker:
     """Build the job worker over apollo's handlers, not yet started."""
     return JobWorker(
@@ -78,6 +84,7 @@ def build_worker(
             "library": library,
             "sessions": sessions,
             "music": MusicApp(runner),
+            "ytdlp": YtDlp(spawn),
         },
         on_terminal=_on_terminal,
         leftover_pending="hold",

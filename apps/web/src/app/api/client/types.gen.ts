@@ -596,6 +596,10 @@ export type InboxDetailOut = {
      */
     hasArtwork?: boolean;
     /**
+     * Jobid
+     */
+    jobId?: string | null;
+    /**
      * Labels
      */
     labels?: Array<string>;
@@ -631,6 +635,10 @@ export type InboxDetailOut = {
      * Path
      */
     path: string;
+    /**
+     * Source
+     */
+    source?: string | null;
     /**
      * Title
      */
@@ -759,6 +767,10 @@ export type InboxFileOut = {
      */
     hasArtwork?: boolean;
     /**
+     * Jobid
+     */
+    jobId?: string | null;
+    /**
      * Language
      */
     language?: string | null;
@@ -778,6 +790,10 @@ export type InboxFileOut = {
      * Path
      */
     path: string;
+    /**
+     * Source
+     */
+    source?: string | null;
     /**
      * Title
      */

@@ -21,6 +21,7 @@ from apollo_api.index.dto import read_values
 from apollo_api.index.fields import FIELD_DESCRIPTORS
 from apollo_api.index.scan import AUDIO_EXT, audio_paths
 from apollo_api.media.clean import inspect_tags
+from apollo_api.media.sidecar import read_sidecar
 from apollo_api.validation.check import (
     REQUIRED_TAGS,
     CheckOut,
@@ -53,6 +54,8 @@ class InboxFileOut(WireModel):
     mtime: float
     error: str | None = None
     check: CheckOut
+    source: str | None = None
+    job_id: str | None = None
 
 
 class InboxDetailOut(InboxFileOut):
@@ -101,6 +104,10 @@ def _read(path: Path, relative: str, stat: os.stat_result) -> InboxDetailOut:
         "filesize": stat.st_size,
         "mtime": stat.st_mtime,
     }
+    info = read_sidecar(path)
+    for name, key in (("source", "webpage_url"), ("job_id", "apollo_job_id")):
+        if isinstance(value := info.get(key), str):
+            base[name] = value
     try:
         values = read_tags(path)
         has_artwork = bool(MediaFile(str(path)).images)  # pyright: ignore[reportUnknownMemberType, reportUnknownArgumentType]

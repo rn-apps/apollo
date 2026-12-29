@@ -39,6 +39,9 @@ Long operations return 202 with `jobId` and run as jobs. Synchronous exceptions
 are the inbox path-backed bulk edits ([ADR-0018](../adr/ADR-0018.md)) and
 single-item tag edits.
 
+Inbox rows carry `source` and `jobId`, read from the file's `.info.json`
+sidecar; both are null without one.
+
 ## Problems
 
 Errors are RFC 9457 `application/problem+json`. `ApolloError` subclasses carry a

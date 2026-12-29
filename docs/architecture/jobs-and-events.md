@@ -57,7 +57,8 @@ startup runs at once. No job silently re-runs on a reload.
 
 `JobType` is stored as `VARCHAR`, so a new type needs no migration. Each
 declares whether it mutates the library, which decides snapshot invalidation
-([Actor and caches](actor-and-caches.md#snapshots)).
+([Actor and caches](actor-and-caches.md#snapshots)). `download` runs yt-dlp as a
+subprocess, one URL per job, and cancel terminates it.
 
 | Type | Handler module | Mutates library |
 | -- | -- | -- |
@@ -67,7 +68,7 @@ declares whether it mutates the library, which decides snapshot invalidation
 | `relocate` | `jobs/edit` | yes |
 | `trim` | `jobs/media` | yes |
 | `replace` | `jobs/media` | yes |
-| `download` | `jobs/media` | no (writes to inbox) |
+| `download` | `jobs/download` | no (writes to inbox) |
 | `artwork` | `jobs/media` | yes |
 | `intake` | `jobs/media` | yes |
 | `apple_sync` | `jobs/apple` | no (writes playlists) |

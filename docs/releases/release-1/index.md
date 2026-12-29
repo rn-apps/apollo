@@ -83,7 +83,7 @@ release is cut.
 | [F8.3 — Tag check gates](../../specs/epics/E1-E10/E8-inbox-and-intake/F8.3-tag-check-gates.md) | E8 | Active |
 | [F8.4 — Promotion](../../specs/epics/E1-E10/E8-inbox-and-intake/F8.4-promotion.md) | E8 | Active |
 | [F8.5 — External folder onboarding](../../specs/epics/E1-E10/E8-inbox-and-intake/F8.5-external-onboarding.md) | E8 | Active |
-| [F9.1 — Single download](../../specs/epics/E1-E10/E9-downloads-and-proposals/F9.1-single-download.md) | E9 | New |
+| [F9.1 — Single download](../../specs/epics/E1-E10/E9-downloads-and-proposals/F9.1-single-download.md) | E9 | Active |
 | [F9.2 — Playlist download](../../specs/epics/E1-E10/E9-downloads-and-proposals/F9.2-playlist-download.md) | E9 | New |
 | [F9.3 — URL list builder](../../specs/epics/E1-E10/E9-downloads-and-proposals/F9.3-url-list-builder.md) | E9 | New |
 | [F9.4 — Tag proposals](../../specs/epics/E1-E10/E9-downloads-and-proposals/F9.4-tag-proposals.md) | E9 | New |

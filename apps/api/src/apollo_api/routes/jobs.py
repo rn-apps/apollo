@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from datetime import datetime
 from typing import Annotated, Any, Final, Literal, Self
+from urllib.parse import urlsplit
 
 from fastapi import APIRouter, Depends, Request, Response
 from pydantic import Field
@@ -18,11 +19,13 @@ from rn_forge.web import (
     Page,
     ValidationFailed,
     WireModel,
+    field_error,
 )
 from sqlalchemy import select
 
 from apollo_api.jobs.worker import JOB_SPECS, JobType
 from apollo_api.platform.db import Session
+from apollo_api.platform.errors import CapabilityUnavailableError
 
 router = APIRouter(prefix="/v1/jobs", tags=["jobs"])
 
@@ -113,14 +116,40 @@ def _worker_out(worker: JobWorker) -> WorkerOut:
     return WorkerOut(state=status.state, held=status.held)
 
 
+def _download_payload(request: Request, payload: dict[str, Any]) -> dict[str, Any]:
+    """Refuse a download that cannot run; keep only its URL."""
+    capability = request.app.state.tools.capabilities["download"]
+    if not capability.available:
+        raise CapabilityUnavailableError(
+            "{} is unavailable: {}", "download", capability.reason
+        )
+    value = payload.get("url")
+    url = value.strip() if isinstance(value, str) else ""
+    try:
+        parts = urlsplit(url)
+        valid = parts.scheme in {"http", "https"} and bool(parts.netloc)
+    except ValueError:
+        valid = False
+    if not valid:
+        raise ValidationFailed(
+            "{} invalid field(s)",
+            1,
+            errors=[field_error(("payload", "url"), "must be an http or https URL")],
+        )
+    return {"url": url}
+
+
 @router.post("", status_code=202)
-async def submit_job(body: JobSubmit, worker: Worker) -> JobSubmitted:
+async def submit_job(body: JobSubmit, worker: Worker, request: Request) -> JobSubmitted:
     """Queue a job of a type that has a handler."""
     if body.type not in JOB_SPECS:
         raise ValidationFailed("no handler for job type {}", body.type)
     if body.type in ROUTE_ONLY:
         raise ValidationFailed("job type {} is queued through its own route", body.type)
-    return JobSubmitted(job_id=await worker.enqueue(body.type, body.payload))
+    payload = body.payload
+    if body.type == JobType.DOWNLOAD:
+        payload = _download_payload(request, payload)
+    return JobSubmitted(job_id=await worker.enqueue(body.type, payload))
 
 
 @router.get("")
