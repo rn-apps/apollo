@@ -19,7 +19,10 @@ const statusWith = (
   reason: string | null,
 ): StatusFrame => ({
   worker: { state: 'running', held: 0 },
-  capabilities: { library_mutation: { available, reason } },
+  capabilities: {
+    library_mutation: { available, reason },
+    artwork_url: { available, reason },
+  },
 });
 
 const descriptor = (name: string, kind: string, order: number) => ({
@@ -101,11 +104,15 @@ describe('track adapter', () => {
     expect(loaded?.quality.bitrateKbps).toBe(320);
     const caps = adapter.capabilities(target)();
     expect(Object.keys(caps)).toHaveLength(6);
-    for (const op of ['artwork', 'trim', 'replace', 'check'] as const) {
+    for (const op of ['trim', 'replace', 'check'] as const) {
       expect(caps[op]).toEqual({ available: false, reason: NOT_AVAILABLE_YET });
     }
     expect(caps.tags).toEqual({ available: false, reason: WAITING_FOR_API });
     expect(caps.clean).toEqual({ available: false, reason: WAITING_FOR_API });
+    expect(caps.artwork).toEqual({
+      available: false,
+      reason: WAITING_FOR_API,
+    });
     let error: Error | undefined;
     adapter
       .trim(target, { startMs: 0, endMs: 1 }, true)
@@ -266,5 +273,117 @@ describe('track adapter', () => {
     expect(caps().clean).toEqual({ available: false, reason });
     status.set(statusWith(true, null));
     expect(caps().clean).toEqual({ available: true });
+  });
+
+  const planOut = {
+    affected: 1,
+    truncated: false,
+    planToken: 'tok',
+    refusals: [],
+    items: [
+      {
+        id: 7,
+        path: '/m/7.mp3',
+        before: { artwork: null },
+        after: { artwork: 'image/png' },
+        relocation: null,
+      },
+    ],
+  };
+  const mapped: Plan = {
+    token: 'tok',
+    refusals: [],
+    items: [
+      {
+        target,
+        before: { artwork: null },
+        after: { artwork: 'image/png' },
+        relocation: null,
+      },
+    ],
+  };
+  const artwork = (r: { url: string }) =>
+    r.url.split('?')[0].endsWith('/v1/tracks/7/artwork');
+
+  it('S7.1.2: replace', async () => {
+    const { http, adapter } = await create();
+    const file = new File(['x'], 'cover.png', { type: 'image/png' });
+    let plan: Plan | undefined;
+    adapter.setArtwork(target, { file }, true).subscribe((p) => (plan = p));
+    await tick();
+    const preview = http.expectOne(artwork);
+    expect(preview.request.method).toBe('PUT');
+    const sent = preview.request.body as FormData;
+    expect(sent).toBeInstanceOf(FormData);
+    expect(sent.get('file')).toBe(file);
+    expect(sent.get('dryRun')).toBe('true');
+    expect(sent.has('planToken')).toBe(false);
+    preview.flush(planOut);
+    await tick();
+    expect(plan).toEqual(mapped);
+
+    let result: ApplyResult | undefined;
+    adapter
+      .setArtwork(target, { file }, false, 'tok')
+      .subscribe((r) => (result = r));
+    await tick();
+    const apply = http.expectOne(artwork);
+    expect(apply.request.method).toBe('PUT');
+    const applied = apply.request.body as FormData;
+    expect(applied.get('file')).toBe(file);
+    expect(applied.get('dryRun')).toBe('false');
+    expect(applied.get('planToken')).toBe('tok');
+    apply.flush({ batchId: 'b1', track: { id: 7, path: '/m/7.mp3' } });
+    await tick();
+    expect(result).toEqual({ batchId: 'b1' });
+    http.verify();
+  });
+
+  it('S7.1.2: url and remove', async () => {
+    const { http, adapter } = await create();
+    const url = 'https://example.com/cover.png';
+    adapter.setArtwork(target, { url }, true).subscribe();
+    await tick();
+    const put = http.expectOne(artwork);
+    expect(put.request.method).toBe('PUT');
+    expect((put.request.body as FormData).get('url')).toBe(url);
+    put.flush(planOut);
+
+    let plan: Plan | undefined;
+    adapter.setArtwork(target, null, true).subscribe((p) => (plan = p));
+    await tick();
+    const preview = http.expectOne(artwork);
+    expect(preview.request.method).toBe('DELETE');
+    expect(preview.request.urlWithParams).toMatch(/artwork\?dryRun=true$/);
+    preview.flush(planOut);
+    await tick();
+    expect(plan).toEqual(mapped);
+
+    let result: ApplyResult | undefined;
+    adapter
+      .setArtwork(target, null, false, 'tok')
+      .subscribe((r) => (result = r));
+    await tick();
+    const apply = http.expectOne(artwork);
+    expect(apply.request.method).toBe('DELETE');
+    expect(apply.request.urlWithParams).toMatch(
+      /artwork\?dryRun=false&planToken=tok$/,
+    );
+    apply.flush({ batchId: 'b2', track: { id: 7, path: '/m/7.mp3' } });
+    await tick();
+    expect(result).toEqual({ batchId: 'b2' });
+    http.verify();
+  });
+
+  it('S7.1.2: capability', async () => {
+    const { adapter } = await create();
+    const reason = 'iCloud Sync Library is active';
+    const caps = adapter.capabilities(target);
+    status.set(statusWith(false, reason));
+    expect(caps().artwork).toEqual({ available: false, reason });
+    expect(adapter.artworkFromUrl()).toEqual({ available: false, reason });
+    status.set(statusWith(true, null));
+    expect(caps().artwork).toEqual({ available: true });
+    expect(adapter.artworkFromUrl()).toEqual({ available: true });
   });
 });

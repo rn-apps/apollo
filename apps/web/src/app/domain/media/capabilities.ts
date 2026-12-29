@@ -13,22 +13,31 @@ const NEEDS: Record<MediaOp, readonly string[]> = {
   check: [],
 };
 
+/** Whether the server has every one of `needs`, and why not. */
+function capability(
+  status: StatusFrame | null,
+  needs: readonly string[],
+): Capability {
+  for (const name of needs) {
+    const server = status?.capabilities?.[name];
+    if (!server) {
+      return { available: false, reason: WAITING_FOR_API };
+    }
+    if (!server.available) {
+      return { available: false, reason: server.reason ?? undefined };
+    }
+  }
+  return { available: true };
+}
+
 /** The media operations the server's status allows, each with why not. */
 export function mediaCapabilities(status: StatusFrame | null): Capabilities {
-  const capability = (needs: readonly string[]): Capability => {
-    for (const name of needs) {
-      const server = status?.capabilities?.[name];
-      if (!server) {
-        return { available: false, reason: WAITING_FOR_API };
-      }
-      if (!server.available) {
-        return { available: false, reason: server.reason ?? undefined };
-      }
-    }
-    return { available: true };
-  };
-
   return Object.fromEntries(
-    Object.entries(NEEDS).map(([op, needs]) => [op, capability(needs)]),
+    Object.entries(NEEDS).map(([op, needs]) => [op, capability(status, needs)]),
   ) as Capabilities;
+}
+
+/** Whether the server can fetch artwork from a URL, and why not. */
+export function artworkUrlCapability(status: StatusFrame | null): Capability {
+  return capability(status, ['artwork_url']);
 }

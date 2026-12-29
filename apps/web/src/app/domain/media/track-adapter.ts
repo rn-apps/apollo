@@ -1,7 +1,9 @@
-import { computed, inject, Injectable, Signal, signal } from '@angular/core';
+import { computed, inject, Injectable, Signal } from '@angular/core';
 import { defer, forkJoin, from, map, Observable, throwError } from 'rxjs';
 import {
   ApplyOut,
+  artworkDelete,
+  artworkPut,
   cleanTagsCreate,
   PlanOut,
   tracksGet,
@@ -15,7 +17,7 @@ import {
   unavailable,
 } from './adapter-common';
 import { trackArtworkUrl } from './artwork';
-import { mediaCapabilities } from './capabilities';
+import { artworkUrlCapability, mediaCapabilities } from './capabilities';
 import { TrackFields } from './fields';
 import {
   ApplyResult,
@@ -37,7 +39,7 @@ import { toPlan } from './plan';
 export { NOT_AVAILABLE_YET };
 
 /** The operations with no track route yet. */
-const PENDING: MediaOp[] = ['artwork', 'trim', 'replace', 'check'];
+const PENDING: MediaOp[] = ['trim', 'replace', 'check'];
 
 const notATrack = <T>(): Observable<T> =>
   throwError(() => new Error('Songs opens library tracks only'));
@@ -52,7 +54,7 @@ export class TrackMediaAdapter implements MediaAdapter {
   private readonly fields = inject(TrackFields);
   private readonly live = inject(LiveState);
   private readonly caps = computed<Capabilities>(() => {
-    const { tags, clean } = mediaCapabilities(this.live.status());
+    const { tags, clean, artwork } = mediaCapabilities(this.live.status());
     return {
       ...(Object.fromEntries(
         PENDING.map((op) => [
@@ -62,13 +64,13 @@ export class TrackMediaAdapter implements MediaAdapter {
       ) as Capabilities),
       tags,
       clean,
+      artwork,
     };
   });
 
-  readonly artworkFromUrl = signal<Capability>({
-    available: false,
-    reason: NOT_AVAILABLE_YET,
-  }).asReadonly();
+  readonly artworkFromUrl = computed(() =>
+    artworkUrlCapability(this.live.status()),
+  );
 
   setArtwork(t: MediaTarget, s: ArtworkSource, dryRun: true): Observable<Plan>;
   setArtwork(
@@ -77,8 +79,31 @@ export class TrackMediaAdapter implements MediaAdapter {
     dryRun: false,
     token: string,
   ): Observable<ApplyResult>;
-  setArtwork(): Observable<Plan | ApplyResult> {
-    return unavailable();
+  setArtwork(
+    target: MediaTarget,
+    source: ArtworkSource,
+    dryRun: boolean,
+    token?: string,
+  ): Observable<Plan | ApplyResult> {
+    return defer(() => {
+      if (target.kind !== 'track') return notATrack<Plan | ApplyResult>();
+      const path = { track_id: target.id };
+      return from(
+        source === null
+          ? artworkDelete({
+              path,
+              query: dryRun ? { dryRun } : { dryRun, planToken: token },
+              throwOnError: true,
+            })
+          : artworkPut({
+              path,
+              body: dryRun
+                ? { ...source, dryRun }
+                : { ...source, dryRun, planToken: token },
+              throwOnError: true,
+            }),
+      ).pipe(map((res) => toOutcome(res.data, dryRun)));
+    });
   }
 
   load(target: MediaTarget): Observable<MediaItem> {
