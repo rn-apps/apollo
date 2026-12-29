@@ -27,9 +27,10 @@ export interface JobSnapshot {
 }
 
 /** How much of a job `JobProgress` shows. */
-export type JobProgressVariant = 'full' | 'row' | 'compact';
+export type JobProgressVariant = 'full' | 'row' | 'compact' | 'bar';
 
-const TONES = {
+/** The status badge's tone for each job state. */
+export const JOB_TONES = {
   pending: 'neutral',
   running: 'info',
   succeeded: 'success',
@@ -54,7 +55,7 @@ const TONES = {
       "
       [attr.data-variant]="variant()"
       [attr.data-state]="current().state">
-      @if (bare()) {
+      @if (bare() || variant() === 'bar') {
       } @else if (link(); as to) {
         <a
           data-testid="job-link"
@@ -65,7 +66,7 @@ const TONES = {
       } @else {
         <span>{{ current().type }}</span>
       }
-      @if (variant() !== 'compact') {
+      @if (variant() !== 'compact' && variant() !== 'bar') {
         <rnf-status-badge
           [class.self-start]="variant() === 'full'"
           [label]="current().state"
@@ -77,7 +78,7 @@ const TONES = {
         [max]="100"
         [label]="current().type + ' progress'" />
       @if (message(); as text) {
-        @if (variant() === 'row') {
+        @if (variant() === 'row' || variant() === 'bar') {
           <span class="min-w-0 truncate" [title]="text">{{ text }}</span>
         } @else {
           <span>{{ text }}</span>
@@ -110,13 +111,14 @@ export class JobProgress {
   protected readonly current = computed<JobSnapshot>(
     () => this.live.lastFrames().get(this.job().id) ?? this.job(),
   );
-  protected readonly tone = computed(() => TONES[this.current().state]);
+  protected readonly tone = computed(() => JOB_TONES[this.current().state]);
   protected readonly terminal = computed(() =>
     TERMINAL_STATES.has(this.current().state),
   );
   protected readonly message = computed(() => {
     const job = this.current();
-    return job.state === 'failed' && !this.bare()
+    // `bar` sits beside an outcome that shows the error.
+    return job.state === 'failed' && !this.bare() && this.variant() !== 'bar'
       ? (job.error ?? job.progressNote)
       : job.progressNote;
   });

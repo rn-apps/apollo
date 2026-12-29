@@ -1,4 +1,5 @@
-import { MISSING } from '../../core/format';
+import type { JobOut } from '../../api/client';
+import { grouped, MISSING } from '../../core/format';
 
 /** One key of a job's result: `text` for a simple value, `json` for a nested one. */
 export interface ResultRow {
@@ -39,4 +40,19 @@ export function resultRows(result: Record<string, unknown>): ResultRow[] {
       json: nested ? JSON.stringify(value, null, 2) : null,
     };
   });
+}
+
+/** A job's result in a line: its counts, or its error when it failed. */
+export function outcome(
+  job: Pick<JobOut, 'state' | 'error' | 'result'>,
+): string {
+  if (job.state === 'failed') return job.error ?? MISSING;
+  if (job.state !== 'succeeded') return MISSING;
+  const counts: string[] = [];
+  for (const [key, value] of Object.entries(job.result ?? {})) {
+    const n = Array.isArray(value) ? value.length : value;
+    if (typeof n !== 'number' || (key === 'failed' && n === 0)) continue;
+    counts.push(`${grouped(n)} ${label(key).toLowerCase()}`);
+  }
+  return counts.join(', ') || MISSING;
 }

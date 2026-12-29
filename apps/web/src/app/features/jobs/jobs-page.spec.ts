@@ -89,6 +89,16 @@ describe('jobs page', () => {
 
   afterEach(() => http.verify());
 
+  const width = window.innerWidth;
+  const setWidth = (value: number) => {
+    Object.defineProperty(window, 'innerWidth', {
+      configurable: true,
+      value,
+    });
+    window.dispatchEvent(new Event('resize'));
+  };
+  afterEach(() => setWidth(width));
+
   const settle = async (fixture: ComponentFixture<unknown>) => {
     for (let i = 0; i < 4; i++) {
       fixture.detectChanges();
@@ -127,14 +137,45 @@ describe('jobs page', () => {
   const text = (fixture: ComponentFixture<unknown>, id: string) =>
     q(fixture, id)?.textContent?.trim();
   const rows = (fixture: ComponentFixture<unknown>) => [
-    ...el(fixture).querySelectorAll('app-job-progress[data-variant=row]'),
+    ...el(fixture).querySelectorAll('[role=row][data-row-index]'),
   ];
   const types = (fixture: ComponentFixture<unknown>) =>
     rows(fixture).map((r) =>
-      r
-        .querySelector('[data-testid=job-progress] > :first-child')
-        ?.textContent?.trim(),
+      r.querySelector('[data-testid=job-link]')?.textContent?.trim(),
     );
+  const headers = (fixture: ComponentFixture<unknown>) =>
+    [...el(fixture).querySelectorAll('[role=columnheader]')].map((h) =>
+      h.textContent?.trim(),
+    );
+  const COLUMNS = [
+    'Job',
+    'Status',
+    'Progress',
+    'Outcome',
+    'Queued',
+    'Started',
+    'Took',
+  ];
+  /** A row's cell under the named column. */
+  const cell = (
+    fixture: ComponentFixture<unknown>,
+    row: number,
+    column: string,
+  ) =>
+    rows(fixture)[row].querySelectorAll('[role=gridcell]')[
+      COLUMNS.indexOf(column)
+    ] as HTMLElement;
+  const cellText = (
+    fixture: ComponentFixture<unknown>,
+    row: number,
+    column: string,
+  ) => cell(fixture, row, column)?.textContent?.trim();
+  const cancelButton = (within: Element) =>
+    [...within.querySelectorAll('button')].find(
+      (b) => b.textContent?.trim() === 'Cancel',
+    );
+  const isGet = (id: string) => (r: { method: string; url: string }) =>
+    r.method === 'GET' && r.url.endsWith(`/v1/jobs/${id}`);
   const click = async (fixture: ComponentFixture<unknown>, id: string) => {
     (q(fixture, id) as HTMLButtonElement).click();
     await settle(fixture);
@@ -422,6 +463,9 @@ describe('jobs page', () => {
       new Map([[j9.id, asFrame(j9, { state: 'succeeded', progress: 100 })]]),
     );
     await settle(fixture);
+    await tick();
+    http.expectOne(isGet('j9')).flush({ ...j9, state: 'succeeded', log: [] });
+    await settle(fixture);
     expect(scanButton(fixture).disabled).toBe(false);
 
     const running = asFrame(job('j8', 'scan', '2026-01-01T00:00:05Z'), {
@@ -470,5 +514,116 @@ describe('jobs page', () => {
         id,
       ).toBeTruthy();
     }
+  });
+
+  it('S12.5.5: columns', async () => {
+    const fixture = mount();
+    const running = job('j1', 'artwork', '2026-01-01T00:00:01Z', {
+      state: 'running',
+      progress: 40,
+    });
+    await answer(fixture, { items: [j2, running], nextPageToken: null });
+    expect(headers(fixture)).toEqual(COLUMNS);
+    expect(
+      cell(fixture, 0, 'Job').querySelector('[data-testid=job-link]'),
+    ).not.toBeNull();
+    expect(
+      cell(fixture, 0, 'Status')
+        .querySelector('rnf-status-badge')
+        ?.textContent?.trim(),
+    ).toBe('succeeded');
+    const bar = (row: number) =>
+      cell(fixture, row, 'Progress').querySelector(
+        'app-job-progress[data-variant=bar]',
+      )!;
+    expect(cancelButton(bar(1))).toBeDefined();
+    expect(cancelButton(bar(0))).toBeUndefined();
+  });
+
+  it('S12.5.5: outcome', async () => {
+    const fixture = mount();
+    const failed = job('j2', 'check', '2026-01-01T00:00:02Z', {
+      state: 'failed',
+      error: 'disk full',
+    });
+    const added = job('j1', 'scan', '2026-01-01T00:00:01Z', {
+      result: { added: 3 },
+    });
+    await answer(fixture, { items: [failed, added], nextPageToken: null });
+    expect(cellText(fixture, 0, 'Outcome')).toBe('disk full');
+    expect(cellText(fixture, 1, 'Outcome')).toBe('3 added');
+  });
+
+  it('S12.5.5: times', async () => {
+    const fixture = mount();
+    const ago = (minutes: number) =>
+      new Date(Date.now() - minutes * 60_000).toISOString();
+    const done = job('j2', 'check', ago(5), {
+      startedAt: ago(4),
+      finishedAt: ago(2),
+    });
+    const pending = job('j1', 'scan', ago(6), {
+      state: 'pending',
+      progress: 0,
+    });
+    await answer(fixture, { items: [done, pending], nextPageToken: null });
+    expect(cellText(fixture, 0, 'Queued')).toBe('5 min ago');
+    expect(
+      cell(fixture, 0, 'Queued').querySelector('span')?.getAttribute('title'),
+    ).toBeTruthy();
+    expect(cellText(fixture, 0, 'Took')).toBe('2 min');
+    expect(cellText(fixture, 1, 'Started')).toBe('—');
+    expect(cellText(fixture, 1, 'Took')).toBe('—');
+  });
+
+  it('S12.5.5: live', async () => {
+    const fixture = mount();
+    const startedAt = '2026-01-01T00:00:02Z';
+    const running = job('j1', 'artwork', '2026-01-01T00:00:01Z', {
+      state: 'running',
+      progress: 40,
+      startedAt,
+    });
+    await answer(fixture, { items: [running], nextPageToken: null });
+    expect(cellText(fixture, 0, 'Status')).toBe('running');
+    expect(cellText(fixture, 0, 'Took')).toBe('—');
+    expect(cancelButton(rows(fixture)[0])).toBeDefined();
+
+    const done = asFrame(running, {
+      state: 'succeeded',
+      progress: 100,
+      finishedAt: '2026-01-01T00:02:02Z',
+    });
+    fake.lastFrames.set(new Map([[done.id, done]]));
+    await settle(fixture);
+    expect(cellText(fixture, 0, 'Status')).toBe('succeeded');
+    expect(cellText(fixture, 0, 'Took')).toBe('2 min');
+    expect(cancelButton(rows(fixture)[0])).toBeUndefined();
+
+    await tick();
+    http
+      .expectOne(isGet('j1'))
+      .flush({ ...running, ...done, result: { added: 3 }, log: [] });
+    await settle(fixture);
+    expect(cellText(fixture, 0, 'Outcome')).toBe('3 added');
+
+    fake.lastFrames.set(new Map([[done.id, done]]));
+    await settle(fixture);
+    await tick();
+    http.expectNone(isGet('j1'));
+  });
+
+  it('S12.5.5: phone', async () => {
+    setWidth(390);
+    const fixture = mount();
+    await answer(fixture, { items: [j2, j1], nextPageToken: null });
+    expect(headers(fixture)).toEqual(['Job', 'Created']);
+    expect(
+      rows(fixture)[0].querySelector('app-job-progress[data-variant=row]'),
+    ).not.toBeNull();
+
+    setWidth(820);
+    await settle(fixture);
+    expect(headers(fixture)).toEqual(COLUMNS);
   });
 });
