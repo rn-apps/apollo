@@ -2,30 +2,36 @@
 
 from __future__ import annotations
 
+import dataclasses
+import hashlib
 from datetime import datetime
 from typing import Annotated, Any, Final, Literal, Self
 from urllib.parse import urlsplit
 
-from fastapi import APIRouter, Depends, Request, Response
+from fastapi import APIRouter, Depends, Query, Request, Response
 from pydantic import Field
 from rn_forge.fastapi import page_params
 from rn_forge.sqlalchemy.jobs import Job, JobLog, JobState, JobWorker
-from rn_forge.sqlalchemy.pagination import keyset, next_page_token
+from rn_forge.sqlalchemy.pagination import keyset
 from rn_forge.web import (
     Cursor,
     DomainConflict,
+    InvalidCursor,
     NotFound,
     OrderField,
     Page,
     ValidationFailed,
     WireModel,
+    encode_cursor,
     field_error,
+    format_order_by,
 )
 from sqlalchemy import select
 
 from apollo_api.jobs.worker import JOB_SPECS, JobType
 from apollo_api.platform.db import Session
 from apollo_api.platform.errors import CapabilityUnavailableError
+from apollo_api.workflows.job_search import job_filters
 
 router = APIRouter(prefix="/v1/jobs", tags=["jobs"])
 
@@ -163,13 +169,22 @@ async def submit_job(body: JobSubmit, worker: Worker, request: Request) -> JobSu
 
 @router.get("")
 async def list_jobs(
-    page: Annotated[tuple[int, Cursor | None], Depends(PAGE)], db: Session
+    page: Annotated[tuple[int, Cursor | None], Depends(PAGE)],
+    db: Session,
+    q: str = Query(""),
 ) -> Page[JobOut]:
-    """List jobs, newest first."""
+    """List the jobs that match `q`, newest first."""
     size, cursor = page
     terms = (OrderField("createdAt", descending=True),)
+    order = format_order_by(terms)
+    # A token also answers for the query it was issued for.
+    bound = f"{order}|{hashlib.sha256(q.encode()).hexdigest()[:16]}" if q else order
+    if cursor is not None:
+        if cursor.order_by != bound:
+            raise InvalidCursor("pageToken does not match q", error_code=400)
+        cursor = dataclasses.replace(cursor, order_by=order)
     stmt = keyset(
-        select(Job),
+        select(Job).where(*job_filters(q, tuple(JobType))),
         columns={"createdAt": Job.created_at.expression},
         terms=terms,
         cursor=cursor,
@@ -178,7 +193,7 @@ async def list_jobs(
     rows = list((await db.execute(stmt)).scalars())
     kept = rows[:size]
     token = (
-        next_page_token([kept[-1].created_at], kept[-1].id, terms)
+        encode_cursor((kept[-1].created_at.isoformat(),), kept[-1].id, bound)
         if len(rows) > size
         else None
     )

@@ -102,7 +102,10 @@ Every list answers in the kit's cursor shape,
 | List | Source | Page token |
 | -- | -- | -- |
 | Tracks, albums, inbox | beets | apollo's own: the next offset into beets SQL, bound to `q`, `sort` and the route's own filters |
-| Jobs, audit, playlists | `apollo.db` | the kit's keyset token |
+| Jobs, audit, playlists | `apollo.db` | the kit's keyset token; on jobs also bound to `q` |
+
+`GET /jobs` takes `q`: `type:`, `status:`, `error:`, `queued:` and `started:`
+terms (dates in the server's time zone); other words match the type or error.
 
 The kit's `keyset` serves SQLAlchemy selects only, so beets lists carry their
 own token, built in `index/paging`

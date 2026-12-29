@@ -7862,6 +7862,10 @@ export type JobsListData = {
     path?: never;
     query?: {
         /**
+         * Q
+         */
+        q?: string;
+        /**
          * Pagesize
          *
          * Requested page size. Above 100 it is clamped to 100.

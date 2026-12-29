@@ -94,6 +94,20 @@ export function quality(q: QualityInfo | null | undefined): string {
   return parts.length > 0 ? parts.join(' · ') : MISSING;
 }
 
+const MONTHS = 'Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec'.split(' ');
+
+/** A `YYYY-MM-DD` date as "1 Dec", with the year when it is not `now`'s. */
+export function dayMonth(iso: string, now: Date = new Date()): string {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso);
+  if (!match) return iso;
+  const [, year, month, day] = match.map(Number);
+  const date = new Date(year, month - 1, day);
+  const short = `${date.getDate()} ${MONTHS[date.getMonth()]}`;
+  return date.getFullYear() === now.getFullYear()
+    ? short
+    : `${short} ${date.getFullYear()}`;
+}
+
 /** Formats a past instant relative to `now`, or its UTC date when old. */
 export function relative(
   at: string | Date | null | undefined,

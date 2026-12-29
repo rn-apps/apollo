@@ -18,10 +18,16 @@ import {
   RnfGridColumn,
   RnfGridColumnManager,
   RnfGridEmpty,
+  RnfGridError,
+  RnfStateBlock,
   RnfStateHeading,
   RnfStatusBadge,
 } from '@rn-forge/ng-tailwind';
-import { LocalStorageService } from '@rn-forge/ng/core';
+import {
+  hasProblemType,
+  LocalStorageService,
+  problemMessage,
+} from '@rn-forge/ng/core';
 import { createWindowedList, GridColumnState } from '@rn-forge/ng/data';
 import {
   jobsGet,
@@ -35,6 +41,7 @@ import { fromCursorPages } from '../../core/cursor-source';
 import { elapsed, MISSING, RelativePipe } from '../../core/format';
 import { TERMINAL_STATES } from '../../core/live/frames';
 import { LiveState } from '../../core/live/live-state';
+import { urlState } from '../../core/url-state';
 import { Viewport } from '../../core/viewport';
 import {
   JOB_TONES,
@@ -43,7 +50,9 @@ import {
 } from '../../domain/job-progress/job-progress';
 import { ScanAction } from '../../domain/scan/scan-action';
 import { loadColumns, saveColumns } from '../../domain/workspace/column-store';
+import { SearchBox } from '../../domain/workspace/search-box';
 import { PageHero } from '../../shell/page-hero';
+import { JOB_FIELDS } from './job-fields';
 import { outcome } from './job-result';
 
 /** Jobs requested per page. */
@@ -90,10 +99,13 @@ type JobCells = JobSnapshot &
     RnfGridColumn,
     RnfGridColumnManager,
     RnfGridEmpty,
+    RnfGridError,
+    RnfStateBlock,
     RnfStateHeading,
     RnfStatusBadge,
     RouterLink,
     ScanAction,
+    SearchBox,
   ],
   selector: 'app-jobs-page',
   host: { class: 'flex h-full min-h-0 flex-col' },
@@ -130,6 +142,11 @@ type JobCells = JobSnapshot &
       </div>
     </app-page-hero>
     <div class="flex min-h-0 flex-1 flex-col px-4 py-4 md:px-8 md:py-5">
+      <app-search-box
+        label="Filter jobs"
+        placeholder="Search jobs…"
+        [fields]="jobFields"
+        [error]="queryError()" />
       @if (columnsReady() && !phone()) {
         <div class="flex flex-none justify-end pb-2">
           <rnf-grid-column-manager
@@ -217,8 +234,18 @@ type JobCells = JobSnapshot &
         </rnf-grid-column>
         <ng-template rnfGridEmpty>
           <rnf-empty-state>
-            <h2 rnfStateHeading data-testid="jobs-empty">No jobs yet</h2>
+            <h2 rnfStateHeading data-testid="jobs-empty">
+              {{ url.q() ? 'No jobs match' : 'No jobs yet' }}
+            </h2>
           </rnf-empty-state>
+        </ng-template>
+        <ng-template rnfGridError let-error>
+          @if (!queryError()) {
+            <rnf-state-block tone="danger" live="assertive">
+              <h2 rnfStateHeading>Could not load</h2>
+              <p data-testid="jobs-error">{{ message(error) }}</p>
+            </rnf-state-block>
+          }
         </ng-template>
       </rnf-grid>
     </div>
@@ -242,6 +269,9 @@ export class JobsPage {
   private readonly requested = new Set<string>();
 
   protected readonly phone = computed(() => this.layout() === 'tabs');
+  protected readonly url = urlState();
+  protected readonly jobFields = JOB_FIELDS;
+  protected readonly message = problemMessage;
   protected readonly phoneColumns = PHONE_COLUMNS;
   protected readonly columnState = signal(
     loadColumns(this.storage, 'jobs', JOB_COLUMNS),
@@ -260,14 +290,28 @@ export class JobsPage {
   protected readonly list = createWindowedList(
     fromCursorPages<JobOut>((r) =>
       jobsList({
-        query: { pageToken: r.pageToken, pageSize: r.pageSize },
+        query: {
+          pageToken: r.pageToken,
+          pageSize: r.pageSize,
+          q: (r.filter['q'] as string | null) || undefined,
+        },
         throwOnError: true,
       }).then(({ data }) => {
         this.loaded.set(true);
         return data;
       }),
     ),
-    { rowId: (job: JobOut) => job.id, pageSize: JOBS_PAGE_SIZE },
+    {
+      rowId: (job: JobOut) => job.id,
+      pageSize: JOBS_PAGE_SIZE,
+      filter: { q: this.url.q() },
+    },
+  );
+
+  protected readonly queryError = computed(() =>
+    hasProblemType(this.list.error(), '/problems/invalid-query')
+      ? problemMessage(this.list.error())
+      : null,
   );
 
   protected readonly worker = signal<WorkerOut | null>(null);
@@ -298,6 +342,12 @@ export class JobsPage {
 
   constructor() {
     afterNextRender(() => this.columnsReady.set(true));
+    effect(() => {
+      const q = this.url.q();
+      untracked(() => {
+        if (q !== this.list.filter()['q']) this.list.setFilter({ q });
+      });
+    });
     effect(() => {
       const status = this.live.status();
       if (status) this.worker.set(status.worker);

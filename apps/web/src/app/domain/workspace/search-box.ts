@@ -27,9 +27,8 @@ import {
 import { FilterForm } from './filter-form';
 import { FilterSheet, FilterSheetData } from './filter-sheet';
 import {
-  FILTER_FIELDS,
-  FILTER_LABELS,
-  FilterField,
+  FieldSet,
+  LIBRARY_FIELDS,
   QuerySyntax,
   readFilters,
   writeFilters,
@@ -101,6 +100,7 @@ import { SortMenu, SortOrder } from './sort-menu';
                   <div class="w-80 max-w-full">
                     <app-filter-form
                       [filters]="draftFilters() ?? {}"
+                      [fields]="fields()"
                       [exact]="urlExact()"
                       [exactFilters]="exactFilters()"
                       (applied)="applyFilters($event); close()"
@@ -144,6 +144,7 @@ export class SearchBox {
   readonly placeholder = input.required<string>();
   /** Shown under the box. */
   readonly error = input<string | null>(null);
+  readonly fields = input<FieldSet>(LIBRARY_FIELDS);
   /** How the list reads its `q`. */
   readonly syntax = input<QuerySyntax>('beets');
   readonly exactFilters = input<readonly ExactName[]>([]);
@@ -163,30 +164,31 @@ export class SearchBox {
   );
   /** The searched query's filters, which the count and the chips show. */
   protected readonly filters = computed(() =>
-    readFilters(this.url.q() ?? '', this.syntax()),
+    readFilters(this.url.q() ?? '', this.syntax(), this.fields()),
   );
   /** The box's filters, typed text included, which the form edits. */
   protected readonly draftFilters = computed(() =>
-    readFilters(this.draft(), this.syntax()),
+    readFilters(this.draft(), this.syntax(), this.fields()),
   );
   protected readonly chips = computed(() => {
     const filters = this.filters() ?? {};
     const exact = this.urlExact();
-    return FILTER_FIELDS.flatMap((field) => {
+    return this.fields().flatMap((def) => {
       const chips: { label: string; remove: () => void }[] = [];
-      const name = this.exactFilters().find((n) => EXACT_FILTERS[n] === field);
+      const name = this.exactFilters().find(
+        (n) => EXACT_FILTERS[n] === def.key,
+      );
       if (name && exact[name]) {
         chips.push({
-          label: `${FILTER_LABELS[field]}: ${exact[name]}`,
+          label: `${def.label}: ${exact[name]}`,
           remove: () => this.url[name].set(null),
         });
       }
-      const value = filters[field];
+      const value = filters[def.key];
       if (value !== undefined) {
-        const verb = field === 'year' ? 'is' : 'contains';
         chips.push({
-          label: `${FILTER_LABELS[field]} ${verb} ${value}`,
-          remove: () => this.removeFilter(field),
+          label: def.chip(value),
+          remove: () => this.removeFilter(def.key),
         });
       }
       return chips;
@@ -215,6 +217,7 @@ export class SearchBox {
       size: 'drawer',
       data: {
         filters: this.draftFilters() ?? {},
+        fields: this.fields(),
         exact: this.urlExact(),
         exactFilters: this.exactFilters(),
       },
@@ -226,7 +229,12 @@ export class SearchBox {
   }
 
   protected applyFilters({ filters, exact }: FilterResult): void {
-    const next = writeFilters(this.draft(), filters, this.syntax());
+    const next = writeFilters(
+      this.draft(),
+      filters,
+      this.syntax(),
+      this.fields(),
+    );
     // The URL may already hold `next`, which would leave the box as typed.
     this.draft.set(next);
     this.url.q.set(next || null);
@@ -235,9 +243,9 @@ export class SearchBox {
     }
   }
 
-  protected removeFilter(field: FilterField): void {
+  protected removeFilter(field: string): void {
     const q = this.url.q() ?? '';
     const next = { ...this.filters(), [field]: '' };
-    this.url.q.set(writeFilters(q, next, this.syntax()) || null);
+    this.url.q.set(writeFilters(q, next, this.syntax(), this.fields()) || null);
   }
 }

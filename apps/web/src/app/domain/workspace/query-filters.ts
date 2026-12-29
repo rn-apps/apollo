@@ -9,7 +9,7 @@ export const FILTER_FIELDS = [
   'year',
 ] as const;
 export type FilterField = (typeof FILTER_FIELDS)[number];
-export type Filters = Partial<Record<FilterField, string>>;
+export type Filters = Partial<Record<string, string>>;
 /** How a list reads its `q`: as a beets query, or as words and `field:value`. */
 export type QuerySyntax = 'beets' | 'plain';
 
@@ -22,14 +22,31 @@ export const FILTER_LABELS: Record<FilterField, string> = {
   year: 'Year',
 };
 
+/** One field of a list's box, form and chips. */
+export interface FieldDef {
+  key: string;
+  label: string;
+  kind: 'text' | 'select' | 'dates';
+  /** A select's choices. */
+  options?: readonly string[];
+  chip(value: string): string;
+}
+export type FieldSet = readonly FieldDef[];
+
+export const LIBRARY_FIELDS: FieldSet = FILTER_FIELDS.map((key) => ({
+  key,
+  label: FILTER_LABELS[key],
+  kind: 'text',
+  chip: (value) =>
+    `${FILTER_LABELS[key]} ${key === 'year' ? 'is' : 'contains'} ${value}`,
+}));
+
 interface Token {
   /** As written in `q`. */
   raw: string;
   /** Unquoted, as beets sees it. */
   text: string;
 }
-
-const FILTER = new RegExp(`^(${FILTER_FIELDS.join('|')}):(.+)$`, 's');
 
 /** Mirrors the server's `_TERM`, else any run of non-space. */
 const PLAIN_TOKEN = new RegExp(
@@ -95,17 +112,18 @@ function filterable(q: string, syntax: QuerySyntax): Token[] | null {
   return tokens?.some((t) => t.text.endsWith(',')) ? null : tokens;
 }
 
-function parse(token: Token): { field: FilterField; value: string } | null {
-  const match = FILTER.exec(token.text);
+function parse(
+  token: Token,
+  fields: FieldSet,
+): { field: string; value: string } | null {
+  const keys = fields.map((f) => f.key).join('|');
+  const match = new RegExp(`^(${keys}):(.+)$`, 's').exec(token.text);
   if (!match) return null;
-  return {
-    field: match[1] as FilterField,
-    value: match[2].replace(/\\:/g, ':'),
-  };
+  return { field: match[1], value: match[2].replace(/\\:/g, ':') };
 }
 
 /** The term for a value, or null when nothing is left to filter by. */
-function term(field: FilterField, value: string): string | null {
+function term(field: string, value: string): string | null {
   const trimmed = value.trim().replace(/[\s,]+$/, '');
   if (!trimmed) return null;
   const escaped = trimmed.replace(/\\:/g, '\\\\:');
@@ -118,12 +136,13 @@ function term(field: FilterField, value: string): string | null {
 export function readFilters(
   q: string,
   syntax: QuerySyntax = 'beets',
+  fields: FieldSet = LIBRARY_FIELDS,
 ): Filters | null {
   const tokens = filterable(q, syntax);
   if (!tokens) return null;
   const filters: Filters = {};
   for (const token of tokens) {
-    const filter = parse(token);
+    const filter = parse(token, fields);
     if (filter) filters[filter.field] ??= filter.value;
   }
   return filters;
@@ -134,13 +153,14 @@ export function writeFilters(
   q: string,
   next: Filters,
   syntax: QuerySyntax = 'beets',
+  fields: FieldSet = LIBRARY_FIELDS,
 ): string {
   const tokens = filterable(q, syntax);
-  const current = readFilters(q, syntax);
+  const current = readFilters(q, syntax, fields);
   if (!tokens || !current) return q;
-  const written = new Set<FilterField>();
+  const written = new Set<string>();
   const parts = tokens.flatMap((token) => {
-    const field = parse(token)?.field;
+    const field = parse(token, fields)?.field;
     if (!field) return [token.raw];
     const value = next[field] ?? '';
     if (value === current[field]) return [token.raw];
@@ -148,7 +168,7 @@ export function writeFilters(
     written.add(field);
     return term(field, value) ?? [];
   });
-  for (const field of FILTER_FIELDS) {
+  for (const { key: field } of fields) {
     if (current[field] !== undefined) continue;
     const added = term(field, next[field] ?? '');
     if (added) parts.push(added);

@@ -483,7 +483,7 @@ export const intakeCreate = <ThrowOnError extends boolean = false>(options: Opti
 /**
  * List Jobs
  *
- * List jobs, newest first.
+ * List the jobs that match `q`, newest first.
  */
 export const jobsList = <ThrowOnError extends boolean = false>(options?: Options<JobsListData, ThrowOnError>): RequestResult<JobsListResponses, JobsListErrors, ThrowOnError> => (options?.client ?? client).get<JobsListResponses, JobsListErrors, ThrowOnError>({ url: '/v1/jobs', ...options });
 

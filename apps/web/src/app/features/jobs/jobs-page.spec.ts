@@ -1,3 +1,4 @@
+import { Dialog } from '@angular/cdk/dialog';
 import { provideHttpClient } from '@angular/common/http';
 import {
   HttpTestingController,
@@ -8,6 +9,7 @@ import { TestbedHarnessEnvironment } from '@angular/cdk/testing/testbed';
 import { ApplicationInitStatus, signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
+import { RouterTestingHarness } from '@angular/router/testing';
 import { provideRnForgeCoreConfig } from '@rn-forge/ng/core';
 import { ColumnManagerHarness } from '@rn-forge/ng-tailwind/testing';
 import type { JobOut } from '../../api/client';
@@ -76,7 +78,10 @@ describe('jobs page', () => {
   const configure = async () => {
     TestBed.configureTestingModule({
       providers: [
-        provideRouter([{ path: 'jobs/:id', component: JobsPage }]),
+        provideRouter([
+          { path: 'jobs', component: JobsPage },
+          { path: 'jobs/:id', component: JobsPage },
+        ]),
         provideHttpClient(),
         provideHttpClientTesting(),
         ...provideApiClient(),
@@ -728,5 +733,190 @@ describe('jobs page', () => {
     expect(managerElement(fixture)).not.toBeNull();
     expect(headers(fixture)).not.toContain('Status');
     expect(headers(fixture)).toContain('Progress');
+  });
+
+  describe('S12.5.7', () => {
+    afterEach(() => TestBed.inject(Dialog).closeAll());
+
+    type Fixture = ComponentFixture<unknown>;
+    const route = async (url = '/jobs') => {
+      const harness = await RouterTestingHarness.create();
+      await harness.navigateByUrl(url);
+      await settle(harness.fixture);
+      return harness.fixture;
+    };
+    const page = { nextPageToken: null };
+    const param = (req: TestRequest, name: string) =>
+      new URL(
+        req.request.urlWithParams,
+        'http://apollo.local',
+      ).searchParams.get(name);
+    const urlQ = () =>
+      TestBed.inject(Router).parseUrl(TestBed.inject(Router).url).queryParams[
+        'q'
+      ] as string | undefined;
+    const form = (fixture: Fixture) =>
+      el(fixture).querySelector<HTMLFormElement>('form[role=search]')!;
+    const dialog = () =>
+      document.body.querySelector<HTMLElement>('[role=dialog]')!;
+    const labels = () =>
+      [...dialog().querySelectorAll('.rnf-field-label')].map((l) =>
+        l.textContent?.trim(),
+      );
+    const control = <T extends HTMLElement = HTMLInputElement>(label: string) =>
+      [...dialog().querySelectorAll('rnf-field')]
+        .find(
+          (f) =>
+            f.querySelector('.rnf-field-label')?.textContent?.trim() === label,
+        )!
+        .querySelector('input, select') as unknown as T;
+    const open = async (fixture: Fixture) => {
+      [...form(fixture).querySelectorAll('button')]
+        .find((b) => b.textContent?.trim().startsWith('Filters'))!
+        .click();
+      await settle(fixture);
+    };
+    const chips = (fixture: Fixture) =>
+      el(fixture).querySelector<HTMLElement>('[data-testid=workspace-chips]')!;
+
+    it('S12.5.7: search', async () => {
+      const fixture = await route();
+      await answer(fixture, { items: [j1], ...page });
+      const box = form(fixture).querySelector<HTMLInputElement>('input')!;
+      box.value = 'status:failed';
+      box.dispatchEvent(new Event('input'));
+      form(fixture).dispatchEvent(new Event('submit', { cancelable: true }));
+      await settle(fixture);
+      const req = await listRequest(fixture);
+      expect(urlQ()).toBe('status:failed');
+      expect(param(req, 'q')).toBe('status:failed');
+      req.flush(
+        {
+          type: '/problems/invalid-query',
+          title: 'Invalid query',
+          status: 422,
+          detail: 'That filter is not valid',
+        },
+        {
+          status: 422,
+          statusText: 'Unprocessable Entity',
+          headers: { 'Content-Type': 'application/problem+json' },
+        },
+      );
+      await settle(fixture);
+      await tick();
+      await settle(fixture);
+      expect(
+        el(fixture)
+          .querySelector('app-search-box rnf-field p.rnf-field-error')
+          ?.textContent?.trim(),
+      ).toBe('That filter is not valid');
+      expect(el(fixture).textContent).not.toContain('Could not load');
+    });
+
+    it('S12.5.7: form', async () => {
+      const year = new Date().getFullYear();
+      const fixture = await route();
+      await answer(fixture, { items: [j1], ...page });
+      await open(fixture);
+      expect(labels()).toEqual([
+        'Type',
+        'Status',
+        'Error',
+        'Queued from',
+        'Queued to',
+      ]);
+      const status = control<HTMLSelectElement>('Status');
+      status.value = 'failed';
+      status.dispatchEvent(new Event('change'));
+      await settle(fixture);
+      for (const [label, value] of [
+        ['Queued from', `${year}-12-01`],
+        ['Queued to', `${year}-12-15`],
+      ]) {
+        const input = control(label);
+        input.value = value;
+        input.dispatchEvent(new Event('input'));
+        await settle(fixture);
+      }
+      [...dialog().querySelectorAll('button')]
+        .find((b) => b.textContent?.trim() === 'Apply')!
+        .click();
+      await settle(fixture);
+      const q = `status:'failed' queued:'${year}-12-01..${year}-12-15'`;
+      expect(param(await answer(fixture, { items: [j1], ...page }), 'q')).toBe(
+        q,
+      );
+      expect(urlQ()).toBe(q);
+      expect(chips(fixture).textContent).toContain('Status: failed');
+      expect(chips(fixture).textContent).toContain('Queued: 1 Dec to 15 Dec');
+
+      await open(fixture);
+      expect(control<HTMLSelectElement>('Status').value).toBe('failed');
+      expect(control('Queued from').value).toBe(`${year}-12-01`);
+      expect(control('Queued to').value).toBe(`${year}-12-15`);
+      TestBed.inject(Dialog).closeAll();
+      await settle(fixture);
+
+      chips(fixture)
+        .querySelector<HTMLElement>('[aria-label="Remove Status: failed"]')!
+        .click();
+      await settle(fixture);
+      expect(param(await answer(fixture, { items: [j1], ...page }), 'q')).toBe(
+        `queued:'${year}-12-01..${year}-12-15'`,
+      );
+      expect(chips(fixture).textContent).toContain('Queued: 1 Dec to 15 Dec');
+      expect(chips(fixture).textContent).not.toContain('Status');
+    });
+
+    it('S12.5.7: one form', async () => {
+      const fixture = await route();
+      await answer(fixture, { items: [j1], ...page });
+      expect(form(fixture)?.closest('app-search-box')).toBeTruthy();
+      await open(fixture);
+      expect(dialog().querySelector('app-filter-form')).not.toBeNull();
+    });
+
+    it('S12.5.7: live', async () => {
+      const running = job('j1', 'artwork', '2026-01-01T00:00:01Z', {
+        state: 'running',
+        progress: 40,
+      });
+      const fixture = await route('/jobs?q=status:running');
+      expect(
+        param(await answer(fixture, { items: [running], ...page }), 'q'),
+      ).toBe('status:running');
+
+      const done = asFrame(running, { state: 'succeeded', progress: 100 });
+      fake.lastFrames.set(new Map([[done.id, done]]));
+      await settle(fixture);
+      await tick();
+      http
+        .expectOne(isGet('j1'))
+        .flush({ ...running, state: 'succeeded', log: [] });
+      await settle(fixture);
+      http.expectNone(isList);
+      expect(types(fixture)).toEqual(['artwork']);
+
+      const newer = job('j4', 'check', '2026-01-01T00:00:04Z', {
+        state: 'running',
+      });
+      fake.lastFrames.set(
+        new Map([
+          [done.id, done],
+          [newer.id, asFrame(newer)],
+        ]),
+      );
+      await settle(fixture);
+      const req = await answer(fixture, { items: [newer], ...page });
+      expect(param(req, 'q')).toBe('status:running');
+      expect(types(fixture)).toEqual(['check']);
+    });
+
+    it('S12.5.7: empty', async () => {
+      const fixture = await route('/jobs?q=status:failed');
+      await answer(fixture, { items: [], ...page });
+      expect(text(fixture, 'jobs-empty')).toBe('No jobs match');
+    });
   });
 });

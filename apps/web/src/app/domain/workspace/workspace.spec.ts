@@ -2187,6 +2187,13 @@ describe('workspace', () => {
       expect(form(fixture).closest('app-search-box')).not.toBeNull();
     });
 
+    it('S12.5.7: one form', async () => {
+      const { fixture } = await mount({});
+      expect(form(fixture).closest('app-search-box')).not.toBeNull();
+      await open(fixture);
+      expect(dialog()!.querySelector('app-filter-form')).not.toBeNull();
+    });
+
     it('S4.2.9: opens', async () => {
       const { fixture, grid } = await mount({});
       await open(fixture);

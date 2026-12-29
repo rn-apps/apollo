@@ -10,11 +10,12 @@ import { Viewport } from '../../core/viewport';
 import { ExactName, FilterResult } from './exact-filters';
 import { FilterForm } from './filter-form';
 import { ExactFilters } from './media-list';
-import { Filters } from './query-filters';
+import { FieldSet, Filters } from './query-filters';
 
 /** What the filter sheet is opened with. */
 export interface FilterSheetData {
   filters: Filters;
+  fields: FieldSet;
   exact: ExactFilters;
   exactFilters: readonly ExactName[];
 }
@@ -29,6 +30,7 @@ export interface FilterSheetData {
       <h2 rnfModalTitle>Filters</h2>
       <app-filter-form
         [filters]="data.filters"
+        [fields]="data.fields"
         [exact]="data.exact"
         [exactFilters]="data.exactFilters"
         (applied)="ref.close($event)"

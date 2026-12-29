@@ -15694,9 +15694,19 @@
     },
     "/v1/jobs": {
       "get": {
-        "description": "List jobs, newest first.",
+        "description": "List the jobs that match `q`, newest first.",
         "operationId": "jobsList",
         "parameters": [
+          {
+            "in": "query",
+            "name": "q",
+            "required": false,
+            "schema": {
+              "default": "",
+              "title": "Q",
+              "type": "string"
+            }
+          },
           {
             "description": "Requested page size. Above 100 it is clamped to 100.",
             "in": "query",

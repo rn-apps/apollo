@@ -45,7 +45,7 @@ adapter, a column set, a capability set or row actions
 | -- | -- |
 | Media editor drawer | editing one item: a track's or staged file's tags, artwork, trim, replace, clean-up and checks, or an album's shared tags |
 | Track workspace | grid, list bar and details panel, opening the media editor, for tracks or staged media |
-| Search box and filter form | a list's query, field filters and filter chips, for track lists and Albums |
+| Search box and filter form | a list's query, field filters and filter chips, for track lists, Albums and Jobs, each with its field set |
 | Details panel and list frame | one item of any kind, read-only, beside its grid; what a click and a double-click do; a page can add its own buttons to the panel |
 | Dry-run flow | preview, diff, confirm, apply, for every mutation |
 | Bulk edit panel | many items' tags, with three states per field ([ADR-0012](../adr/ADR-0012.md)) |

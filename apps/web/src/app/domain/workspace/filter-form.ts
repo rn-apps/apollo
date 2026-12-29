@@ -14,7 +14,7 @@ import {
   SUGGESTED_FIELDS,
 } from './exact-filters';
 import { ExactFilters } from './media-list';
-import { FILTER_FIELDS, FILTER_LABELS, Filters } from './query-filters';
+import { FieldSet, Filters, LIBRARY_FIELDS } from './query-filters';
 import { SuggestInput } from './suggest-input';
 
 /** The field filters as a form; the caller owns the query and what holds it. */
@@ -24,21 +24,62 @@ import { SuggestInput } from './suggest-input';
   imports: [RnfButton, RnfControl, RnfField, SuggestInput],
   template: `
     <form class="flex flex-col gap-3" (submit)="apply($event)">
-      @for (field of fields; track field) {
-        <rnf-field [label]="labels[field]">
-          @if (suggested.has(field)) {
-            <app-suggest-input
-              [field]="field"
-              [value]="draft[field] ?? ''"
-              (valueChange)="draft[field] = $event"
-              (picked)="picked[field] = $event" />
-          } @else {
-            <input
-              rnfControl
-              [value]="draft[field] ?? ''"
-              (input)="draft[field] = $any($event.target).value" />
+      @for (field of fields(); track field.key) {
+        @switch (field.kind) {
+          @case ('select') {
+            <rnf-field [label]="field.label">
+              <select
+                rnfControl
+                (change)="draft[field.key] = $any($event.target).value">
+                <option value="" [selected]="!draft[field.key]">Any</option>
+                @for (option of field.options; track option) {
+                  <option
+                    [value]="option"
+                    [selected]="draft[field.key] === option">
+                    {{ option }}
+                  </option>
+                }
+              </select>
+            </rnf-field>
           }
-        </rnf-field>
+          @case ('dates') {
+            @let range = dates(field.key);
+            <rnf-field [label]="field.label + ' from'">
+              <input
+                rnfControl
+                type="date"
+                [value]="range.from"
+                (input)="
+                  setDates(field.key, $any($event.target).value, range.to)
+                " />
+            </rnf-field>
+            <rnf-field [label]="field.label + ' to'">
+              <input
+                rnfControl
+                type="date"
+                [value]="range.to"
+                (input)="
+                  setDates(field.key, range.from, $any($event.target).value)
+                " />
+            </rnf-field>
+          }
+          @default {
+            <rnf-field [label]="field.label">
+              @if (suggested.has(field.key)) {
+                <app-suggest-input
+                  [field]="$any(field.key)"
+                  [value]="draft[field.key] ?? ''"
+                  (valueChange)="draft[field.key] = $event"
+                  (picked)="picked[field.key] = $event" />
+              } @else {
+                <input
+                  rnfControl
+                  [value]="draft[field.key] ?? ''"
+                  (input)="draft[field.key] = $any($event.target).value" />
+              }
+            </rnf-field>
+          }
+        }
       }
       <div class="flex justify-end gap-2">
         <button type="button" rnfButton (click)="cancelled.emit()">
@@ -58,14 +99,13 @@ import { SuggestInput } from './suggest-input';
 })
 export class FilterForm implements OnInit {
   readonly filters = input.required<Filters>();
+  readonly fields = input<FieldSet>(LIBRARY_FIELDS);
   readonly exact = input<ExactFilters>({});
   /** The parameters that can apply a value exactly. */
   readonly exactFilters = input<readonly ExactName[]>([]);
   readonly applied = output<FilterResult>();
   readonly cancelled = output<void>();
 
-  protected readonly fields = FILTER_FIELDS;
-  protected readonly labels = FILTER_LABELS;
   protected readonly empty = computed(
     () =>
       Object.keys(this.filters()).length === 0 &&
@@ -86,6 +126,18 @@ export class FilterForm implements OnInit {
       if (value) this.draft[EXACT_FILTERS[name]] = value;
     }
     this.started = { ...this.draft };
+  }
+
+  /** The draft's two days; `A` is both, `A..B` either end. */
+  protected dates(key: string): { from: string; to: string } {
+    const value = this.draft[key] ?? '';
+    const [from, to = from] = value.split('..');
+    return { from, to };
+  }
+
+  protected setDates(key: string, from: string, to: string): void {
+    if (from === to) this.draft[key] = from;
+    else this.draft[key] = `${from}..${to}`;
   }
 
   protected apply(event: Event): void {
