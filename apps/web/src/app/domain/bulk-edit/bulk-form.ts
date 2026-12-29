@@ -10,7 +10,6 @@ import {
 } from '@angular/core';
 import { problemMessage } from '@rn-forge/ng/core';
 import {
-  RnfChipsInput,
   RnfControl,
   RnfField,
   RnfStateBlock,
@@ -21,6 +20,7 @@ import {
 } from '@rn-forge/ng-tailwind';
 import { MOVES_FILE_HINT } from '../media/fields';
 import { FieldDescriptor, MediaTarget, TagValue } from '../media/media';
+import { SuggestChips } from '../media-editor/suggest-chips';
 import {
   BulkAdapter,
   BulkCommon,
@@ -38,12 +38,12 @@ const asText = (v: TagValue): string => (v === null ? '' : String(v));
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     NgTemplateOutlet,
-    RnfChipsInput,
     RnfControl,
     RnfField,
     RnfStateBlock,
     RnfStateHeading,
     RnfTriStateField,
+    SuggestChips,
   ],
   host: { style: 'display: contents' },
   template: `
@@ -113,10 +113,10 @@ const asText = (v: TagValue): string => (v === null ? '' : String(v));
             [format]="listFormat"
             mixedLabel="Mixed"
             [clearLabel]="'Clear ' + field.label">
-            <rnf-chips-input
+            <app-suggest-chips
+              [facet]="field.facet ?? null"
               [values]="f.draft() ?? []"
-              (valuesChange)="f.edit([...$event])"
-              removeLabel="Remove" />
+              (valuesChange)="f.edit($event)" />
           </rnf-tri-state>
         } @else if (field.kind === 'boolean') {
           <rnf-tri-state

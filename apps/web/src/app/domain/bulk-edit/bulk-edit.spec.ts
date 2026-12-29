@@ -1,11 +1,21 @@
-import { HttpErrorResponse, HttpHeaders } from '@angular/common/http';
 import {
+  HttpErrorResponse,
+  HttpHeaders,
+  provideHttpClient,
+} from '@angular/common/http';
+import {
+  HttpTestingController,
+  provideHttpClientTesting,
+} from '@angular/common/http/testing';
+import {
+  ApplicationInitStatus,
   ApplicationRef,
   createEnvironmentInjector,
   EnvironmentInjector,
 } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRnfToasts, RnfTriState } from '@rn-forge/ng-tailwind';
+import { provideApiClient } from '../../core/api-client';
 import { MediaTarget } from '../media/media';
 import { createFakeBulkAdapter } from '../testing/fake-bulk-adapter';
 import { BULK_ADAPTERS, compileOperations, FieldDraft } from './bulk';
@@ -76,6 +86,78 @@ function closeAll(): void {
 
 describe('BulkEdit', () => {
   afterEach(closeAll);
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it('S4.7.2: saved', async () => {
+    const fake = createFakeBulkAdapter({
+      fields: [
+        { key: 'genres', label: 'Genres', kind: 'list', facet: 'genres' },
+        { key: 'language', label: 'Language', kind: 'text' },
+      ],
+      items: [
+        { target: targets[0], tags: { genres: ['Blues'], language: 'fra' } },
+        { target: targets[1], tags: { genres: ['Rock'], language: 'ger' } },
+      ],
+    });
+    TestBed.configureTestingModule({
+      providers: [
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        ...provideApiClient(),
+        provideRnfToasts({ closeLabel: 'Dismiss' }),
+        { provide: BULK_ADAPTERS, useValue: { track: fake, inbox: fake } },
+      ],
+    });
+    await TestBed.inject(ApplicationInitStatus).donePromise;
+    const http = TestBed.inject(HttpTestingController);
+    void TestBed.inject(BulkEdit).open(targets);
+    await settle();
+
+    vi.useFakeTimers();
+    const genres = fieldInput('Genres');
+    genres.dispatchEvent(new Event('focusin', { bubbles: true }));
+    genres.value = 'Ja';
+    genres.dispatchEvent(new Event('input', { bubbles: true }));
+    await vi.advanceTimersByTimeAsync(200);
+    http
+      .expectOne((r) => r.url.startsWith('/v1/facets/genres'))
+      .flush({
+        field: 'genres',
+        values: [{ value: 'Jazz', count: 2 }],
+        truncated: false,
+      });
+    await vi.advanceTimersByTimeAsync(0);
+    vi.useRealTimers();
+    await settle();
+    document.body.querySelector<HTMLElement>('[role=option]')!.click();
+    await settle();
+    await type(fieldInput('Language'), 'eng');
+    button('Save').click();
+    await settle();
+
+    const [preview] = fake.calls.filter((c) => c.op === 'apply');
+    expect(preview.args).toEqual([
+      targets,
+      [
+        { op: 'set', field: 'genres', value: ['Jazz'] },
+        { op: 'set', field: 'language', value: 'eng' },
+      ],
+      true,
+    ]);
+    const rows = Array.from(
+      document.body.querySelectorAll('app-dry-run-dialog tbody tr'),
+    ).map((r) =>
+      Array.from(r.querySelectorAll('td')).map((c) => c.textContent?.trim()),
+    );
+    expect(rows).toEqual([
+      ['Track 1', 'genres', 'Blues', 'Jazz'],
+      ['Track 1', 'language', 'fra', 'eng'],
+      ['Track 2', 'genres', 'Rock', 'Jazz'],
+      ['Track 2', 'language', 'ger', 'eng'],
+    ]);
+  });
 
   it('S4.7.1: compile', () => {
     const fields = createFakeBulkAdapter({ items: [] });

@@ -1,7 +1,13 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { ApplicationRef } from '@angular/core';
+import { provideHttpClient } from '@angular/common/http';
+import {
+  HttpTestingController,
+  provideHttpClientTesting,
+} from '@angular/common/http/testing';
+import { ApplicationInitStatus, ApplicationRef } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
+import { provideApiClient } from '../../core/api-client';
 import { MediaTarget } from '../media/media';
 import { createFakeBulkAdapter } from '../testing/fake-bulk-adapter';
 import { BulkAdapter, BulkCommon, BulkOperation } from './bulk';
@@ -133,7 +139,110 @@ async function typeInto(el: HTMLElement, label: string, value: string) {
   await settle();
 }
 
+async function withHttp(): Promise<HttpTestingController> {
+  TestBed.configureTestingModule({
+    providers: [
+      provideHttpClient(),
+      provideHttpClientTesting(),
+      ...provideApiClient(),
+    ],
+  });
+  await TestBed.inject(ApplicationInitStatus).donePromise;
+  return TestBed.inject(HttpTestingController);
+}
+
+/** An adapter over one genres list field that no target has a value for. */
+function listing(facet?: string): BulkAdapter {
+  return {
+    common: () =>
+      Promise.resolve({
+        fields: [{ key: 'genres', label: 'Genres', kind: 'list', facet }],
+        values: { genres: { value: [] } },
+        missing: [],
+      }),
+  } as unknown as BulkAdapter;
+}
+
+/** Types into the chips input and lets the suggestion debounce pass. */
+async function typeChip(input: HTMLInputElement, value: string) {
+  vi.useFakeTimers();
+  input.dispatchEvent(new Event('focusin', { bubbles: true }));
+  input.value = value;
+  input.dispatchEvent(new Event('input', { bubbles: true }));
+  await vi.advanceTimersByTimeAsync(200);
+}
+
+const chipsInput = (el: HTMLElement) =>
+  el.querySelector('rnf-chips-input input') as HTMLInputElement;
+
 describe('BulkForm', () => {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it('S4.7.2: suggestions', async () => {
+    const http = await withHttp();
+    const form = create(listing('genres'), targets);
+    await settle();
+
+    await typeChip(chipsInput(form.el), 'Ja');
+    http
+      .expectOne((r) => r.url.startsWith('/v1/facets/genres'))
+      .flush({
+        field: 'genres',
+        values: [{ value: 'Jazz', count: 2 }],
+        truncated: false,
+      });
+    await vi.advanceTimersByTimeAsync(0);
+    vi.useRealTimers();
+    await settle();
+
+    const options = Array.from(
+      document.body.querySelectorAll<HTMLElement>('[role=option]'),
+    );
+    expect(options.map((o) => o.textContent?.replace('+', '').trim())).toEqual([
+      'Jazz',
+    ]);
+    options[0].click();
+    await settle();
+
+    expect(form.el.querySelector('rnf-chips-input')?.textContent).toContain(
+      'Jazz',
+    );
+    expect(form.emitted[form.emitted.length - 1]).toEqual([
+      { op: 'set', field: 'genres', value: ['Jazz'] },
+    ]);
+  });
+
+  it('S4.7.2: one input', async () => {
+    const root = join(process.cwd(), 'apps/web/src/app/domain');
+    const bulk = readFileSync(join(root, 'bulk-edit/bulk-form.ts'), 'utf8');
+    const single = readFileSync(
+      join(root, 'media-editor/tags-form.ts'),
+      'utf8',
+    );
+    expect(bulk).toContain('<app-suggest-chips');
+    expect(single).toContain('<app-suggest-chips');
+    expect(bulk).not.toContain('<rnf-chips-input');
+
+    const http = await withHttp();
+    const form = create(listing(), targets);
+    await settle();
+
+    await typeChip(chipsInput(form.el), 'Bop');
+    chipsInput(form.el).dispatchEvent(
+      new KeyboardEvent('keydown', { key: 'Enter' }),
+    );
+    await vi.advanceTimersByTimeAsync(200);
+    http.expectNone((r) => r.url.startsWith('/v1/facets/'));
+    vi.useRealTimers();
+    await settle();
+
+    expect(form.emitted[form.emitted.length - 1]).toEqual([
+      { op: 'set', field: 'genres', value: ['Bop'] },
+    ]);
+  });
+
   it('S8.2.4: missing first', async () => {
     const form = create(
       lacking([
