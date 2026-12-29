@@ -945,6 +945,30 @@ export type CommonTagsOut = {
 };
 
 /**
+ * ConfigOut
+ *
+ * The effective configuration, secrets redacted.
+ */
+export type ConfigOut = {
+    /**
+     * Beets
+     */
+    beets: {
+        [key: string]: unknown;
+    };
+    /**
+     * Path
+     */
+    path: string;
+    /**
+     * Settings
+     */
+    settings: {
+        [key: string]: unknown;
+    };
+};
+
+/**
  * DashboardResponse
  *
  * The dashboard with the newest jobs.
@@ -1937,6 +1961,62 @@ export type JobSubmitted = {
 export type JobType = 'scan' | 'relocate' | 'bulk_edit' | 'download' | 'replace' | 'apple_sync' | 'intake' | 'artwork' | 'check' | 'apple_stats' | 'trim' | 'undo' | 'inbox_promote';
 
 export type Kind = 'artist' | 'album';
+
+/**
+ * LogFileOut
+ *
+ * One log file.
+ */
+export type LogFileOut = {
+    /**
+     * Bytes
+     */
+    bytes: number;
+    /**
+     * Modifiedat
+     */
+    modifiedAt: string;
+    /**
+     * Name
+     */
+    name: string;
+};
+
+/**
+ * LogOut
+ *
+ * The last lines of one log file.
+ */
+export type LogOut = {
+    /**
+     * Lines
+     */
+    lines: Array<string>;
+    /**
+     * Name
+     */
+    name: string;
+    /**
+     * Totallines
+     */
+    totalLines: number;
+};
+
+/**
+ * MaintenanceOut
+ *
+ * The sizes of apollo's own files, and its logs, newest first.
+ */
+export type MaintenanceOut = {
+    /**
+     * Logs
+     */
+    logs: Array<LogFileOut>;
+    /**
+     * Sizes
+     */
+    sizes: Array<SizeOut>;
+};
 
 export type Operation = ({
     op: 'set';
@@ -3145,6 +3225,30 @@ export type SettingsPathsOut = {
      * Work
      */
     work: string;
+};
+
+/**
+ * SizeOut
+ *
+ * One apollo folder or database and what it holds.
+ */
+export type SizeOut = {
+    /**
+     * Bytes
+     */
+    bytes: number;
+    /**
+     * Files
+     */
+    files: number;
+    /**
+     * Key
+     */
+    key: string;
+    /**
+     * Path
+     */
+    path: string;
 };
 
 /**
@@ -7974,6 +8078,324 @@ export type CancelCreateResponses = {
      */
     202: unknown;
 };
+
+export type MaintenanceGetData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/v1/maintenance';
+};
+
+export type MaintenanceGetErrors = {
+    /**
+     * Bad Request
+     */
+    400: ProblemDetail;
+    /**
+     * Unauthorized
+     */
+    401: ProblemDetail;
+    /**
+     * Forbidden
+     */
+    403: ProblemDetail;
+    /**
+     * Not Found
+     */
+    404: ProblemDetail;
+    /**
+     * Conflict
+     */
+    409: ProblemDetail;
+    /**
+     * Precondition Failed
+     */
+    412: ProblemDetail;
+    /**
+     * Content Too Large
+     */
+    413: ProblemDetail;
+    /**
+     * Unsupported Media Type
+     */
+    415: ProblemDetail;
+    /**
+     * Unprocessable Content
+     */
+    422: ProblemDetail;
+    /**
+     * Precondition Required
+     */
+    428: ProblemDetail;
+    /**
+     * Too Many Requests
+     */
+    429: ProblemDetail;
+    /**
+     * Internal Server Error
+     */
+    500: ProblemDetail;
+    /**
+     * Bad Gateway
+     */
+    502: ProblemDetail;
+    /**
+     * Service Unavailable
+     */
+    503: ProblemDetail;
+};
+
+export type MaintenanceGetError = MaintenanceGetErrors[keyof MaintenanceGetErrors];
+
+export type MaintenanceGetResponses = {
+    /**
+     * Successful Response
+     */
+    200: MaintenanceOut;
+};
+
+export type MaintenanceGetResponse = MaintenanceGetResponses[keyof MaintenanceGetResponses];
+
+export type MaintenanceCachesRebuildData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/v1/maintenance/caches/rebuild';
+};
+
+export type MaintenanceCachesRebuildErrors = {
+    /**
+     * Bad Request
+     */
+    400: ProblemDetail;
+    /**
+     * Unauthorized
+     */
+    401: ProblemDetail;
+    /**
+     * Forbidden
+     */
+    403: ProblemDetail;
+    /**
+     * Not Found
+     */
+    404: ProblemDetail;
+    /**
+     * Conflict
+     */
+    409: ProblemDetail;
+    /**
+     * Precondition Failed
+     */
+    412: ProblemDetail;
+    /**
+     * Content Too Large
+     */
+    413: ProblemDetail;
+    /**
+     * Unsupported Media Type
+     */
+    415: ProblemDetail;
+    /**
+     * Unprocessable Content
+     */
+    422: ProblemDetail;
+    /**
+     * Precondition Required
+     */
+    428: ProblemDetail;
+    /**
+     * Too Many Requests
+     */
+    429: ProblemDetail;
+    /**
+     * Internal Server Error
+     */
+    500: ProblemDetail;
+    /**
+     * Bad Gateway
+     */
+    502: ProblemDetail;
+    /**
+     * Service Unavailable
+     */
+    503: ProblemDetail;
+};
+
+export type MaintenanceCachesRebuildError = MaintenanceCachesRebuildErrors[keyof MaintenanceCachesRebuildErrors];
+
+export type MaintenanceCachesRebuildResponses = {
+    /**
+     * Successful Response
+     */
+    204: void;
+};
+
+export type MaintenanceCachesRebuildResponse = MaintenanceCachesRebuildResponses[keyof MaintenanceCachesRebuildResponses];
+
+export type MaintenanceConfigGetData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/v1/maintenance/config';
+};
+
+export type MaintenanceConfigGetErrors = {
+    /**
+     * Bad Request
+     */
+    400: ProblemDetail;
+    /**
+     * Unauthorized
+     */
+    401: ProblemDetail;
+    /**
+     * Forbidden
+     */
+    403: ProblemDetail;
+    /**
+     * Not Found
+     */
+    404: ProblemDetail;
+    /**
+     * Conflict
+     */
+    409: ProblemDetail;
+    /**
+     * Precondition Failed
+     */
+    412: ProblemDetail;
+    /**
+     * Content Too Large
+     */
+    413: ProblemDetail;
+    /**
+     * Unsupported Media Type
+     */
+    415: ProblemDetail;
+    /**
+     * Unprocessable Content
+     */
+    422: ProblemDetail;
+    /**
+     * Precondition Required
+     */
+    428: ProblemDetail;
+    /**
+     * Too Many Requests
+     */
+    429: ProblemDetail;
+    /**
+     * Internal Server Error
+     */
+    500: ProblemDetail;
+    /**
+     * Bad Gateway
+     */
+    502: ProblemDetail;
+    /**
+     * Service Unavailable
+     */
+    503: ProblemDetail;
+};
+
+export type MaintenanceConfigGetError = MaintenanceConfigGetErrors[keyof MaintenanceConfigGetErrors];
+
+export type MaintenanceConfigGetResponses = {
+    /**
+     * Successful Response
+     */
+    200: ConfigOut;
+};
+
+export type MaintenanceConfigGetResponse = MaintenanceConfigGetResponses[keyof MaintenanceConfigGetResponses];
+
+export type MaintenanceLogGetData = {
+    body?: never;
+    path: {
+        /**
+         * Name
+         */
+        name: string;
+    };
+    query?: {
+        /**
+         * Lines
+         */
+        lines?: number;
+    };
+    url: '/v1/maintenance/logs/{name}';
+};
+
+export type MaintenanceLogGetErrors = {
+    /**
+     * Bad Request
+     */
+    400: ProblemDetail;
+    /**
+     * Unauthorized
+     */
+    401: ProblemDetail;
+    /**
+     * Forbidden
+     */
+    403: ProblemDetail;
+    /**
+     * Not Found
+     */
+    404: ProblemDetail;
+    /**
+     * Conflict
+     */
+    409: ProblemDetail;
+    /**
+     * Precondition Failed
+     */
+    412: ProblemDetail;
+    /**
+     * Content Too Large
+     */
+    413: ProblemDetail;
+    /**
+     * Unsupported Media Type
+     */
+    415: ProblemDetail;
+    /**
+     * Unprocessable Content
+     */
+    422: ProblemDetail;
+    /**
+     * Precondition Required
+     */
+    428: ProblemDetail;
+    /**
+     * Too Many Requests
+     */
+    429: ProblemDetail;
+    /**
+     * Internal Server Error
+     */
+    500: ProblemDetail;
+    /**
+     * Bad Gateway
+     */
+    502: ProblemDetail;
+    /**
+     * Service Unavailable
+     */
+    503: ProblemDetail;
+};
+
+export type MaintenanceLogGetError = MaintenanceLogGetErrors[keyof MaintenanceLogGetErrors];
+
+export type MaintenanceLogGetResponses = {
+    /**
+     * Successful Response
+     */
+    200: LogOut;
+};
+
+export type MaintenanceLogGetResponse = MaintenanceLogGetResponses[keyof MaintenanceLogGetResponses];
 
 export type PlaylistsListData = {
     body?: never;

@@ -37,6 +37,8 @@ Paths are relative to `/v1`. Deprecated routes of the old app (`/searches*`,
 The kit adds `GET /livez` and `GET /readyz` at the root, outside `/v1`.
 `/health` and the `/api/v1` prefix are gone. Status refresh is
 `POST /status/refresh` (F1.7); the prune and empty-trash routes are E14's.
+`GET /maintenance/logs/{name}` takes only a log name the overview lists, and
+`GET /maintenance/config` redacts secret-looking values.
 
 Long operations return 202 with `jobId` and run as jobs. Synchronous exceptions
 are the inbox path-backed bulk edits and proposals accept for inbox files
