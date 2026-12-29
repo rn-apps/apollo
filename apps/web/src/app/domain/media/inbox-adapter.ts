@@ -1,4 +1,4 @@
-import { inject, Injectable, Signal, signal } from '@angular/core';
+import { computed, inject, Injectable, Signal, signal } from '@angular/core';
 import { defer, forkJoin, from, map, Observable } from 'rxjs';
 import {
   inboxArtworkDelete,
@@ -8,7 +8,11 @@ import {
   inboxEdit,
   InboxPlanOut,
   inboxProbe,
+  inboxTrim,
+  JobSubmitted,
+  PlanOut,
 } from '../../api/client';
+import { LiveState } from '../../core/live/live-state';
 import {
   camel,
   NOT_AVAILABLE_YET,
@@ -16,6 +20,7 @@ import {
   unavailable,
 } from './adapter-common';
 import { inboxArtworkUrl } from './artwork';
+import { serverCapability } from './capabilities';
 import { TrackFields } from './fields';
 import {
   ApplyResult,
@@ -34,13 +39,13 @@ import {
   TagValues,
   TrimRange,
 } from './media';
-import { toInboxPlan } from './plan';
+import { toInboxPlan, toPlan } from './plan';
 
 /** The operations with no inbox route. */
-const PENDING: MediaOp[] = ['trim', 'replace', 'check'];
+const PENDING: MediaOp[] = ['replace', 'check'];
 
-// The tag and artwork routes need no server capability.
-const CAPABILITIES: Capabilities = {
+// The tag and artwork routes need no server capability; trim adds its own.
+const CAPABILITIES: Omit<Capabilities, 'trim'> = {
   ...(Object.fromEntries(
     PENDING.map((op) => [
       op,
@@ -110,7 +115,12 @@ function toCheck(
 @Injectable()
 export class InboxMediaAdapter implements MediaAdapter {
   private readonly fields = inject(TrackFields);
-  private readonly caps = signal(CAPABILITIES).asReadonly();
+  private readonly live = inject(LiveState);
+  // A staged file does not wait for iCloud (ADR-0018).
+  private readonly caps = computed<Capabilities>(() => ({
+    ...CAPABILITIES,
+    trim: serverCapability(this.live.status(), ['trim']),
+  }));
 
   readonly artworkFromUrl = signal<Capability>({
     available: true,
@@ -263,8 +273,33 @@ export class InboxMediaAdapter implements MediaAdapter {
     dryRun: false,
     token: string,
   ): Observable<ApplyResult>;
-  trim(): Observable<Plan | ApplyResult> {
-    return unavailable();
+  trim(
+    target: MediaTarget,
+    range: TrimRange,
+    dryRun: boolean,
+    token?: string,
+  ): Observable<Plan | ApplyResult> {
+    const path = pathOf(target);
+    return defer(() =>
+      from(
+        inboxTrim({
+          body: {
+            path,
+            startSeconds: range.startMs / 1000,
+            endSeconds: range.endMs / 1000,
+            dryRun,
+            ...(token && { planToken: token }),
+          },
+          throwOnError: true,
+        }),
+      ).pipe(
+        map((res) =>
+          dryRun
+            ? toPlan(res.data as PlanOut)
+            : { jobId: (res.data as JobSubmitted).jobId },
+        ),
+      ),
+    );
   }
 
   replace(t: MediaTarget, s: ReplaceSource, dryRun: true): Observable<Plan>;

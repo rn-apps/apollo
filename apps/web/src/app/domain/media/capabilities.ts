@@ -14,7 +14,7 @@ const NEEDS: Record<MediaOp, readonly string[]> = {
 };
 
 /** Whether the server has every one of `needs`, and why not. */
-function capability(
+export function serverCapability(
   status: StatusFrame | null,
   needs: readonly string[],
 ): Capability {
@@ -33,11 +33,14 @@ function capability(
 /** The media operations the server's status allows, each with why not. */
 export function mediaCapabilities(status: StatusFrame | null): Capabilities {
   return Object.fromEntries(
-    Object.entries(NEEDS).map(([op, needs]) => [op, capability(status, needs)]),
+    Object.entries(NEEDS).map(([op, needs]) => [
+      op,
+      serverCapability(status, needs),
+    ]),
   ) as Capabilities;
 }
 
 /** Whether the server can fetch artwork from a URL, and why not. */
 export function artworkUrlCapability(status: StatusFrame | null): Capability {
-  return capability(status, ['artwork_url']);
+  return serverCapability(status, ['artwork_url']);
 }

@@ -5,10 +5,12 @@ import {
   artworkDelete,
   artworkPut,
   cleanTagsCreate,
+  JobSubmitted,
   PlanOut,
   tracksCheck,
   tracksGet,
   tracksPatch,
+  trimCreate,
 } from '../../api/client';
 import { LiveState } from '../../core/live/live-state';
 import {
@@ -41,7 +43,7 @@ import { toPlan } from './plan';
 export { NOT_AVAILABLE_YET };
 
 /** The operations with no track route yet. */
-const PENDING: MediaOp[] = ['trim', 'replace'];
+const PENDING: MediaOp[] = ['replace'];
 
 const notATrack = <T>(): Observable<T> =>
   throwError(() => new Error('Songs opens library tracks only'));
@@ -56,7 +58,7 @@ export class TrackMediaAdapter implements MediaAdapter {
   private readonly fields = inject(TrackFields);
   private readonly live = inject(LiveState);
   private readonly caps = computed<Capabilities>(() => {
-    const { tags, clean, artwork, check } = mediaCapabilities(
+    const { tags, clean, artwork, trim, check } = mediaCapabilities(
       this.live.status(),
     );
     return {
@@ -69,6 +71,7 @@ export class TrackMediaAdapter implements MediaAdapter {
       tags,
       clean,
       artwork,
+      trim,
       check,
     };
   });
@@ -229,8 +232,33 @@ export class TrackMediaAdapter implements MediaAdapter {
     dryRun: false,
     token: string,
   ): Observable<ApplyResult>;
-  trim(): Observable<Plan | ApplyResult> {
-    return unavailable();
+  trim(
+    target: MediaTarget,
+    range: TrimRange,
+    dryRun: boolean,
+    token?: string,
+  ): Observable<Plan | ApplyResult> {
+    return defer(() => {
+      if (target.kind !== 'track') return notATrack<Plan | ApplyResult>();
+      return from(
+        trimCreate({
+          path: { track_id: target.id },
+          body: {
+            startSeconds: range.startMs / 1000,
+            endSeconds: range.endMs / 1000,
+            dryRun,
+            ...(token && { planToken: token }),
+          },
+          throwOnError: true,
+        }),
+      ).pipe(
+        map((res) =>
+          dryRun
+            ? toPlan(res.data as PlanOut)
+            : { jobId: (res.data as JobSubmitted).jobId },
+        ),
+      );
+    });
   }
 
   replace(t: MediaTarget, s: ReplaceSource, dryRun: true): Observable<Plan>;

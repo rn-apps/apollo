@@ -1088,6 +1088,40 @@ describe('MediaEditor', () => {
     }
   });
 
+  it('S10.1.2: short', async () => {
+    await openTab('Trim');
+    const form = () => element('app-media-trim-form').textContent ?? '';
+    await setTime('Start', '10');
+    await setTime('End', '12');
+    expect(form()).toContain('Keeping 0:02.00');
+    expect(form()).toContain('At least 5 seconds must remain');
+    expect(formButton('trim', 'Trim')?.disabled).toBe(true);
+  });
+
+  it('S10.1.2: reload', async () => {
+    const fakes = adapters();
+    const lastFrames = signal<ReadonlyMap<string, JobFrame>>(new Map());
+    TestBed.configureTestingModule({
+      providers: [{ provide: LiveState, useValue: { lastFrames } }],
+    });
+    await openTab('Trim', fakes);
+    const loads = () => fakes.track.calls.filter((c) => c.op === 'load').length;
+    const invalidate = async () => {
+      TestBed.inject(Invalidation).invalidate('tracks');
+      await settle();
+    };
+    const opened = loads();
+    await invalidate();
+    expect(loads()).toBe(opened);
+
+    await setTime('Start', '10');
+    await press('trim', 'Trim');
+    await applyInDialog();
+    expect(loads()).toBe(opened);
+    await invalidate();
+    expect(loads()).toBe(opened + 1);
+  });
+
   const featuring = {
     ...track42,
     tags: { ...track42.tags, artist: 'A feat. B' },

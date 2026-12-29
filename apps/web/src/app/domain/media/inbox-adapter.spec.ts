@@ -3,11 +3,13 @@ import {
   HttpTestingController,
   provideHttpClientTesting,
 } from '@angular/common/http/testing';
-import { ApplicationInitStatus } from '@angular/core';
+import { ApplicationInitStatus, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { firstValueFrom, Observable } from 'rxjs';
 import type { CheckOut, InboxPlanOut } from '../../api/client';
 import { provideApiClient } from '../../core/api-client';
+import type { StatusFrame } from '../../core/live/frames';
+import { LiveState } from '../../core/live/live-state';
 import { InboxMediaAdapter } from './inbox-adapter';
 import { MediaItem, MediaTarget } from './media';
 
@@ -23,12 +25,15 @@ const descriptor = (name: string, label: string) => ({
   order: 1,
 });
 
+const status = signal<StatusFrame | null>(null);
+
 const create = async () => {
   TestBed.configureTestingModule({
     providers: [
       provideHttpClient(),
       provideHttpClientTesting(),
       ...provideApiClient(),
+      { provide: LiveState, useValue: { status } },
       InboxMediaAdapter,
     ],
   });
@@ -42,6 +47,8 @@ const create = async () => {
 const tick = () => new Promise((r) => setTimeout(r));
 
 describe('inbox adapter', () => {
+  beforeEach(() => status.set(null));
+
   it('S8.1.3: load', async () => {
     const { http, adapter } = await create();
     let first = true;
@@ -194,18 +201,14 @@ describe('inbox adapter', () => {
       'trim',
     ]);
     expect(caps.artwork).toEqual({ available: true });
-    for (const op of ['check', 'trim'] as const) {
-      expect(caps[op], op).toEqual({
-        available: false,
-        reason: 'Not available yet',
-      });
-    }
+    expect(caps.check).toEqual({
+      available: false,
+      reason: 'Not available yet',
+    });
     const source = { path: '/x' };
-    const range = { startMs: 0, endMs: 1 };
     const calls: Observable<unknown>[] = [
       adapter.probe(target, source),
       adapter.tagsFromPath(target, true),
-      adapter.trim(target, range, true),
       adapter.replace(target, source, true),
     ];
     for (const call of calls) {
@@ -365,5 +368,75 @@ describe('inbox adapter', () => {
     expect(caps.tags).toEqual({ available: true });
     expect(caps.clean).toEqual({ available: true });
     http.verify();
+  });
+
+  it('S10.1.2: inbox', async () => {
+    const { http, adapter } = await create();
+    const range = { startMs: 10000, endMs: 180000 };
+    const preview = firstValueFrom(adapter.trim(target, range, true));
+    await tick();
+    const dry = http.expectOne('/v1/inbox/trim');
+    expect(dry.request.method).toBe('POST');
+    expect(dry.request.body).toEqual({
+      path: PATH,
+      startSeconds: 10,
+      endSeconds: 180,
+      dryRun: true,
+    });
+    dry.flush({
+      affected: 1,
+      truncated: false,
+      planToken: 'tok',
+      refusals: [],
+      items: [
+        { id: 0, path: PATH, before: { length: 200 }, after: { length: 170 } },
+      ],
+    });
+    expect(await preview).toEqual({
+      token: 'tok',
+      refusals: [],
+      items: [
+        {
+          target,
+          before: { length: 200 },
+          after: { length: 170 },
+          relocation: null,
+        },
+      ],
+    });
+
+    const applied = firstValueFrom(adapter.trim(target, range, false, 'tok'));
+    await tick();
+    const apply = http.expectOne('/v1/inbox/trim');
+    expect(apply.request.body).toEqual({
+      path: PATH,
+      startSeconds: 10,
+      endSeconds: 180,
+      dryRun: false,
+      planToken: 'tok',
+    });
+    apply.flush({ jobId: 'j1' });
+    expect(await applied).toEqual({ jobId: 'j1' });
+    http.verify();
+  });
+
+  it('S10.1.2: inbox capability', async () => {
+    const { adapter } = await create();
+    const caps = adapter.capabilities(target);
+    const reason = 'iCloud Sync Library is active';
+    const off = { available: false, reason };
+    status.set({
+      worker: { state: 'running', held: 0 },
+      capabilities: {
+        library_mutation: off,
+        trim: { available: true, reason: null },
+      },
+    });
+    expect(caps().trim).toEqual({ available: true });
+    status.set({
+      worker: { state: 'running', held: 0 },
+      capabilities: { trim: off },
+    });
+    expect(caps().trim).toEqual(off);
   });
 });

@@ -11,6 +11,7 @@ import {
   effect,
   inject,
   signal,
+  untracked,
   viewChild,
 } from '@angular/core';
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
@@ -537,6 +538,8 @@ export class MediaEditorPanel {
     () => this.aboutDirty() || this.caps().tags.available,
   );
   protected readonly reload = signal(0);
+  /** The target of the last job started here, encoded; it reloads as jobs end. */
+  private readonly jobTarget = signal<string | null>(null);
   /** The album form's last operations. */
   private readonly operations = signal<BulkOperation[]>([]);
   /** The album save's job, with the operations it was given. */
@@ -697,6 +700,15 @@ export class MediaEditorPanel {
       if (encodeTarget(item.target) !== encodeTarget(wanted)) return;
       this.focusing.set(null);
       this.focusFirstField();
+    });
+    effect(() => {
+      this.invalidation.version('tracks');
+      this.invalidation.version('inbox');
+      untracked(() => {
+        if (this.jobTarget() !== encodeTarget(this.target())) return;
+        if (this.dirty() || this.saving()) return;
+        this.reload.update((n) => n + 1);
+      });
     });
   }
 
@@ -996,16 +1008,17 @@ export class MediaEditorPanel {
     title: string,
     preview: () => Promise<Plan>,
     apply: (token: string) => Promise<ApplyResult>,
-    after = (): void => this.reload.update((n) => n + 1),
+    after?: () => void,
   ): Promise<void> {
-    const { kind } = this.single();
+    const target = this.single();
     return this.run({ title, preview, apply }, (result) => {
       // A job invalidates when it ends; a batch has no job.
-      if (!('jobId' in result)) {
-        this.invalidation.invalidate(...SAVE_INVALIDATES[kind]);
-      }
+      const job = 'jobId' in result;
+      if (job) this.jobTarget.set(encodeTarget(target));
+      else this.invalidation.invalidate(...SAVE_INVALIDATES[target.kind]);
       this.clear();
-      after();
+      if (after) after();
+      else if (!job) this.reload.update((n) => n + 1);
     });
   }
 
@@ -1120,6 +1133,7 @@ export class MediaEditorPanel {
     if (!(await this.guard())) return;
     this.focusing.set(null);
     this.job.set(null);
+    this.jobTarget.set(null);
     this.index.set(next);
     this.data.current.set(this.data.list[next]);
     this.clear();

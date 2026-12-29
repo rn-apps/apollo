@@ -21,6 +21,7 @@ const statusWith = (
   worker: { state: 'running', held: 0 },
   capabilities: {
     library_mutation: { available, reason },
+    trim: { available, reason },
     artwork_url: { available, reason },
   },
 });
@@ -104,9 +105,10 @@ describe('track adapter', () => {
     expect(loaded?.quality.bitrateKbps).toBe(320);
     const caps = adapter.capabilities(target)();
     expect(Object.keys(caps)).toHaveLength(6);
-    for (const op of ['trim', 'replace'] as const) {
-      expect(caps[op]).toEqual({ available: false, reason: NOT_AVAILABLE_YET });
-    }
+    expect(caps.replace).toEqual({
+      available: false,
+      reason: NOT_AVAILABLE_YET,
+    });
     expect(caps.check).toEqual({ available: true });
     expect(caps.tags).toEqual({ available: false, reason: WAITING_FOR_API });
     expect(caps.clean).toEqual({ available: false, reason: WAITING_FOR_API });
@@ -116,7 +118,7 @@ describe('track adapter', () => {
     });
     let error: Error | undefined;
     adapter
-      .trim(target, { startMs: 0, endMs: 1 }, true)
+      .replace(target, { path: '/x' }, true)
       .subscribe({ error: (e) => (error = e) });
     expect(error?.message).toBe('Not available yet');
     http.verify();
@@ -192,7 +194,7 @@ describe('track adapter', () => {
     expect(caps().tags).toEqual({ available: false, reason });
     status.set(statusWith(true, null));
     expect(caps().tags).toEqual({ available: true });
-    expect(caps().trim).toEqual({
+    expect(caps().replace).toEqual({
       available: false,
       reason: NOT_AVAILABLE_YET,
     });
@@ -386,5 +388,48 @@ describe('track adapter', () => {
     status.set(statusWith(true, null));
     expect(caps().artwork).toEqual({ available: true });
     expect(adapter.artworkFromUrl()).toEqual({ available: true });
+  });
+
+  it('S10.1.2: track', async () => {
+    const { http, adapter } = await create();
+    const range = { startMs: 10000, endMs: 180000 };
+    let plan: Plan | undefined;
+    adapter.trim(target, range, true).subscribe((p) => (plan = p));
+    await tick();
+    const preview = http.expectOne('/v1/tracks/7/trim');
+    expect(preview.request.method).toBe('POST');
+    expect(preview.request.body).toEqual({
+      startSeconds: 10,
+      endSeconds: 180,
+      dryRun: true,
+    });
+    preview.flush(planOut);
+    await tick();
+    expect(plan).toEqual(mapped);
+
+    let result: ApplyResult | undefined;
+    adapter.trim(target, range, false, 'tok').subscribe((r) => (result = r));
+    await tick();
+    const apply = http.expectOne('/v1/tracks/7/trim');
+    expect(apply.request.body).toEqual({
+      startSeconds: 10,
+      endSeconds: 180,
+      dryRun: false,
+      planToken: 'tok',
+    });
+    apply.flush({ jobId: 'j1' });
+    await tick();
+    expect(result).toEqual({ jobId: 'j1' });
+    http.verify();
+  });
+
+  it('S10.1.2: capability', async () => {
+    const { adapter } = await create();
+    const reason = 'iCloud Sync Library is active';
+    const caps = adapter.capabilities(target);
+    status.set(statusWith(false, reason));
+    expect(caps().trim).toEqual({ available: false, reason });
+    status.set(statusWith(true, null));
+    expect(caps().trim).toEqual({ available: true });
   });
 });
