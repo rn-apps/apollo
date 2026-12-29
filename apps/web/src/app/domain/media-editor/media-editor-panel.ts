@@ -42,6 +42,7 @@ import {
   concat,
   defer,
   firstValueFrom,
+  from,
   map,
   Observable,
   of,
@@ -84,6 +85,8 @@ import {
 import { encodeTarget } from '../media/target-codec';
 import { PlayIcon } from '../player/play-icon';
 import { Player } from '../player/player';
+import { PlaylistForm } from '../playlists/playlist-form';
+import { PlaylistsApi } from '../playlists/playlists-api';
 import { Relocate } from '../relocate/relocate';
 import { AlbumAdapter } from './album-adapter';
 import { AlbumForm } from './album-form';
@@ -151,14 +154,15 @@ const ALBUM_TABS = TABS.filter((t) => ['tags', 'artwork'].includes(t.value));
 
 const ABOUT_TAB: Tab = { value: 'about', label: 'About', op: null };
 
-const ARTIST_TABS: readonly Tab[] = [ABOUT_TAB];
+/** An artist or a playlist has this only. */
+const ABOUT_TABS: readonly Tab[] = [ABOUT_TAB];
 
 const NO_FOLDER = 'This album has no folder in the library';
 
 const NO = { available: false };
 
-/** An artist has its annotation only, which `tags` stands for. */
-const ARTIST_CAPABILITIES: Capabilities = {
+/** An artist has its annotation only, a playlist its name; `tags` stands for it. */
+const ABOUT_CAPABILITIES: Capabilities = {
   tags: { available: true },
   clean: NO,
   artwork: NO,
@@ -190,6 +194,7 @@ const SAVE_INVALIDATES: Record<MediaTarget['kind'], readonly ApolloKey[]> = {
     MediaTagsForm,
     MediaTrimForm,
     PlayIcon,
+    PlaylistForm,
     QualityPipe,
     RnfButton,
     RnfModal,
@@ -305,7 +310,16 @@ const SAVE_INVALIDATES: Record<MediaTarget['kind'], readonly ApolloKey[]> = {
             </button>
           }
         </div>
-        @if (artist(); as artist) {
+        @if (playlist(); as playlist) {
+          <div rnfTabPanel value="about">
+            <app-playlist-form
+              [playlistId]="playlist.id"
+              [disabled]="saving()"
+              [version]="reload()"
+              (changed)="renamed($event)"
+              (remove)="removePlaylist(playlist.id)" />
+          </div>
+        } @else if (artist(); as artist) {
           <div rnfTabPanel value="about">
             <app-annotation-form
               [subject]="artist"
@@ -443,7 +457,7 @@ const SAVE_INVALIDATES: Record<MediaTarget['kind'], readonly ApolloKey[]> = {
       }
       <div rnfModalActions class="flex gap-2">
         <button type="button" rnfButton (click)="close()">Close</button>
-        @if (!artist()) {
+        @if (!artist() && !playlist()) {
           <button
             type="button"
             rnfButton
@@ -483,6 +497,7 @@ export class MediaEditorPanel {
   private readonly flow = inject(DryRunFlow);
   private readonly relocate = inject(Relocate);
   private readonly annotations = inject(AnnotationsApi);
+  private readonly playlists = inject(PlaylistsApi);
   private readonly invalidation = injectInvalidation<ApolloKey>();
   private readonly player = inject(Player);
   private readonly viewport = inject(Viewport);
@@ -512,8 +527,13 @@ export class MediaEditorPanel {
     const t = this.target();
     return t.kind === 'artist' ? t : null;
   });
+  /** The open playlist; null for anything else. */
+  protected readonly playlist = computed(() => {
+    const t = this.target();
+    return t.kind === 'playlist' ? t : null;
+  });
   protected readonly tabs = computed(() => {
-    if (this.artist()) return ARTIST_TABS;
+    if (this.artist() || this.playlist()) return ABOUT_TABS;
     if (!this.isAlbum()) return TABS;
     const keyless = this.album()?.annotationKey === null;
     return [
@@ -527,12 +547,12 @@ export class MediaEditorPanel {
   );
   protected readonly caps = computed<Capabilities>(() => {
     const t = this.target();
-    if (t.kind === 'artist') return ARTIST_CAPABILITIES;
+    if (t.kind === 'artist' || t.kind === 'playlist') return ABOUT_CAPABILITIES;
     return t.kind === 'album'
       ? this.albumAdapter().capabilities()
       : this.data.adapters[t.kind].capabilities(t)();
   });
-  /** The open item's adapter; not for an album or an artist. */
+  /** The open item's adapter; only for a track or inbox file. */
   protected readonly adapter = computed(
     () => this.data.adapters[this.single().kind],
   );
@@ -551,6 +571,8 @@ export class MediaEditorPanel {
   protected readonly tagsDirty = computed(
     () => this.dirty() && !this.aboutDirty(),
   );
+  /** The edited playlist name; null when unchanged. */
+  private readonly rename = signal<{ name: string } | null>(null);
   /** Whether the edits can be saved; an annotation needs no capability. */
   protected readonly savable = computed(
     () => this.aboutDirty() || this.caps().tags.available,
@@ -579,11 +601,11 @@ export class MediaEditorPanel {
     computed(() => ({ target: this.target(), n: this.reload() })),
   );
 
-  /** The open track or inbox file; null for an album or an artist. */
+  /** The open track or inbox file; null for anything else. */
   protected readonly item = toSignal(
     this.wanted.pipe(
       switchMap(({ target: t }) =>
-        t.kind === 'album' || t.kind === 'artist'
+        t.kind === 'album' || t.kind === 'artist' || t.kind === 'playlist'
           ? of(null)
           : concat(of(null), this.load(t)),
       ),
@@ -631,6 +653,22 @@ export class MediaEditorPanel {
     { initialValue: null },
   );
 
+  /** The open playlist's name, for the header; the form shows a failed load. */
+  private readonly playlistName = toSignal(
+    this.wanted.pipe(
+      switchMap(({ target: t }) =>
+        t.kind === 'playlist'
+          ? from(this.playlists.get(t.id)).pipe(
+              map(({ name }) => name),
+              catchError(() => of('')),
+              startWith(''),
+            )
+          : of(''),
+      ),
+    ),
+    { initialValue: '' },
+  );
+
   private readonly checking = computed(() => this.tab() === 'checks');
 
   /** The check loaded for the Checks tab; null where the item's own stands. */
@@ -643,7 +681,14 @@ export class MediaEditorPanel {
       })),
     ).pipe(
       switchMap(({ target: t, on }) => {
-        if (!on || t.kind === 'album' || t.kind === 'artist') return of(null);
+        if (
+          !on ||
+          t.kind === 'album' ||
+          t.kind === 'artist' ||
+          t.kind === 'playlist'
+        ) {
+          return of(null);
+        }
         const adapter = this.data.adapters[t.kind];
         if (!adapter.check) return of(null);
         return adapter.check(t).pipe(
@@ -670,9 +715,11 @@ export class MediaEditorPanel {
   /** What the header shows. */
   protected readonly head = computed(() => {
     const artist = this.artist();
-    return artist
-      ? { title: artist.name, artist: '', artworkUrl: null }
-      : (this.item() ?? this.album());
+    if (artist) return { title: artist.name, artist: '', artworkUrl: null };
+    if (this.playlist()) {
+      return { title: this.playlistName(), artist: '', artworkUrl: null };
+    }
+    return this.item() ?? this.album();
   });
 
   /**
@@ -852,6 +899,50 @@ export class MediaEditorPanel {
     });
   }
 
+  protected renamed(rename: { name: string } | null): void {
+    this.rename.set(rename);
+    this.dirty.set(rename !== null);
+  }
+
+  protected removePlaylist(id: string): Promise<void> {
+    return this.writePlaylist(
+      {
+        title: 'Delete playlist',
+        preview: () => this.playlists.remove(id),
+        apply: (token) => this.playlists.remove(id, token),
+      },
+      () => this.ref.close(),
+    );
+  }
+
+  private savePlaylist(id: string, after?: () => void): Promise<void> {
+    const rename = this.rename();
+    if (rename === null) return Promise.resolve();
+    return this.writePlaylist(
+      {
+        title: 'Save playlist',
+        preview: () => this.playlists.patch(id, rename),
+        apply: (token) => this.playlists.patch(id, rename, token),
+      },
+      () => {
+        this.reload.update((n) => n + 1);
+        after?.();
+      },
+    );
+  }
+
+  private writePlaylist(
+    request: DryRunRequest,
+    after: () => void,
+  ): Promise<void> {
+    return this.run(request, (result) => {
+      if ('jobId' in result) return;
+      this.invalidation.invalidate('playlists', 'audit');
+      this.clear();
+      after();
+    });
+  }
+
   protected operated(operations: BulkOperation[]): void {
     this.operations.set(operations);
     this.dirty.set(operations.length > 0 || this.aboutDirty());
@@ -922,6 +1013,8 @@ export class MediaEditorPanel {
   }
 
   protected save(after?: () => void): Promise<void> {
+    const playlist = this.playlist();
+    if (playlist) return this.savePlaylist(playlist.id, after);
     const artist = this.artist();
     if (artist) return this.saveAnnotation(artist, after);
     const subject = this.albumSubject();
@@ -1093,6 +1186,7 @@ export class MediaEditorPanel {
     this.changes.set({});
     this.operations.set([]);
     this.annotation.set(null);
+    this.rename.set(null);
     this.dirty.set(false);
   }
 
@@ -1109,8 +1203,12 @@ export class MediaEditorPanel {
   /** The target of everything only a track or inbox file has. */
   private single(): MediaTarget {
     const target = this.target();
-    if (target.kind === 'album' || target.kind === 'artist') {
-      throw new Error(`No such action on an ${target.kind}`);
+    if (
+      target.kind === 'album' ||
+      target.kind === 'artist' ||
+      target.kind === 'playlist'
+    ) {
+      throw new Error(`No such action on target kind ${target.kind}`);
     }
     return target;
   }

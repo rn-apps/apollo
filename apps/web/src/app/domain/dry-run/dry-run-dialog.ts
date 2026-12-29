@@ -207,12 +207,12 @@ export class DryRunDialog {
     return picks;
   }
 
-  /** An annotation's refusal names itself; its target is only a stand-in. */
+  /** An annotation's or playlist's refusal names itself; its target is only a stand-in. */
   protected line({ target, message }: Refusal): string {
     const named =
       target.kind === 'inbox' &&
       target.path === 'Staged file' &&
-      /^(Artist|Album): /.test(message);
+      /^(Artist|Album|Playlist): /.test(message);
     return named ? message : `${targetLabel(target)}: ${message}`;
   }
 }

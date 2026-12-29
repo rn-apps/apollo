@@ -91,12 +91,14 @@ describe('shell', () => {
     expect(links.map((a) => a.getAttribute('href'))).toEqual([
       '/',
       '/library',
+      '/playlists',
       '/jobs',
       '/settings',
     ]);
     expect(links.map((a) => a.textContent?.trim())).toEqual([
       'Home',
       'Songs',
+      'Playlists',
       'Jobs',
       'Settings',
     ]);
@@ -107,7 +109,7 @@ describe('shell', () => {
     const hrefs = [...el.querySelectorAll('[data-testid="tab-bar"] a')].map(
       (a) => a.getAttribute('href'),
     );
-    expect(hrefs).not.toContain('/playlists');
+    expect(hrefs).toContain('/playlists');
   });
 
   it('S2.5.4: tab bar active', async () => {

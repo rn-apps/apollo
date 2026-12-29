@@ -9,14 +9,20 @@ const staged = (path: string): MediaTarget => ({ kind: 'inbox', path });
 const isAnnotation = (item: PlanOut['items'][number]): boolean =>
   item.id === 0 && /^(Artist|Album): /.test(item.path);
 
+/** Whether a plan item is a playlist: id 0, named by its label. */
+const isPlaylist = (item: PlanOut['items'][number]): boolean =>
+  item.id === 0 && item.path.startsWith('Playlist: ');
+
 /**
  * Maps the API's plan, shared by every mutation route, to the editor's. The
- * id 0 is a staged file or an annotation; a refusal of one carries no path.
+ * id 0 is a staged file, an annotation or a playlist; a refusal of one carries no path.
  */
 export function toPlan(out: PlanOut): Plan {
   const annotations = out.items.length > 0 && out.items.every(isAnnotation);
+  const playlists = out.items.length > 0 && out.items.every(isPlaylist);
   return {
     ...(annotations && { noun: 'annotation', affected: out.affected }),
+    ...(playlists && { noun: 'playlist', affected: out.affected }),
     token: out.planToken,
     items: out.items.map((item) => ({
       target: item.id === 0 ? staged(item.path) : track(item.id),

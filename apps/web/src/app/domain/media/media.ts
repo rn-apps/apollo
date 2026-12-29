@@ -5,11 +5,12 @@ import { Observable } from 'rxjs';
 export type MediaTarget =
   { kind: 'track'; id: number } | { kind: 'inbox'; path: string };
 
-/** What the media editor opens: one item, all the tracks of one album, or an artist. */
+/** What the media editor opens: one item, all the tracks of one album, an artist or a playlist. */
 export type EditorTarget =
   | MediaTarget
   | { kind: 'album'; id: string }
-  | { kind: 'artist'; name: string };
+  | { kind: 'artist'; name: string }
+  | { kind: 'playlist'; id: string };
 
 export type MediaOp =
   'tags' | 'clean' | 'artwork' | 'trim' | 'replace' | 'check';

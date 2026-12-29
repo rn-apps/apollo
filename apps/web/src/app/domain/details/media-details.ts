@@ -7,6 +7,7 @@ import { albumSource } from './album-details';
 import { artistSource } from './artist-details';
 import { Details, DETAILS_SOURCES, DetailsSource, fact } from './details';
 import { facetSource } from './facet-details';
+import { playlistSource } from './playlist-details';
 
 /** The details of a library track or a staged inbox file. */
 export function mediaDetails(item: MediaItem): Details {
@@ -31,7 +32,7 @@ export function mediaDetails(item: MediaItem): Details {
 }
 
 /**
- * Details for albums, artists and facet values, and for tracks and inbox files where
+ * Details for albums, artists, playlists and facet values, and for tracks and inbox files where
  * MEDIA_ADAPTERS is provided to load them.
  */
 export function provideMediaDetails(): Provider {
@@ -40,8 +41,14 @@ export function provideMediaDetails(): Provider {
     useFactory: () => {
       const adapters = inject(MEDIA_ADAPTERS, { optional: true });
       const artist = artistSource();
+      const playlist = playlistSource();
       if (!adapters) {
-        return { album: albumSource, artist, facet: facetSource };
+        return {
+          album: albumSource,
+          artist,
+          playlist,
+          facet: facetSource,
+        };
       }
       const source: DetailsSource = {
         load: (target) => {
@@ -54,6 +61,7 @@ export function provideMediaDetails(): Provider {
         inbox: source,
         album: albumSource,
         artist,
+        playlist,
         facet: facetSource,
       };
     },

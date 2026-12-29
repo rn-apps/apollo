@@ -107,7 +107,15 @@ export const appRoutes: Route[] = [
         (m) => m.MaintenancePage,
       ),
   },
-  ...['playlists', 'playlists/:id', 'history', 'apple'].map((path): Route => ({
+  {
+    path: 'playlists',
+    providers: trackEditorProviders(),
+    loadComponent: () =>
+      import('./features/playlists/playlists-page').then(
+        (m) => m.PlaylistsPage,
+      ),
+  },
+  ...['playlists/:id', 'history', 'apple'].map((path): Route => ({
     path,
     loadComponent: placeholder,
   })),

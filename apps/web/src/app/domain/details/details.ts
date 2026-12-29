@@ -8,6 +8,7 @@ export type ItemTarget =
   | MediaTarget
   | { kind: 'album'; id: string }
   | { kind: 'artist'; name: string }
+  | { kind: 'playlist'; id: string }
   | { kind: 'facet'; field: string; value: string };
 
 export interface Fact {

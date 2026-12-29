@@ -102,7 +102,7 @@ lazy-loaded from `features/<screen>`.
 | `/albums`, `/albums/:id` | album list and album tracks |
 | `/albums/:id/edit` | album edit |
 | `/searches` | search: a query box over the track workspace |
-| `/playlists`, `/playlists/:id` | playlists, playlist detail |
+| `/playlists`, `/playlists/:id` | playlist list with details panel and drawer, playlist detail |
 | `/errors` | rule filters, the workspace, the drawer's checks and recheck, update tags from path, relocate |
 | `/inbox` | staged media, download, parse tags and promote |
 | `/jobs`, `/jobs/:id` | job list and detail |

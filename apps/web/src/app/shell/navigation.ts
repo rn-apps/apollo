@@ -125,7 +125,6 @@ export const NAV_SECTIONS: NavSection[] = [
         href: '/playlists',
         label: 'Playlists',
         icon: [...ICONS.playlists],
-        unbuilt: true,
       },
     ],
   },
