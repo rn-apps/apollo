@@ -6,6 +6,7 @@ import {
   effect,
   inject,
   linkedSignal,
+  signal,
   untracked,
 } from '@angular/core';
 import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
@@ -17,6 +18,7 @@ import {
 } from '@rn-forge/ng/core';
 import {
   createWindowedList,
+  GridColumnState,
   GridLoadRequest,
   SortState,
   WindowedList,
@@ -48,15 +50,32 @@ import { ListFrame } from '../../domain/details/list-frame';
 import { Player } from '../../domain/player/player';
 import { trackPlayerItem } from '../../domain/player/track-item';
 import { toBeetsSort } from '../../domain/workspace/sort';
+import { SortMenu } from '../../domain/workspace/sort-menu';
 import { toRow } from '../../domain/workspace/track-row';
 import { PageHero } from '../../shell/page-hero';
-import { albumSort, nextAlbumSort, toGridSort } from './album-sort';
+import { albumLine } from './album-line';
+import {
+  ALBUM_ORDERS,
+  albumSort,
+  nextAlbumSort,
+  toGridSort,
+} from './album-sort';
 
 /** Albums requested per page. */
 export const ALBUMS_PAGE_SIZE = 100;
 
 /** The most tracks Play queues; the API's largest page. */
 const PLAY_LIMIT = 500;
+
+/** Below 820 px only Album shows. */
+const PHONE_COLUMNS: GridColumnState[] = [
+  { id: 'albumartist', visible: false, width: '1fr' },
+  { id: 'album', visible: true, width: '1fr' },
+  { id: 'year', visible: false, width: '96px' },
+  { id: 'genre', visible: false, width: '160px' },
+  { id: 'track_count', visible: false, width: '96px' },
+  { id: 'discCount', visible: false, width: '96px' },
+];
 
 /** The library's albums, in the list frame; the URL owns `q` and `sort`. */
 @Component({
@@ -78,6 +97,7 @@ const PLAY_LIMIT = 500;
     RnfStateBlock,
     RnfStateHeading,
     RouterLink,
+    SortMenu,
   ],
   selector: 'app-albums-page',
   host: { class: 'flex h-full min-h-0 flex-col' },
@@ -106,6 +126,12 @@ const PLAY_LIMIT = 500;
             (input)="draft.set($any($event.target).value)" />
         </rnf-field>
         <button type="submit" rnfButton>Search</button>
+        @if (phone()) {
+          <app-sort-menu
+            [orders]="orders"
+            [current]="term()"
+            (chosen)="url.sort.set($event)" />
+        }
         @if (url.q()) {
           <button type="button" rnfButton variant="ghost" (click)="clear()">
             Clear
@@ -122,6 +148,9 @@ const PLAY_LIMIT = 500;
           class="min-h-0 min-w-0 flex-1"
           [list]="list"
           [sort]="gridSort()"
+          [columnState]="phone() ? phoneColumns : columnState()"
+          (columnStateChange)="onColumns($event)"
+          [resizable]="!phone()"
           [rowClick]="frame.rowClick()"
           (rowFocus)="frame.show(itemOf($event?.row))"
           (rowActivate)="frame.activate(itemOf($event.row))">
@@ -136,13 +165,30 @@ const PLAY_LIMIT = 500;
             width="1fr"
             [sortable]="true">
             <ng-template [rnfGridCell]="list" let-row>
-              <a
-                class="font-semibold text-fg hover:underline focus-visible:underline"
-                data-testid="album-link"
-                [routerLink]="['/albums', row.id]"
-                (click)="$event.stopPropagation()"
-                >{{ row.album }}</a
-              >
+              @if (phone()) {
+                <div class="min-w-0 flex-1 leading-tight">
+                  <a
+                    class="block truncate font-semibold text-fg hover:underline focus-visible:underline"
+                    data-testid="album-link"
+                    [routerLink]="['/albums', row.id]"
+                    (click)="$event.stopPropagation()"
+                    >{{ row.album }}</a
+                  >
+                  <div
+                    data-testid="album-line"
+                    class="truncate text-xs text-muted">
+                    {{ line(row) }}
+                  </div>
+                </div>
+              } @else {
+                <a
+                  class="font-semibold text-fg hover:underline focus-visible:underline"
+                  data-testid="album-link"
+                  [routerLink]="['/albums', row.id]"
+                  (click)="$event.stopPropagation()"
+                  >{{ row.album }}</a
+                >
+              }
             </ng-template>
           </rnf-grid-column>
           <rnf-grid-column
@@ -212,10 +258,17 @@ export class AlbumsPage {
   protected readonly phone = computed(() => this.layout() === 'tabs');
 
   protected readonly missing = MISSING;
+  protected readonly line = albumLine;
+  protected readonly orders = ALBUM_ORDERS;
+  protected readonly phoneColumns = PHONE_COLUMNS;
+  /** The resized columns; the grid's own until a resize. */
+  protected readonly columnState = signal<GridColumnState[] | undefined>(
+    undefined,
+  );
   protected readonly message = problemMessage;
   protected readonly url = urlState();
   protected readonly draft = linkedSignal(() => this.url.q() ?? '');
-  private readonly term = computed(() => albumSort(this.url.sort()));
+  protected readonly term = computed(() => albumSort(this.url.sort()));
   protected readonly gridSort = computed(() => toGridSort(this.term()));
 
   /** The rows a running refresh asks for; 0 otherwise. */
@@ -283,6 +336,10 @@ export class AlbumsPage {
     this.refill = this.pages.rows().length;
     this.pages.reload();
     this.refill = 0;
+  }
+
+  protected onColumns(state: readonly GridColumnState[] | undefined): void {
+    if (state !== undefined && !this.phone()) this.columnState.set([...state]);
   }
 
   protected search(event: Event): void {

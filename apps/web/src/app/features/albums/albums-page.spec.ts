@@ -95,6 +95,16 @@ describe('albums page', () => {
 
   afterEach(() => http.verify());
 
+  const width = window.innerWidth;
+  const setWidth = (value: number) => {
+    Object.defineProperty(window, 'innerWidth', {
+      configurable: true,
+      value,
+    });
+    window.dispatchEvent(new Event('resize'));
+  };
+  afterEach(() => setWidth(width));
+
   const settle = async () => {
     for (let i = 0; i < 4; i++) {
       fixture.detectChanges();
@@ -305,16 +315,6 @@ describe('albums page', () => {
   });
 
   describe('S5.3.5', () => {
-    const width = window.innerWidth;
-    const setWidth = (value: number) => {
-      Object.defineProperty(window, 'innerWidth', {
-        configurable: true,
-        value,
-      });
-      window.dispatchEvent(new Event('resize'));
-    };
-    afterEach(() => setWidth(width));
-
     const tgt = (id: string) => ({ kind: 'album', id });
     const isAlbum = (r: { url: string }) =>
       /\/v1\/albums\/a\d(\?|$)/.test(r.url);
@@ -467,6 +467,101 @@ describe('albums page', () => {
       expect(
         play.mock.calls[0][0].map((item: { key: string }) => item.key),
       ).toEqual(['track:2', 'track:1']);
+    });
+  });
+
+  describe('S5.3.6', () => {
+    const mountAt = async (value: number) => {
+      setWidth(value);
+      await mount();
+      await answer([album('a1')]);
+    };
+    const headers = () =>
+      [...el().querySelectorAll('[role=columnheader]')].map((h) =>
+        h.textContent?.trim(),
+      );
+    const handles = () => el().querySelectorAll('[role=separator]');
+    const albumCell = (column: number) =>
+      rows()[0].querySelectorAll<HTMLElement>('[role=gridcell]')[column];
+    const line = () =>
+      el().querySelector<HTMLElement>('[data-testid=album-line]');
+
+    it('S5.3.6: one column', async () => {
+      await mountAt(390);
+      expect(headers()).toEqual(['Album']);
+      expect(handles()).toHaveLength(0);
+
+      setWidth(820);
+      await settle();
+      expect(headers()).toEqual([
+        'Album artist',
+        'Album',
+        'Year',
+        'Genre',
+        'Tracks',
+        'Discs',
+      ]);
+      expect(handles().length).toBeGreaterThan(0);
+    });
+
+    it('S5.3.6: stacked row', async () => {
+      await mountAt(390);
+      expect(line()?.textContent?.trim()).toBe('Artist a1 · 1999 · 11 tracks');
+      const link = albumCell(0).querySelector('a')!;
+      expect(link.textContent?.trim()).toBe('Album a1');
+      expect(link.classList).toContain('truncate');
+      expect(line()?.classList).toContain('truncate');
+      expect(albumCell(0).contains(line())).toBe(true);
+      expect(albumCell(0).textContent).not.toContain('Jazz');
+
+      setWidth(820);
+      await settle();
+      expect(line()).toBeNull();
+    });
+
+    it('S5.3.6: tap', async () => {
+      await mountAt(390);
+      expect(line()).not.toBeNull();
+      line()!.click();
+      await settle();
+      expect(TestBed.inject(Router).url).toBe('/albums/a1');
+    });
+
+    it('S5.3.6: sort', async () => {
+      await mountAt(390);
+      const form = () => el().querySelector<HTMLElement>('form[role=search]')!;
+      const buttons = () => [...form().querySelectorAll('button')];
+      const sortButton = () =>
+        buttons().find((b) => b.textContent?.trim() === 'Sort');
+      const choose = async (label: string) => {
+        sortButton()!.click();
+        await settle();
+        [
+          ...document.body.querySelectorAll<HTMLButtonElement>(
+            'rnf-menu [role=menuitemradio]',
+          ),
+        ]
+          .find((i) => i.textContent?.trim() === label)!
+          .click();
+        await settle();
+      };
+      const url = () => decodeURIComponent(TestBed.inject(Router).url);
+      expect(buttons().map((b) => b.textContent?.trim())).toEqual([
+        'Search',
+        'Sort',
+      ]);
+
+      await choose('Newest first');
+      expect(param(await answer([album('a1')]), 'sort')).toBe('year-');
+      expect(url()).toContain('sort=year-');
+
+      await choose('Default order');
+      expect(param(await answer([album('a1')]), 'sort')).toBeNull();
+      expect(url()).not.toContain('sort=');
+
+      setWidth(820);
+      await settle();
+      expect(sortButton()).toBeUndefined();
     });
   });
 });
