@@ -62,7 +62,7 @@ memory until a mutation discards it.
 | -- | -- | -- |
 | Albums | album summaries with their member index | `index/cache` |
 | Facets | counted values for artists, genres, composers and the other facet fields | `index/facets` |
-| Stats | library statistics for home and status | `index/stats` |
+| Stats | library totals and the newest tracks for the dashboard | `index/stats` |
 
 One generic snapshot type holds the value. A rebuild is lazy: the first reader
 after invalidation triggers it, and readers that arrive during the rebuild share

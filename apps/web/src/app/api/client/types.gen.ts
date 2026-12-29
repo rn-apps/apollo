@@ -219,6 +219,54 @@ export type AppendOp = {
 };
 
 /**
+ * AppleOut
+ *
+ * The imported Music.app statistics.
+ */
+export type AppleOut = {
+    /**
+     * Importedat
+     */
+    importedAt: string | null;
+    /**
+     * Mostloved
+     */
+    mostLoved: Array<AppleTrackOut>;
+    /**
+     * Mostplayed
+     */
+    mostPlayed: Array<AppleTrackOut>;
+};
+
+/**
+ * AppleTrackOut
+ *
+ * One track's imported listening statistics.
+ */
+export type AppleTrackOut = {
+    /**
+     * Loved
+     */
+    loved: boolean;
+    /**
+     * Path
+     */
+    path: string;
+    /**
+     * Playcount
+     */
+    playCount: number;
+    /**
+     * Rating
+     */
+    rating: number | null;
+    /**
+     * Title
+     */
+    title: string;
+};
+
+/**
  * ApplyOut
  *
  * What an apply did: its audit batch and the track as now indexed.
@@ -337,6 +385,68 @@ export type ArtistTypeName = 'unknown' | 'solo' | 'duo' | 'band' | 'troupe' | 'o
  * The square, in pixels, a thumbnail fits in.
  */
 export type ArtworkSize = 64 | 256 | 512;
+
+/**
+ * AttentionOut
+ *
+ * What needs the owner.
+ */
+export type AttentionOut = {
+    /**
+     * Byrule
+     */
+    byRule: {
+        [key: string]: number;
+    };
+    /**
+     * Checkedat
+     */
+    checkedAt: string | null;
+    /**
+     * Failingchecks
+     */
+    failingChecks: number;
+    /**
+     * Inboxstaged
+     */
+    inboxStaged: number;
+    /**
+     * Stalechecks
+     */
+    staleChecks: number;
+};
+
+/**
+ * AuditOp
+ *
+ * Mutation categories with operation-specific undo behavior.
+ */
+export type AuditOp = 'tag_write' | 'file_move' | 'file_replace' | 'item_add' | 'item_remove' | 'inbox_promote' | 'export' | 'playlist_write' | 'annotation_write';
+
+/**
+ * BatchOut
+ *
+ * One audit batch's acts of one kind.
+ */
+export type BatchOut = {
+    /**
+     * At
+     */
+    at: string;
+    /**
+     * Batchid
+     */
+    batchId: string;
+    /**
+     * Count
+     */
+    count: number;
+    op: AuditOp;
+    /**
+     * Undone
+     */
+    undone: boolean;
+};
 
 /**
  * Body_albumArtworkPut
@@ -612,6 +722,33 @@ export type CommonTagsOut = {
      * Scopecount
      */
     scopeCount: number;
+};
+
+/**
+ * DashboardResponse
+ *
+ * The dashboard with the newest jobs.
+ */
+export type DashboardResponse = {
+    apple: AppleOut;
+    attention: AttentionOut;
+    /**
+     * Genres
+     */
+    genres: Array<FacetValue>;
+    /**
+     * Recentbatches
+     */
+    recentBatches: Array<BatchOut>;
+    /**
+     * Recentjobs
+     */
+    recentJobs: Array<JobOut>;
+    /**
+     * Recentlyadded
+     */
+    recentlyAdded: Array<TrackOut>;
+    totals: TotalsOut;
 };
 
 /**
@@ -2763,6 +2900,52 @@ export type ToolOut = {
 };
 
 /**
+ * TotalsOut
+ *
+ * What the library adds up to.
+ */
+export type TotalsOut = {
+    /**
+     * Addedlast7D
+     */
+    addedLast7d: number;
+    /**
+     * Albums
+     */
+    albums: number;
+    /**
+     * Artists
+     */
+    artists: number;
+    /**
+     * Avgbitrate
+     */
+    avgBitrate: number;
+    /**
+     * Avgdurationseconds
+     */
+    avgDurationSeconds: number;
+    /**
+     * Bytes
+     */
+    bytes: number;
+    /**
+     * Durationseconds
+     */
+    durationSeconds: number;
+    /**
+     * Formats
+     */
+    formats: {
+        [key: string]: number;
+    };
+    /**
+     * Tracks
+     */
+    tracks: number;
+};
+
+/**
  * TrackCheckOut
  *
  * What the checks found in one track's file.
@@ -4353,6 +4536,83 @@ export type UndoCreateResponses = {
 };
 
 export type UndoCreateResponse = UndoCreateResponses[keyof UndoCreateResponses];
+
+export type DashboardGetData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/v1/dashboard';
+};
+
+export type DashboardGetErrors = {
+    /**
+     * Bad Request
+     */
+    400: ProblemDetail;
+    /**
+     * Unauthorized
+     */
+    401: ProblemDetail;
+    /**
+     * Forbidden
+     */
+    403: ProblemDetail;
+    /**
+     * Not Found
+     */
+    404: ProblemDetail;
+    /**
+     * Conflict
+     */
+    409: ProblemDetail;
+    /**
+     * Precondition Failed
+     */
+    412: ProblemDetail;
+    /**
+     * Content Too Large
+     */
+    413: ProblemDetail;
+    /**
+     * Unsupported Media Type
+     */
+    415: ProblemDetail;
+    /**
+     * Unprocessable Content
+     */
+    422: ProblemDetail;
+    /**
+     * Precondition Required
+     */
+    428: ProblemDetail;
+    /**
+     * Too Many Requests
+     */
+    429: ProblemDetail;
+    /**
+     * Internal Server Error
+     */
+    500: ProblemDetail;
+    /**
+     * Bad Gateway
+     */
+    502: ProblemDetail;
+    /**
+     * Service Unavailable
+     */
+    503: ProblemDetail;
+};
+
+export type DashboardGetError = DashboardGetErrors[keyof DashboardGetErrors];
+
+export type DashboardGetResponses = {
+    /**
+     * Successful Response
+     */
+    200: DashboardResponse;
+};
+
+export type DashboardGetResponse = DashboardGetResponses[keyof DashboardGetResponses];
 
 export type ErrorsListData = {
     body?: never;
