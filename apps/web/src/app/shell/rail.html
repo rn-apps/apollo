@@ -55,14 +55,4 @@
       }
     </nav>
   }
-  <p
-    data-testid="backend-health"
-    class="mt-auto flex items-center gap-2 pt-3.5 text-xs text-subtle"
-    [class.px-2.5]="!compact()"
-    [attr.title]="compact() ? health().label : null">
-    <i
-      aria-hidden="true"
-      [class]="'size-2 flex-none rounded-full ' + health().dot"></i>
-    <span [class.sr-only]="compact()">{{ health().label }}</span>
-  </p>
 </div>

@@ -80,16 +80,13 @@ describe('bottom bar', () => {
     fixture.detectChanges();
     return fixture;
   };
-  const end = (el: HTMLElement) =>
-    el.querySelector<HTMLElement>('[data-testid="bar-status"]')!;
-  const dot = (el: HTMLElement) =>
-    el.querySelector<HTMLElement>('footer span.size-2.rounded-full');
   const buttons = (el: HTMLElement) =>
     [...el.querySelectorAll('button')].filter(
       (b) => b.textContent?.trim() === 'Resume',
     );
 
   it('S2.5.5: resume held worker', async () => {
+    setWidth(1280);
     fake.status.set({ worker: { state: 'held', held: 2 } });
     const fixture = create();
     const el = fixture.nativeElement as HTMLElement;
@@ -107,19 +104,8 @@ describe('bottom bar', () => {
     expect(buttons(el).length).toBe(0);
   });
 
-  it('S2.5.5: connection state', () => {
-    const fixture = create();
-    const el = fixture.nativeElement as HTMLElement;
-    expect(el.textContent).toContain('Ready');
-    fake.connection.set('reconnecting');
-    fixture.detectChanges();
-    expect(el.textContent).toContain('Reconnecting…');
-    fake.connection.set('open');
-    fixture.detectChanges();
-    expect(el.textContent).toContain('Ready');
-  });
-
   it('S4.4.1: active job', () => {
+    setWidth(1280);
     fake.jobs.set(
       new Map([
         ['a', frame('a', 'check', 'pending')],
@@ -155,99 +141,6 @@ describe('bottom bar', () => {
     );
     expect(audio.length).toBe(1);
     expect(audio[0].closest('app-player-bar')).not.toBeNull();
-  });
-
-  it('S2.8.4: ready', () => {
-    fake.status.set({ worker: { state: 'running', held: 0 } });
-    const fixture = create();
-    const el = fixture.nativeElement as HTMLElement;
-    expect(end(el).textContent).toContain('Ready');
-    expect(end(el).textContent).toContain('No active jobs');
-    expect(dot(el)?.classList).toContain('bg-success');
-    expect(dot(el)?.getAttribute('aria-hidden')).toBe('true');
-
-    fake.jobs.set(new Map([['b', frame('b', 'scan', 'running')]]));
-    fixture.detectChanges();
-    expect(el.querySelector('app-job-progress')?.textContent).toContain('scan');
-    expect(el.textContent).not.toContain('Ready');
-    expect(el.textContent).not.toContain('No active jobs');
-    expect(dot(el)?.classList).toContain('bg-info');
-    expect(dot(el)?.getAttribute('aria-hidden')).toBe('true');
-  });
-
-  it('S2.8.4: states kept', () => {
-    const fixture = create();
-    const el = fixture.nativeElement as HTMLElement;
-    const job = new Map([['b', frame('b', 'scan', 'running')]]);
-    const show = (
-      connection: 'open' | 'reconnecting' | 'closed',
-      state: 'running' | 'held' | 'paused',
-      jobs = new Map<string, JobFrame>(),
-    ) => {
-      fake.connection.set(connection);
-      fake.status.set({
-        worker: { state, held: state === 'held' ? 2 : 0 },
-      });
-      fake.jobs.set(jobs);
-      fixture.detectChanges();
-    };
-    const expectState = (
-      tone: string,
-      lines: string,
-      resume: number,
-      progress = 0,
-    ) => {
-      expect(dot(el)?.classList).toContain(tone);
-      expect(
-        [...end(el).querySelectorAll('[data-testid="status-text"] > *')]
-          .map((line) => line.textContent?.trim())
-          .join('|'),
-      ).toBe(lines);
-      expect(buttons(el).length).toBe(resume);
-      expect(el.querySelectorAll('app-job-progress').length).toBe(progress);
-    };
-
-    show('reconnecting', 'running');
-    expectState('bg-warning', 'Reconnecting…|', 0);
-    show('reconnecting', 'held', job);
-    expectState('bg-warning', 'Reconnecting…|2 held', 1, 1);
-    show('reconnecting', 'paused');
-    expectState('bg-warning', 'Reconnecting…|Paused', 1);
-    show('closed', 'running');
-    expectState('bg-danger', 'Offline|', 0);
-    show('closed', 'held');
-    expectState('bg-danger', 'Offline|2 held', 1);
-    show('open', 'held');
-    expectState('bg-warning', '2 held|No active jobs', 1);
-    show('open', 'held', job);
-    expectState('bg-warning', '2 held|', 1, 1);
-    show('open', 'paused');
-    expectState('bg-warning', 'Paused|No active jobs', 1);
-    show('open', 'paused', job);
-    expectState('bg-warning', 'Paused|', 1, 1);
-  });
-
-  it('S2.8.4: narrow (status)', () => {
-    setWidth(390);
-    const fixture = create();
-    const el = fixture.nativeElement as HTMLElement;
-    const expectDot = (name: string) => {
-      expect(end(el).textContent?.trim()).toBe('');
-      expect(end(el).children.length).toBe(1);
-      expect(end(el).firstElementChild).toBe(dot(el));
-      expect(dot(el)?.getAttribute('role')).toBe('img');
-      expect(dot(el)?.getAttribute('aria-label')).toBe(name);
-      expect(dot(el)?.getAttribute('aria-hidden')).toBeNull();
-    };
-
-    expectDot('Ready');
-    fake.status.set({ worker: { state: 'held', held: 2 } });
-    fixture.detectChanges();
-    expectDot('2 held');
-    fake.status.set({ worker: { state: 'running', held: 0 } });
-    fake.jobs.set(new Map([['b', frame('b', 'scan', 'running')]]));
-    fixture.detectChanges();
-    expectDot('Job running');
   });
 
   it('S2.8.4: one height', () => {

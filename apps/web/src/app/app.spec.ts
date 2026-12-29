@@ -56,6 +56,14 @@ describe('app', () => {
   afterEach(() => http.verify());
 
   it('S2.5.5: bottom bar job', () => {
+    const setWidth = (width: number) => {
+      Object.defineProperty(window, 'innerWidth', {
+        configurable: true,
+        value: width,
+      });
+      window.dispatchEvent(new Event('resize'));
+    };
+    setWidth(1280);
     fake.jobs.set(new Map([['j1', job]]));
     const fixture = TestBed.createComponent(App);
     fixture.detectChanges();
@@ -70,5 +78,6 @@ describe('app', () => {
     expect(
       bar?.querySelector('app-job-progress[data-variant=compact]'),
     ).not.toBeNull();
+    setWidth(1024);
   });
 });

@@ -1,26 +1,16 @@
-import { Component, signal } from '@angular/core';
+import { Component } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
-import type { StatusFrame } from '../core/live/frames';
-import { LiveState } from '../core/live/live-state';
 import { NAV_ITEMS } from './navigation';
 import { Rail } from './rail';
 
 @Component({ template: '' })
 class Dummy {}
 
-const live = {
-  status: signal<StatusFrame | null>(null),
-  connection: signal<'open' | 'reconnecting' | 'closed'>('open'),
-};
-
 describe('rail', () => {
   beforeEach(() =>
     TestBed.configureTestingModule({
-      providers: [
-        provideRouter([{ path: '**', component: Dummy }]),
-        { provide: LiveState, useValue: live },
-      ],
+      providers: [provideRouter([{ path: '**', component: Dummy }])],
     }),
   );
 
@@ -94,38 +84,16 @@ describe('rail', () => {
     }
   });
 
-  it('S2.8.5: backend health', () => {
-    const fixture = TestBed.createComponent(Rail);
-    const shows = (
-      connection: 'open' | 'reconnecting' | 'closed',
-      health: StatusFrame['health'] | null,
-    ) => {
-      live.connection.set(connection);
-      live.status.set(
-        health ? { worker: { state: 'running', held: 0 }, health } : null,
-      );
+  it('S2.8.6: rail has no health', () => {
+    for (const compact of [false, true]) {
+      const fixture = TestBed.createComponent(Rail);
+      fixture.componentRef.setInput('compact', compact);
       fixture.detectChanges();
-      const foot = (fixture.nativeElement as HTMLElement).querySelector(
-        '[data-testid="backend-health"]',
-      )!;
-      return [
-        foot.textContent?.trim(),
-        [...foot.querySelector('i')!.classList].find((c) =>
-          c.startsWith('bg-'),
+      expect(
+        (fixture.nativeElement as HTMLElement).querySelector(
+          '[data-testid="backend-health"]',
         ),
-      ];
-    };
-    expect(shows('open', null)).toEqual(['Checking backend…', 'bg-neutral']);
-    expect(shows('open', 'ok')).toEqual(['Backend healthy', 'bg-success']);
-    expect(shows('open', 'degraded')).toEqual([
-      'Backend degraded',
-      'bg-warning',
-    ]);
-    expect(shows('open', 'error')).toEqual(['Backend error', 'bg-danger']);
-    expect(shows('reconnecting', 'ok')).toEqual([
-      'Reconnecting…',
-      'bg-warning',
-    ]);
-    expect(shows('closed', 'ok')).toEqual(['Backend offline', 'bg-danger']);
+      ).toBeNull();
+    }
   });
 });

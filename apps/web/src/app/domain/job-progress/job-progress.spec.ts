@@ -149,7 +149,7 @@ describe('job progress', () => {
       .filter((f) => readFileSync(f, 'utf8').includes('<rnf-progress-bar'))
       .map((f) => relative(base, f));
     expect(withBar).toEqual(['domain/job-progress/job-progress.ts']);
-    expect(read('shell/bottom-bar.ts')).toContain('variant="compact"');
+    expect(read('shell/status-cell.ts')).toContain('variant="compact"');
     expect(read('shell/bottom-bar.ts')).not.toContain('<ng-content');
     expect(existsSync(join(base, 'domain/job-progress/active-job.ts'))).toBe(
       false,
