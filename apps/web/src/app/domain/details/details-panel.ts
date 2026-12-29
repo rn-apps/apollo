@@ -62,6 +62,34 @@ type Shown =
             <p class="text-muted">{{ subtitle }}</p>
           }
         </div>
+        @if (hasActions(shown.details)) {
+          <div class="flex gap-2">
+            @if (offers(shown.details, 'play')) {
+              <button
+                type="button"
+                rnfButton
+                (click)="played.emit(shown.target)">
+                Play
+              </button>
+            }
+            @if (offers(shown.details, 'open')) {
+              <button
+                type="button"
+                rnfButton
+                (click)="opened.emit(shown.target)">
+                Open
+              </button>
+            }
+            @if (offers(shown.details, 'edit')) {
+              <button
+                type="button"
+                rnfButton
+                (click)="edited.emit(shown.target)">
+                Edit
+              </button>
+            }
+          </div>
+        }
         <dl class="text-xs">
           @for (fact of visibleFacts(); track fact.key) {
             <div
@@ -86,23 +114,6 @@ type Shown =
             }
           </div>
         }
-        <div class="flex gap-2">
-          @if (offers(shown.details, 'play')) {
-            <button type="button" rnfButton (click)="played.emit(shown.target)">
-              Play
-            </button>
-          }
-          @if (offers(shown.details, 'open')) {
-            <button type="button" rnfButton (click)="opened.emit(shown.target)">
-              Open
-            </button>
-          }
-          @if (offers(shown.details, 'edit')) {
-            <button type="button" rnfButton (click)="edited.emit(shown.target)">
-              Edit
-            </button>
-          }
-        </div>
       }
     </section>
   `,
@@ -176,6 +187,10 @@ export class DetailsPanel {
 
   protected offers(details: Details, action: DetailsAction): boolean {
     return details.actions.includes(action) && !this.hidden().includes(action);
+  }
+
+  protected hasActions(details: Details): boolean {
+    return details.actions.some((action) => this.offers(details, action));
   }
 
   private load(target: ItemTarget): Observable<Shown> {

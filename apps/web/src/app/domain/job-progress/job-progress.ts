@@ -77,7 +77,11 @@ const TONES = {
         [max]="100"
         [label]="current().type + ' progress'" />
       @if (message(); as text) {
-        <span>{{ text }}</span>
+        @if (variant() === 'row') {
+          <span class="min-w-0 truncate" [title]="text">{{ text }}</span>
+        } @else {
+          <span>{{ text }}</span>
+        }
       }
       @if (variant() !== 'compact' && !terminal()) {
         <button type="button" rnfButton (click)="cancel()">Cancel</button>

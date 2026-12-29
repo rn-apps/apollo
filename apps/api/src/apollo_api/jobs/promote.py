@@ -11,6 +11,7 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from apollo_api.apple.music import MusicApp
 from apollo_api.index.actor import LibraryActor
+from apollo_api.jobs.notes import progress_note
 from apollo_api.platform.models import AuditOp
 from apollo_api.platform.settings import get_settings
 from apollo_api.workflows.audit import AuditBatch
@@ -58,5 +59,5 @@ async def inbox_promote(ctx: JobContext) -> dict[str, Any]:
                 promoted += 1
             else:
                 failed.append({"path": file["path"], "reason": step.error})
-            await ctx.progress(done, total, f"{done} of {total}")
+            await ctx.progress(done, total, progress_note(done, total))
     return {"batchId": batch.id, "promoted": promoted, "failed": failed}

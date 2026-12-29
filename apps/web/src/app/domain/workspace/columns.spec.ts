@@ -27,7 +27,6 @@ describe('columns', () => {
       'album',
       'year',
       'genres',
-      'bitrate',
       'length',
     ]);
     expect(lib.filter((c) => !c.sortable).map((c) => c.id)).toEqual([
@@ -37,8 +36,8 @@ describe('columns', () => {
     ]);
     const state = defaultColumnState('library');
     expect(state).toHaveLength(15);
-    expect(state[0]).toEqual({ id: 'title', visible: true, width: '2fr' });
-    expect(state.filter((c) => !c.visible)).toHaveLength(9);
+    expect(state[0]).toEqual({ id: 'title', visible: true, width: '5fr' });
+    expect(state.filter((c) => !c.visible)).toHaveLength(10);
     const inbox = COLUMN_SETS.inbox;
     expect(inbox.map((c) => c.id)).toEqual([
       'artwork',
@@ -78,7 +77,7 @@ describe('columns', () => {
       'artist',
       'length',
     ]);
-    expect(set.every((c) => c.visible)).toBe(true);
+    expect(set.filter((c) => !c.visible).map((c) => c.id)).toEqual(['artist']);
     expect(set.filter((c) => !c.hideable).map((c) => c.id)).toEqual(['title']);
   });
 

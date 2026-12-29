@@ -171,6 +171,33 @@ describe('albums page', () => {
     ]);
   });
 
+  it('S2.9.2: thousands (albums)', async () => {
+    await mount();
+    await answer([album('a1', { trackCount: 12338, discCount: 12338 })]);
+    expect(cells(rows()[0]).slice(2)).toEqual([
+      '1999',
+      'Jazz',
+      '12,338',
+      '12,338',
+    ]);
+  });
+
+  it('S2.9.2: ellipsis (albums)', async () => {
+    await mount();
+    await answer([album('a1')]);
+    const cut = (title: string) => {
+      const found = rows()[0].querySelector(`[title="${title}"]`);
+      expect(found?.classList, title).toContain('truncate');
+      expect(found?.textContent?.trim()).toBe(title);
+    };
+    for (const value of ['Artist a1', 'Album a1', 'Jazz']) cut(value);
+
+    setWidth(390);
+    await settle();
+    cut('Album a1');
+    cut('Artist a1 · 1999 · 11 tracks');
+  });
+
   it('S5.3.2: filter', async () => {
     await mount();
     await answer([album('a1')]);

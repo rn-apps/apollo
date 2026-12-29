@@ -103,6 +103,23 @@ describe('theme', () => {
     }
   });
 
+  it('S2.9.2: badge contrast', () => {
+    const { rgb } = themeColors();
+    const mix = (top: number[], base: number[]) =>
+      top.map((channel, i) => 0.14 * channel + 0.86 * base[i]);
+    const info = rgb('--rnf-info');
+    const surfaces = {
+      'surface-1': rgb('--rnf-surface-1'),
+      'surface-2': rgb('--rnf-surface-2'),
+      'row-selected': mix(rgb('--rnf-accent'), rgb('--rnf-surface-1')),
+    };
+    for (const [name, surface] of Object.entries(surfaces)) {
+      expect(contrast(info, mix(info, surface)), name).toBeGreaterThanOrEqual(
+        4.5,
+      );
+    }
+  });
+
   it('S4.2.5: touch size', () => {
     const theme = read(join(root, 'apps/web/src/styles/theme-apollo.css'));
     const coarse =

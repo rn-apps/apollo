@@ -178,4 +178,17 @@ describe('job progress', () => {
       '<app-shell><router-outlet/></app-shell>',
     );
   });
+
+  it('S2.9.2: ellipsis (job row)', () => {
+    const note = '12,000 of 12,338';
+    const fixture = create(
+      frame('j1', 'scan', 'running', { progressNote: note }),
+      'row',
+    );
+    const cut = (fixture.nativeElement as HTMLElement).querySelector(
+      `[title="${note}"]`,
+    );
+    expect(cut?.classList).toContain('truncate');
+    expect(cut?.textContent?.trim()).toBe(note);
+  });
 });

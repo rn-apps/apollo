@@ -1,3 +1,4 @@
+import { DecimalPipe } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -41,6 +42,7 @@ import { FacetRow, SortState, sortFacets, toggleSort } from './facet-sort';
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'flex flex-col' },
   imports: [
+    DecimalPipe,
     RouterLink,
     ListFrame,
     RnfField,
@@ -103,7 +105,7 @@ import { FacetRow, SortState, sortFacets, toggleSort } from './facet-sort';
             <span
               data-testid="facet-count"
               class="font-data text-[11px] tabular-nums text-info"
-              >{{ row.count }}</span
+              >{{ row.count | number }}</span
             >
           </li>
         }
@@ -153,7 +155,7 @@ import { FacetRow, SortState, sortFacets, toggleSort } from './facet-sort';
             align="end"
             width="96px">
             <ng-template [rnfGridCell]="list" let-row>
-              <span data-testid="facet-count">{{ row.count }}</span>
+              <span data-testid="facet-count">{{ row.count | number }}</span>
             </ng-template>
           </rnf-grid-column>
           <ng-template rnfGridEmpty>

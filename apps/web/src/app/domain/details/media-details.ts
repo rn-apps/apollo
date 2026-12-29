@@ -16,7 +16,7 @@ export function mediaDetails(item: MediaItem): Details {
       fact('artist', 'Artist', item.artist),
       fact('album', 'Album', item.tags['album']),
       fact('format', 'Format', item.quality.format),
-      fact('duration', 'Duration', duration(item.duration)),
+      fact('duration', 'Length', duration(item.duration)),
       fact('quality', 'Quality', quality({ ...item.quality, format: null })),
       fact('path', 'Path', item.path),
     ],

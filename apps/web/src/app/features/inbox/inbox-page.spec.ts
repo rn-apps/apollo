@@ -184,7 +184,7 @@ describe('inbox page', () => {
       'Title',
       'Album',
       'Tags',
-      'Time',
+      'Length',
     ]);
     expect(el.querySelector('h1')?.textContent?.trim()).toBe('Inbox');
     expect(

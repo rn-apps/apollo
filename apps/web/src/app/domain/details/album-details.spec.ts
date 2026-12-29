@@ -87,4 +87,20 @@ describe('album details', () => {
     expect(bare.title).toBe('Kind of Blue');
     expect(bare.artworkUrl).toBeNull();
   });
+
+  it('S2.9.2: thousands (album)', async () => {
+    const details = firstValueFrom(
+      albumSource.load({ kind: 'album', id: 'a1' }),
+    );
+    await tick();
+    http
+      .expectOne(isAlbum)
+      .flush({ ...album, trackCount: 12338, discCount: 12338 });
+    http.expectOne(isTracks).flush({ items: [] });
+    const facts = (await details).facts;
+    for (const key of ['tracks', 'discs']) {
+      expect(facts.find((f) => f.key === key)?.value).toBe('12,338');
+    }
+    expect(facts.find((f) => f.key === 'year')?.value).toBe('1959');
+  });
 });

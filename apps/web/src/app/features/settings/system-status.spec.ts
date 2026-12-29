@@ -99,7 +99,7 @@ describe('system status', () => {
     expect(text(fixture, 'health')).toBe('Degraded');
     expect(text(fixture, 'version')).toBe('1.2.3');
     expect(text(fixture, 'library-root')).toBe('/music/library');
-    expect(text(fixture, 'tracks')).toBe('1204');
+    expect(text(fixture, 'tracks')).toBe('1,204');
     expect(text(fixture, 'errors')).toBe('7');
     expect(text(fixture, 'check-id3v24')).toBe('Yes');
     expect(text(fixture, 'check-writable')).toBe('Yes');
@@ -138,8 +138,15 @@ describe('system status', () => {
     fake.status.set(fullStatus({ health: 'ok', tracks: 1300 }));
     await settle(fixture);
     expect(text(fixture, 'health')).toBe('OK');
-    expect(text(fixture, 'tracks')).toBe('1300');
+    expect(text(fixture, 'tracks')).toBe('1,300');
     http.verify();
+  });
+
+  it('S2.9.2: thousands (system status)', async () => {
+    fake.status.set(fullStatus({ tracks: 12338, errors: 12338 }));
+    const fixture = await mount();
+    expect(text(fixture, 'tracks')).toBe('12,338');
+    expect(text(fixture, 'errors')).toBe('12,338');
   });
 
   it('S12.2.3: refresh', async () => {

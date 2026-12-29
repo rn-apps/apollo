@@ -1,6 +1,6 @@
 import { defer, from, map } from 'rxjs';
 import { albumsGet, albumTracksList, type AlbumOut } from '../../api/client';
-import { duration, MISSING } from '../../core/format';
+import { duration, grouped, MISSING } from '../../core/format';
 import { trackArtworkUrl } from '../media/artwork';
 import { Details, DetailsSource, fact, ItemTarget } from './details';
 
@@ -16,8 +16,8 @@ export function albumDetails(
       fact('albumartist', 'Album artist', album.albumartist),
       fact('year', 'Year', album.year),
       fact('genre', 'Genre', album.genre),
-      fact('tracks', 'Tracks', album.trackCount),
-      fact('discs', 'Discs', album.discCount),
+      fact('tracks', 'Tracks', grouped(album.trackCount)),
+      fact('discs', 'Discs', grouped(album.discCount)),
       fact('length', 'Length', duration(album.totalLength)),
       fact('formats', 'Formats', album.formats.join(', ')),
     ],

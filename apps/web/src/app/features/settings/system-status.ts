@@ -1,3 +1,4 @@
+import { DecimalPipe } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -50,6 +51,7 @@ const onOff = (value: boolean | null) => {
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
+    DecimalPipe,
     RelativePipe,
     RnfButton,
     RnfStateBlock,
@@ -98,11 +100,11 @@ const onOff = (value: boolean | null) => {
             </div>
             <div>
               <dt class="text-xs text-muted">Tracks</dt>
-              <dd data-testid="tracks">{{ s.tracks }}</dd>
+              <dd data-testid="tracks">{{ s.tracks | number }}</dd>
             </div>
             <div>
               <dt class="text-xs text-muted">Errors</dt>
-              <dd data-testid="errors">{{ s.errors }}</dd>
+              <dd data-testid="errors">{{ s.errors | number }}</dd>
             </div>
             @if (s.checks; as c) {
               <div>

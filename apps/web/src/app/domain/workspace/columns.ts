@@ -69,12 +69,12 @@ export const COLUMN_SETS: Readonly<
   Record<ColumnSetName, readonly WorkspaceColumn[]>
 > = {
   library: [
-    fixed(title('2fr')),
-    text('album', 'Album', '1fr'),
-    col('year', 'Year', 'number', '72px', true, 'end'),
-    col('genres', 'Genres', 'list', '1fr', false, 'start'),
-    col('bitrate', 'Bitrate', 'bitrate', '96px', true, 'end'),
-    col('length', 'Time', 'duration', '72px', true, 'end'),
+    fixed(title('5fr')),
+    text('album', 'Album', '2fr'),
+    col('year', 'Year', 'number', '64px', true, 'end'),
+    col('genres', 'Genre', 'list', '2fr', false, 'start'),
+    col('bitrate', 'Bitrate', 'bitrate', '96px', true, 'end', false),
+    col('length', 'Length', 'duration', '72px', true, 'end'),
     text('artist', 'Artist', '1fr', false),
     text('format', 'Format', '80px', false),
     text('albumartist', 'Album artist', '1fr', false),
@@ -90,7 +90,7 @@ export const COLUMN_SETS: Readonly<
     fixed(title('2fr')),
     text('album', 'Album', '1fr'),
     col('check', 'Tags', 'check', '220px', false, 'start'),
-    col('length', 'Time', 'duration', '72px', true, 'end'),
+    col('length', 'Length', 'duration', '72px', true, 'end'),
     text('name', 'File name', '1fr', false),
     text('format', 'Format', '80px', false),
     col('path', 'Path', 'path', '2fr', true, 'start', false),
@@ -99,7 +99,7 @@ export const COLUMN_SETS: Readonly<
     col('track', '#', 'number', '56px', true, 'end'),
     col('disc', 'Disc', 'number', '56px', true, 'end'),
     fixed(title('2fr')),
-    text('artist', 'Artist', '1fr'),
+    text('artist', 'Artist', '1fr', false),
     col('length', 'Length', 'duration', '72px', true, 'end'),
   ],
 };

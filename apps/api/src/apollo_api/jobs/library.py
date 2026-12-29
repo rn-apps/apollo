@@ -11,6 +11,7 @@ from rn_forge.sqlalchemy.jobs import JobContext
 
 from apollo_api.index.actor import LibraryActor
 from apollo_api.index.scan import add_paths, audio_paths, untracked_paths
+from apollo_api.jobs.notes import progress_note
 from apollo_api.platform.settings import get_settings
 
 SCAN_BATCH: Final = 50
@@ -27,7 +28,7 @@ async def scan(ctx: JobContext) -> dict[str, int]:
     found = await asyncio.to_thread(audio_paths, root)
     paths = await library.run(lambda lib: untracked_paths(lib, found))
     total = len(paths)
-    await ctx.progress(0, total, f"0 of {total}")
+    await ctx.progress(0, total, progress_note(0, total))
     added = 0
     unreadable = 0
     for start in range(0, total, SCAN_BATCH):
@@ -37,7 +38,7 @@ async def scan(ctx: JobContext) -> dict[str, int]:
         added += counts.added
         unreadable += counts.unreadable
         done = start + len(batch)
-        await ctx.progress(done, total, f"{done} of {total}")
+        await ctx.progress(done, total, progress_note(done, total))
     _LOG.info(
         "scan finished | found={} | added={} | unreadable={}",
         len(found),

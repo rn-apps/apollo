@@ -58,7 +58,7 @@ import {
 import { firstValueFrom, skip } from 'rxjs';
 import { fromCursorPages, refillPages } from '../../core/cursor-source';
 import type { ApolloKey } from '../../core/live/invalidation-keys';
-import { DurationPipe, MISSING } from '../../core/format';
+import { DurationPipe, grouped, MISSING } from '../../core/format';
 import { urlState } from '../../core/url-state';
 import { Viewport } from '../../core/viewport';
 import { BULK_ADAPTERS } from '../bulk-edit/bulk';
@@ -252,7 +252,7 @@ export const PLAY_ALL_LIMIT = 500;
             <rnf-selection-chip
               class="[--rnf-accent:var(--rnf-text)]"
               [count]="count()"
-              [label]="count() + ' selected'"
+              [label]="(count() | number) + ' selected'"
               clearLabel="Clear selection"
               (cleared)="selection.clear()" />
             @if (shows('edit')) {
@@ -263,7 +263,7 @@ export const PLAY_ALL_LIMIT = 500;
                 [disabled]="!editCapability().available"
                 [disabledReason]="editCapability().reason"
                 (click)="editCapability().available && edit()">
-                Edit {{ count() }}
+                Edit {{ count() | number }}
               </button>
             }
             @if (shows('play')) {
@@ -272,7 +272,7 @@ export const PLAY_ALL_LIMIT = 500;
                 rnfButton
                 rnfToolbarItem
                 (click)="playSelected()">
-                Play {{ count() }}
+                Play {{ count() | number }}
               </button>
             }
             @for (action of orderedActions(); track action.id) {
@@ -366,13 +366,16 @@ export const PLAY_ALL_LIMIT = 500;
                   data-testid="title-cell"
                   class="flex w-full min-w-0 items-center gap-2">
                   <div class="min-w-0 flex-1 leading-tight">
-                    <span class="block truncate font-semibold text-fg">{{
-                      title(row)
-                    }}</span>
+                    <span
+                      class="block truncate font-semibold text-fg"
+                      [title]="title(row)"
+                      >{{ title(row) }}</span
+                    >
                     @if (filled(row.values['artist']); as artist) {
                       <div
                         data-testid="title-artist"
-                        class="truncate text-xs text-muted">
+                        class="truncate text-xs text-muted"
+                        [title]="artist">
                         {{ artist }}
                       </div>
                     }
@@ -380,7 +383,7 @@ export const PLAY_ALL_LIMIT = 500;
                   @if (filled(row.values['format']); as format) {
                     <rnf-status-badge
                       class="flex-none"
-                      tone="neutral"
+                      tone="info"
                       [label]="format" />
                   }
                 </div>
@@ -403,14 +406,23 @@ export const PLAY_ALL_LIMIT = 500;
                   @case ('duration') {
                     {{ number(value) | duration }}
                   }
+                  @case ('text') {
+                    <span class="min-w-0 truncate" [title]="value">{{
+                      value
+                    }}</span>
+                  }
                   @case ('list') {
-                    {{ listText(value) }}
+                    <span class="min-w-0 truncate" [title]="listText(value)">{{
+                      listText(value)
+                    }}</span>
                   }
                   @case ('bitrate') {
                     {{ kbps(value) }}
                   }
                   @case ('path') {
-                    <span class="font-mono">{{ value }}</span>
+                    <span class="min-w-0 truncate font-mono" [title]="value">{{
+                      value
+                    }}</span>
                   }
                   @default {
                     {{ value }}
@@ -824,7 +836,7 @@ export class Workspace implements OnInit {
       this.player.play(items.map(playerItem));
       if (totalSize && totalSize > PLAY_ALL_LIMIT) {
         this.toasts.show({
-          message: `Playing the first ${PLAY_ALL_LIMIT} of ${totalSize}`,
+          message: `Playing the first ${PLAY_ALL_LIMIT} of ${grouped(totalSize)}`,
           tone: 'info',
         });
       }

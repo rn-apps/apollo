@@ -9,6 +9,7 @@ from rn_forge.sqlalchemy.jobs import JobContext
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from apollo_api.index.actor import LibraryActor
+from apollo_api.jobs.notes import progress_note
 from apollo_api.platform.settings import get_settings
 from apollo_api.workflows.audit import AuditBatch
 from apollo_api.workflows.bulk_edit import Operation, plan_bulk_edit
@@ -46,5 +47,5 @@ async def bulk_edit(ctx: JobContext) -> dict[str, Any]:
                 changed += 1
             else:
                 failed.append({"id": item.id, "reason": error})
-            await ctx.progress(done, total, f"{done} of {total}")
+            await ctx.progress(done, total, progress_note(done, total))
     return {"batchId": batch.id, "changed": changed, "failed": failed}

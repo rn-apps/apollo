@@ -156,7 +156,13 @@ const PHONE_COLUMNS: GridColumnState[] = [
           (rowActivate)="frame.activate(itemOf($event.row))">
           <rnf-grid-column id="albumartist" header="Album artist" width="1fr">
             <ng-template [rnfGridCell]="list" let-row>
-              {{ row.albumartist ?? missing }}
+              @if ((row.albumartist ?? null) !== null) {
+                <span class="min-w-0 truncate" [title]="row.albumartist">{{
+                  row.albumartist
+                }}</span>
+              } @else {
+                {{ missing }}
+              }
             </ng-template>
           </rnf-grid-column>
           <rnf-grid-column
@@ -170,20 +176,23 @@ const PHONE_COLUMNS: GridColumnState[] = [
                   <a
                     class="block truncate font-semibold text-fg hover:underline focus-visible:underline"
                     data-testid="album-link"
+                    [title]="row.album"
                     [routerLink]="['/albums', row.id]"
                     (click)="$event.stopPropagation()"
                     >{{ row.album }}</a
                   >
                   <div
                     data-testid="album-line"
-                    class="truncate text-xs text-muted">
+                    class="truncate text-xs text-muted"
+                    [title]="line(row)">
                     {{ line(row) }}
                   </div>
                 </div>
               } @else {
                 <a
-                  class="font-semibold text-fg hover:underline focus-visible:underline"
+                  class="min-w-0 truncate font-semibold text-fg hover:underline focus-visible:underline"
                   data-testid="album-link"
+                  [title]="row.album"
                   [routerLink]="['/albums', row.id]"
                   (click)="$event.stopPropagation()"
                   >{{ row.album }}</a
@@ -203,7 +212,13 @@ const PHONE_COLUMNS: GridColumnState[] = [
           </rnf-grid-column>
           <rnf-grid-column id="genre" header="Genre" width="160px">
             <ng-template [rnfGridCell]="list" let-row>
-              {{ row.genre ?? missing }}
+              @if ((row.genre ?? null) !== null) {
+                <span class="min-w-0 truncate" [title]="row.genre">{{
+                  row.genre
+                }}</span>
+              } @else {
+                {{ missing }}
+              }
             </ng-template>
           </rnf-grid-column>
           <rnf-grid-column
@@ -213,7 +228,7 @@ const PHONE_COLUMNS: GridColumnState[] = [
             align="end"
             [sortable]="true">
             <ng-template [rnfGridCell]="list" let-row>
-              {{ row.trackCount }}
+              {{ row.trackCount | number }}
             </ng-template>
           </rnf-grid-column>
           <rnf-grid-column
@@ -222,7 +237,7 @@ const PHONE_COLUMNS: GridColumnState[] = [
             width="96px"
             align="end">
             <ng-template [rnfGridCell]="list" let-row>
-              {{ row.discCount }}
+              {{ row.discCount | number }}
             </ng-template>
           </rnf-grid-column>
           <ng-template rnfGridEmpty>

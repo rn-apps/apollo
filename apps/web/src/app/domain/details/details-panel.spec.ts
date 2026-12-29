@@ -123,7 +123,7 @@ describe('details panel', () => {
       'Artist',
       'Album',
       'Format',
-      'Duration',
+      'Length',
       'Quality',
       'Path',
     ]);
@@ -332,5 +332,27 @@ describe('details panel', () => {
     await p.show(trackTarget);
     expect(p.button('Play')).toBeUndefined();
     expect(p.button('Edit')).toBeDefined();
+  });
+
+  it('S2.9.2: panel actions', async () => {
+    const p = media();
+    await p.show(trackTarget);
+    const after = (a: string, b: Element) =>
+      p.el.querySelector(a)!.compareDocumentPosition(b) &
+      Node.DOCUMENT_POSITION_FOLLOWING;
+    const play = p.button('Play')!;
+    expect(after('h2', play)).toBeTruthy();
+    expect(after('dl', play)).toBeFalsy();
+  });
+
+  it('S2.9.2: panel actions (none)', async () => {
+    const p = custom(() => of(details('Bare')));
+    await p.show(album('a1'));
+    expect(p.title()).toBe('Bare');
+    expect(
+      [...p.el.querySelectorAll('section div')].filter(
+        (d) => d.children.length === 0 && !d.textContent?.trim(),
+      ),
+    ).toEqual([]);
   });
 });

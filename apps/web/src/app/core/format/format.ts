@@ -18,9 +18,14 @@ const pad = (n: number): string => String(n).padStart(2, '0');
 
 const COUNT = new Intl.NumberFormat('en-US');
 
+/** A count with its thousands separated: "12,338". */
+export function grouped(n: number): string {
+  return COUNT.format(n);
+}
+
 /** A count with its noun, plural but for one: "12,338 tracks". */
 export function counted(n: number, noun: string): string {
-  return `${COUNT.format(n)} ${noun}${n === 1 ? '' : 's'}`;
+  return `${grouped(n)} ${noun}${n === 1 ? '' : 's'}`;
 }
 
 /** Formats whole seconds as `m:ss` or `h:mm:ss`. */

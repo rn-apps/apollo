@@ -7,6 +7,7 @@ import {
 import { Router } from '@angular/router';
 import { RnfButton, RnfModals, RnfToasts } from '@rn-forge/ng-tailwind';
 import { firstValueFrom } from 'rxjs';
+import { grouped } from '../../core/format';
 import { LiveState } from '../../core/live/live-state';
 import { urlState } from '../../core/url-state';
 import { mediaCapabilities } from '../../domain/media/capabilities';
@@ -67,7 +68,7 @@ export class InboxPage {
   protected readonly actions: readonly WorkspaceAction[] = [
     {
       id: 'promote',
-      label: (count) => `Promote ${count}`,
+      label: (count) => `Promote ${grouped(count)}`,
       variant: 'primary',
       // Promotion needs what a tag write needs: `library_mutation`.
       capability: () => mediaCapabilities(this.live.status()).tags,
@@ -75,7 +76,7 @@ export class InboxPage {
     },
     {
       id: 'discard',
-      label: (count) => `Discard ${count}`,
+      label: (count) => `Discard ${grouped(count)}`,
       variant: 'danger',
       capability: () => ({ available: true }),
       run: (targets) => void this.discard.run(targets),

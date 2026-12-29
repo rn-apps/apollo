@@ -18,4 +18,15 @@ describe('facet details', () => {
     expect(details.actions).toEqual(['open']);
     expect('artworkUrl' in details).toBe(false);
   });
+
+  it('S2.9.2: thousands (facet)', () => {
+    const { facts } = facetDetails('Jazz', {
+      field: 'genres',
+      value: 'Jazz',
+      trackCount: 12338,
+      albumCount: 12338,
+      totalLength: 1,
+    });
+    expect(facts.slice(0, 2).map((f) => f.value)).toEqual(['12,338', '12,338']);
+  });
 });

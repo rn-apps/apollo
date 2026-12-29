@@ -204,7 +204,6 @@ describe('album page', () => {
       '#',
       'Disc',
       'Title',
-      'Artist',
       'Length',
     ]);
     expect(titles()).toEqual([

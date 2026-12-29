@@ -8,6 +8,7 @@ from typing import Any
 
 from rn_forge.sqlalchemy.jobs import JobContext
 
+from apollo_api.jobs.notes import progress_note
 from apollo_api.platform.settings import get_settings
 from apollo_api.workflows.intake import copy_file, new_folder
 
@@ -30,7 +31,7 @@ async def intake(ctx: JobContext) -> dict[str, Any]:
             failed.append({"path": file["source"], "reason": str(exc.strerror or exc)})
         else:
             copied += 1
-        await ctx.progress(done, total, f"{done} of {total}")
+        await ctx.progress(done, total, progress_note(done, total))
     return {
         "folder": None if folder is None else folder.name,
         "copied": copied,

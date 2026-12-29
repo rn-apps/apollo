@@ -91,7 +91,7 @@ function shown(el: HTMLElement) {
     return {
       value: a.textContent?.trim(),
       href: a.getAttribute('href'),
-      count: Number(count?.textContent),
+      count: Number(count?.textContent?.replace(/,/g, '')),
     };
   });
 }
@@ -116,6 +116,19 @@ describe('facet view', () => {
     expect(input.labels?.[0]).toBe(field.querySelector('label'));
     expect(field.classList).toContain('max-w-[480px]');
     expect(field.classList).toContain('rnf-field-label-hidden');
+  });
+
+  it('S2.9.2: thousands (facet view)', async () => {
+    for (const variant of ['list', 'table'] as const) {
+      TestBed.resetTestingModule();
+      const { el } = await mount({
+        variant,
+        rows: [{ value: 'Rock', count: 12338 }],
+      });
+      expect(
+        el.querySelector('[data-testid=facet-count]')?.textContent?.trim(),
+      ).toBe('12,338');
+    }
   });
 
   it('S4.6.1: variants', async () => {

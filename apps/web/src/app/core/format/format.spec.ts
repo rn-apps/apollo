@@ -7,6 +7,7 @@ import {
   quality,
   relative,
   time,
+  grouped,
 } from './format';
 
 const bad = [null, undefined, NaN, -1, Infinity];
@@ -92,5 +93,9 @@ describe('format', () => {
     expect(elapsed(3900)).toBe('1 h 5 min');
     expect(elapsed(7200)).toBe('2 h');
     expect(elapsed(NaN)).toBe(MISSING);
+  });
+
+  it('S2.9.2: thousands (format)', () => {
+    expect([999, 1000, 12338].map(grouped)).toEqual(['999', '1,000', '12,338']);
   });
 });
