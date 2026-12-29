@@ -159,7 +159,6 @@ export const NAV_SECTIONS: NavSection[] = [
         href: '/maintenance',
         label: 'Maintenance',
         icon: [...ICONS.maintenance],
-        unbuilt: true,
       },
       { href: '/settings', label: 'Settings', icon: [...ICONS.settings] },
     ],

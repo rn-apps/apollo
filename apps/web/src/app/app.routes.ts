@@ -100,8 +100,16 @@ export const appRoutes: Route[] = [
         ),
     },
   ]),
-  ...['playlists', 'playlists/:id', 'history', 'apple', 'maintenance'].map(
-    (path): Route => ({ path, loadComponent: placeholder }),
-  ),
+  {
+    path: 'maintenance',
+    loadComponent: () =>
+      import('./features/maintenance/maintenance-page').then(
+        (m) => m.MaintenancePage,
+      ),
+  },
+  ...['playlists', 'playlists/:id', 'history', 'apple'].map((path): Route => ({
+    path,
+    loadComponent: placeholder,
+  })),
   { path: '**', redirectTo: '' },
 ];
