@@ -6,7 +6,7 @@ from collections.abc import Mapping
 from dataclasses import dataclass
 from functools import partial
 from pathlib import Path
-from typing import Final, cast
+from typing import Any, Final, cast
 
 from beets.library import Library
 from sqlalchemy import select
@@ -273,13 +273,19 @@ def _check(
         if entry.op == AuditOp.PLAYLIST_WRITE:
             plan.items.append(_playlist_item(lib, entry, playlists[entry.id][0]))
             continue
-        is_tag = entry.op == AuditOp.TAG_WRITE
+        before: dict[str, Any] = {}
+        after: dict[str, Any] = {}
+        if entry.op == AuditOp.TAG_WRITE:
+            before = dict(entry.tags_after or {})
+            after = dict(entry.tags_before or {})
+        elif entry.op == AuditOp.ITEM_ADD:
+            before, after = {"file": entry.path_after}, {"file": None}
         plan.items.append(
             PlanItemOut(
                 id=entry.item_id or 0,
                 path=path or entry.path_before or "",
-                before=dict(entry.tags_after or {}) if is_tag else {},
-                after=dict(entry.tags_before or {}) if is_tag else {},
+                before=before,
+                after=after,
                 relocation=_relocation(entry),
             )
         )

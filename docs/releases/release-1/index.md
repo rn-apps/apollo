@@ -106,7 +106,7 @@ release is cut.
 | [F13.5 — Apple stats import](../../specs/epics/E11-E20/E13-playlists-and-apple-music/F13.5-apple-stats-import.md) | E13 | Active |
 | [F13.6 — Playlist import job](../../specs/epics/E11-E20/E13-playlists-and-apple-music/F13.6-playlist-import-job.md) | E13 | New |
 | [F13.7 — Push to Music.app](../../specs/epics/E11-E20/E13-playlists-and-apple-music/F13.7-push-to-apple.md) | E13 | New |
-| [F14.1 — Audit log](../../specs/epics/E11-E20/E14-audit-and-maintenance/F14.1-audit-log.md) | E14 | New |
+| [F14.1 — Audit log](../../specs/epics/E11-E20/E14-audit-and-maintenance/F14.1-audit-log.md) | E14 | Active |
 | [F14.2 — Batch undo](../../specs/epics/E11-E20/E14-audit-and-maintenance/F14.2-batch-undo.md) | E14 | Closed |
 | [F14.3 — History page](../../specs/epics/E11-E20/E14-audit-and-maintenance/F14.3-history-page.md) | E14 | New |
 | [F14.4 — Maintenance page](../../specs/epics/E11-E20/E14-audit-and-maintenance/F14.4-maintenance-page.md) | E14 | New |

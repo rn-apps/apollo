@@ -497,11 +497,151 @@ export type AttentionOut = {
 };
 
 /**
+ * AuditBatchOut
+ *
+ * One batch with its counts.
+ */
+export type AuditBatchOut = {
+    /**
+     * Batchid
+     */
+    batchId: string;
+    /**
+     * Createdat
+     */
+    createdAt: string;
+    /**
+     * Entrycount
+     */
+    entryCount: number;
+    /**
+     * Failedcount
+     */
+    failedCount: number;
+    job: AuditJobOut | null;
+    /**
+     * Ops
+     */
+    ops: {
+        [key: string]: number;
+    };
+    /**
+     * Undoablecount
+     */
+    undoableCount: number;
+    /**
+     * Undonecount
+     */
+    undoneCount: number;
+};
+
+/**
+ * AuditEntryOut
+ *
+ * One audited act as the API shows it.
+ */
+export type AuditEntryOut = {
+    /**
+     * Backuppath
+     */
+    backupPath: string | null;
+    /**
+     * Batchid
+     */
+    batchId: string;
+    /**
+     * Createdat
+     */
+    createdAt: string;
+    /**
+     * Error
+     */
+    error: string | null;
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Itemid
+     */
+    itemId: number | null;
+    /**
+     * Jobid
+     */
+    jobId: string | null;
+    /**
+     * Op
+     */
+    op: string;
+    /**
+     * Pathafter
+     */
+    pathAfter: string | null;
+    /**
+     * Pathbefore
+     */
+    pathBefore: string | null;
+    /**
+     * Revertsid
+     */
+    revertsId: string | null;
+    state: AuditState;
+    /**
+     * Tagsafter
+     */
+    tagsAfter: {
+        [key: string]: unknown;
+    } | null;
+    /**
+     * Tagsbefore
+     */
+    tagsBefore: {
+        [key: string]: unknown;
+    } | null;
+    /**
+     * Undoerror
+     */
+    undoError: string | null;
+    /**
+     * Undoneat
+     */
+    undoneAt: string | null;
+};
+
+/**
+ * AuditJobOut
+ *
+ * The job that made a batch.
+ */
+export type AuditJobOut = {
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Progressnote
+     */
+    progressNote: string | null;
+    state: JobState;
+    /**
+     * Type
+     */
+    type: string;
+};
+
+/**
  * AuditOp
  *
  * Mutation categories with operation-specific undo behavior.
  */
 export type AuditOp = 'tag_write' | 'file_move' | 'file_replace' | 'item_add' | 'item_remove' | 'inbox_promote' | 'export' | 'playlist_write' | 'annotation_write';
+
+/**
+ * AuditState
+ *
+ * Where an audited act stands: committed before, then done or failed.
+ */
+export type AuditState = 'pending' | 'done' | 'failed';
 
 /**
  * BatchOut
@@ -1875,6 +2015,42 @@ export type PageAppleStatOut = {
      * Items
      */
     items: Array<AppleStatOut>;
+    /**
+     * Nextpagetoken
+     */
+    nextPageToken: string | null;
+    /**
+     * Totalsize
+     */
+    totalSize?: number | null;
+};
+
+/**
+ * Page[AuditBatchOut]
+ */
+export type PageAuditBatchOut = {
+    /**
+     * Items
+     */
+    items: Array<AuditBatchOut>;
+    /**
+     * Nextpagetoken
+     */
+    nextPageToken: string | null;
+    /**
+     * Totalsize
+     */
+    totalSize?: number | null;
+};
+
+/**
+ * Page[AuditEntryOut]
+ */
+export type PageAuditEntryOut = {
+    /**
+     * Items
+     */
+    items: Array<AuditEntryOut>;
     /**
      * Nextpagetoken
      */
@@ -4939,6 +5115,198 @@ export type AppleStatusGetResponses = {
 };
 
 export type AppleStatusGetResponse = AppleStatusGetResponses[keyof AppleStatusGetResponses];
+
+export type AuditListData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * Batchid
+         */
+        batchId?: string | null;
+        /**
+         * Itemid
+         */
+        itemId?: number | null;
+        /**
+         * Pagesize
+         *
+         * Requested page size. Above 500 it is clamped to 500.
+         */
+        pageSize?: number | null;
+        /**
+         * Pagetoken
+         *
+         * The previous page's `nextPageToken`. Absent for the first page.
+         */
+        pageToken?: string | null;
+    };
+    url: '/v1/audit';
+};
+
+export type AuditListErrors = {
+    /**
+     * Bad Request
+     */
+    400: ProblemDetail;
+    /**
+     * Unauthorized
+     */
+    401: ProblemDetail;
+    /**
+     * Forbidden
+     */
+    403: ProblemDetail;
+    /**
+     * Not Found
+     */
+    404: ProblemDetail;
+    /**
+     * Conflict
+     */
+    409: ProblemDetail;
+    /**
+     * Precondition Failed
+     */
+    412: ProblemDetail;
+    /**
+     * Content Too Large
+     */
+    413: ProblemDetail;
+    /**
+     * Unsupported Media Type
+     */
+    415: ProblemDetail;
+    /**
+     * Unprocessable Content
+     */
+    422: ProblemDetail;
+    /**
+     * Precondition Required
+     */
+    428: ProblemDetail;
+    /**
+     * Too Many Requests
+     */
+    429: ProblemDetail;
+    /**
+     * Internal Server Error
+     */
+    500: ProblemDetail;
+    /**
+     * Bad Gateway
+     */
+    502: ProblemDetail;
+    /**
+     * Service Unavailable
+     */
+    503: ProblemDetail;
+};
+
+export type AuditListError = AuditListErrors[keyof AuditListErrors];
+
+export type AuditListResponses = {
+    /**
+     * Successful Response
+     */
+    200: PageAuditEntryOut;
+};
+
+export type AuditListResponse = AuditListResponses[keyof AuditListResponses];
+
+export type AuditBatchesListData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * Jobid
+         */
+        jobId?: string | null;
+        /**
+         * Pagesize
+         *
+         * Requested page size. Above 500 it is clamped to 500.
+         */
+        pageSize?: number | null;
+        /**
+         * Pagetoken
+         *
+         * The previous page's `nextPageToken`. Absent for the first page.
+         */
+        pageToken?: string | null;
+    };
+    url: '/v1/audit/batches';
+};
+
+export type AuditBatchesListErrors = {
+    /**
+     * Bad Request
+     */
+    400: ProblemDetail;
+    /**
+     * Unauthorized
+     */
+    401: ProblemDetail;
+    /**
+     * Forbidden
+     */
+    403: ProblemDetail;
+    /**
+     * Not Found
+     */
+    404: ProblemDetail;
+    /**
+     * Conflict
+     */
+    409: ProblemDetail;
+    /**
+     * Precondition Failed
+     */
+    412: ProblemDetail;
+    /**
+     * Content Too Large
+     */
+    413: ProblemDetail;
+    /**
+     * Unsupported Media Type
+     */
+    415: ProblemDetail;
+    /**
+     * Unprocessable Content
+     */
+    422: ProblemDetail;
+    /**
+     * Precondition Required
+     */
+    428: ProblemDetail;
+    /**
+     * Too Many Requests
+     */
+    429: ProblemDetail;
+    /**
+     * Internal Server Error
+     */
+    500: ProblemDetail;
+    /**
+     * Bad Gateway
+     */
+    502: ProblemDetail;
+    /**
+     * Service Unavailable
+     */
+    503: ProblemDetail;
+};
+
+export type AuditBatchesListError = AuditBatchesListErrors[keyof AuditBatchesListErrors];
+
+export type AuditBatchesListResponses = {
+    /**
+     * Successful Response
+     */
+    200: PageAuditBatchOut;
+};
+
+export type AuditBatchesListResponse = AuditBatchesListResponses[keyof AuditBatchesListResponses];
 
 export type UndoCreateData = {
     body: UndoIn;

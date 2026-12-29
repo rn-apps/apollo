@@ -31,6 +31,9 @@ Paths are relative to `/v1`. Deprecated routes of the old app (`/searches*`,
 | Audit and maintenance | `GET /audit`, `GET /audit/batches`, `POST /audit/batches/{id}/undo`; `GET /maintenance`, `GET /maintenance/config`, `GET /maintenance/logs/{name}`, `POST /maintenance/caches/rebuild`; prune history and empty trash (new) |
 | System | `GET /status`, `POST /status/refresh`, `GET /dashboard`, `GET`, `PATCH /settings` |
 
+`GET /audit` filters by `batchId` and `itemId`, and `GET /audit/batches` by
+`jobId`.
+
 The kit adds `GET /livez` and `GET /readyz` at the root, outside `/v1`.
 `/health` and the `/api/v1` prefix are gone. Status refresh is
 `POST /status/refresh` (F1.7); the prune and empty-trash routes are E14's.
