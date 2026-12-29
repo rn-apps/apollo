@@ -2,10 +2,11 @@
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from dataclasses import dataclass
 from functools import partial
 from pathlib import Path
-from typing import Final
+from typing import Final, cast
 
 from beets.library import Library
 from sqlalchemy import select
@@ -15,6 +16,13 @@ from apollo_api.index.actor import LibraryActor
 from apollo_api.index.dto import track_out
 from apollo_api.media.artwork import describe_artwork, read_artwork
 from apollo_api.platform.models import AuditEntry, AuditOp, AuditState
+from apollo_api.workflows.annotation_rows import (
+    KEY_COLUMNS,
+    Kind,
+    Row,
+    label,
+    load_row,
+)
 from apollo_api.workflows.audit import EXPORT_UNDO_REFUSED
 from apollo_api.workflows.inbox import read_tags
 from apollo_api.workflows.plans import PlanItemOut, RefusalOut, Relocation, TargetState
@@ -126,10 +134,56 @@ def _relocation(entry: AuditEntry) -> Relocation | None:
     return Relocation.model_validate({"from": source, "to": entry.path_before})
 
 
-def _check(lib: Library, *, entries: list[AuditEntry]) -> UndoPlan:
+def _annotation_kind(entry: AuditEntry) -> Kind:
+    assert entry.path_before is not None
+    return cast(Kind, entry.path_before.split(":")[1])
+
+
+def _annotation_label(entry: AuditEntry) -> str:
+    row = entry.tags_after or entry.tags_before
+    assert row is not None
+    return label(_annotation_kind(entry), row)
+
+
+async def _changed_annotations(
+    sessions: async_sessionmaker[AsyncSession], entries: list[AuditEntry]
+) -> dict[str, str]:
+    """Map each annotation entry that can no longer be reversed to why, newest first."""
+    state: dict[tuple[Kind, str], Row | None] = {}
+    changed: dict[str, str] = {}
+    for entry in entries:
+        if entry.op != AuditOp.ANNOTATION_WRITE:
+            continue
+        kind = _annotation_kind(entry)
+        column = KEY_COLUMNS[kind]
+        written = entry.tags_after or entry.tags_before
+        assert written is not None
+        after_key = str(written[column])
+        before_key = str((entry.tags_before or written)[column])
+        for key in {after_key, before_key}:
+            if (kind, key) not in state:
+                state[kind, key] = await load_row(sessions, kind, key)
+        # A rename's old key may have been annotated again since.
+        taken = before_key != after_key and state[kind, before_key] is not None
+        if taken or state[kind, after_key] != entry.tags_after:
+            changed[entry.id] = (
+                f"{_annotation_label(entry)}: annotation changed since this batch"
+            )
+            continue
+        state[kind, after_key] = None
+        if entry.tags_before is not None:
+            state[kind, before_key] = entry.tags_before
+    return changed
+
+
+def _check(
+    lib: Library, *, entries: list[AuditEntry], annotations: Mapping[str, str]
+) -> UndoPlan:
     """Build the plan for the entries, in the order given."""
     touches_library = any(
-        e.item_id is not None or e.op not in _STAGED_OPS for e in entries
+        e.op != AuditOp.ANNOTATION_WRITE
+        and (e.item_id is not None or e.op not in _STAGED_OPS)
+        for e in entries
     )
     plan = UndoPlan([], [], [], [], touches_library)
     # Entries are newest first, so the first move seen per item is its latest.
@@ -149,12 +203,27 @@ def _check(lib: Library, *, entries: list[AuditEntry]) -> UndoPlan:
         if entry.op in _FILE_OPS and path is not None and Path(path).exists():
             mtime = Path(path).stat().st_mtime_ns
         plan.states.append(TargetState(entry.item_id or 0, path or "", mtime, None))
-        refusal = _refusal(lib, entry, path)
+        is_annotation = entry.op == AuditOp.ANNOTATION_WRITE
+        if is_annotation:
+            message = annotations.get(entry.id)
+            refusal = None if message is None else (CHANGED_SINCE, message)
+        else:
+            refusal = _refusal(lib, entry, path)
         if refusal is not None:
             plan.refusals.append(
                 RefusalOut(id=entry.item_id or 0, code=refusal[0], message=refusal[1])
             )
             plan.refused.append(entry.id)
+            continue
+        if is_annotation:
+            plan.items.append(
+                PlanItemOut(
+                    id=0,
+                    path=_annotation_label(entry),
+                    before=dict(entry.tags_after or {}),
+                    after=dict(entry.tags_before or {}),
+                )
+            )
             continue
         is_tag = entry.op == AuditOp.TAG_WRITE
         plan.items.append(
@@ -197,4 +266,5 @@ async def plan_undo(
                 )
             ).scalars()
         )
-    return await library.run(partial(_check, entries=entries))
+    annotations = await _changed_annotations(sessions, entries)
+    return await library.run(partial(_check, entries=entries, annotations=annotations))

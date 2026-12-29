@@ -85,7 +85,6 @@ class ArtistAnnotation(Base):
     born: Mapped[str | None] = mapped_column(String, default=None)
     died: Mapped[str | None] = mapped_column(String, default=None)
     country: Mapped[str | None] = mapped_column(String, default=None)
-    mb_artistid: Mapped[str | None] = mapped_column(String, default=None)
     avatar_path: Mapped[str | None] = mapped_column(String, default=None)
     notes: Mapped[str | None] = mapped_column(Text, default=None)
     no_split: Mapped[bool] = mapped_column(default=False)

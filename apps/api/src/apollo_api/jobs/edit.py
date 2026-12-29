@@ -11,9 +11,11 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 from apollo_api.index.actor import LibraryActor
 from apollo_api.jobs.notes import progress_note
 from apollo_api.platform.settings import get_settings
+from apollo_api.workflows.annotations import follow_renames
 from apollo_api.workflows.audit import AuditBatch
 from apollo_api.workflows.bulk_edit import Operation, plan_bulk_edit
 from apollo_api.workflows.edit_apply import apply_item
+from apollo_api.workflows.plans import PlanItemOut
 from apollo_api.workflows.scope import items_by_id
 
 _OPERATIONS: TypeAdapter[list[Operation]] = TypeAdapter(list[Operation])
@@ -32,7 +34,7 @@ async def bulk_edit(ctx: JobContext) -> dict[str, Any]:
         {"id": r.id, "reason": r.message} for r in plan.refusals
     ]
     total = len(plan.items)
-    changed = 0
+    applied: list[PlanItemOut] = []
     async with AuditBatch(sessions, job_id=ctx.job_id) as batch:
         for done, item in enumerate(plan.items, start=1):
             await ctx.checkpoint()
@@ -44,8 +46,9 @@ async def bulk_edit(ctx: JobContext) -> dict[str, Any]:
                 settings=get_settings(),
             )
             if error is None:
-                changed += 1
+                applied.append(item)
             else:
                 failed.append({"id": item.id, "reason": error})
             await ctx.progress(done, total, progress_note(done, total))
-    return {"batchId": batch.id, "changed": changed, "failed": failed}
+        await follow_renames(batch, applied, sessions=sessions, library=library)
+    return {"batchId": batch.id, "changed": len(applied), "failed": failed}

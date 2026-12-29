@@ -61,6 +61,18 @@ export type AlbumOut = {
 };
 
 /**
+ * AnnotationApplyOut
+ *
+ * The audit batch an applied annotation change made.
+ */
+export type AnnotationApplyOut = {
+    /**
+     * Batchid
+     */
+    batchId: string;
+};
+
+/**
  * AppendOp
  *
  * Add `value` to a list field, if absent.
@@ -92,6 +104,106 @@ export type ApplyOut = {
     batchId: string;
     track: TrackOut;
 };
+
+/**
+ * ArtistAnnotationIn
+ *
+ * The whole annotation to store; a dry run unless `dry_run` is false.
+ */
+export type ArtistAnnotationIn = {
+    artistType?: ArtistTypeName;
+    /**
+     * Avatarpath
+     */
+    avatarPath?: string | null;
+    /**
+     * Born
+     */
+    born?: string | null;
+    /**
+     * Country
+     */
+    country?: string | null;
+    /**
+     * Died
+     */
+    died?: string | null;
+    /**
+     * Dryrun
+     */
+    dryRun?: boolean;
+    /**
+     * Nosplit
+     */
+    noSplit?: boolean;
+    /**
+     * Notes
+     */
+    notes?: string | null;
+    /**
+     * Plantoken
+     */
+    planToken?: string | null;
+    /**
+     * Sortname
+     */
+    sortName?: string | null;
+};
+
+/**
+ * ArtistAnnotationOut
+ *
+ * One artist's annotation, or the defaults when there is none.
+ */
+export type ArtistAnnotationOut = {
+    artistType: ArtistTypeName;
+    /**
+     * Avatarpath
+     */
+    avatarPath: string | null;
+    /**
+     * Born
+     */
+    born: string | null;
+    /**
+     * Country
+     */
+    country: string | null;
+    /**
+     * Died
+     */
+    died: string | null;
+    /**
+     * Displayname
+     */
+    displayName: string;
+    /**
+     * Exists
+     */
+    exists: boolean;
+    /**
+     * Key
+     */
+    key: string;
+    /**
+     * Nosplit
+     */
+    noSplit: boolean;
+    /**
+     * Notes
+     */
+    notes: string | null;
+    /**
+     * Sortname
+     */
+    sortName: string | null;
+    /**
+     * Updatedat
+     */
+    updatedAt: string | null;
+};
+
+export type ArtistTypeName = 'unknown' | 'solo' | 'duo' | 'band' | 'troupe' | 'orchestra';
 
 /**
  * ArtworkSize
@@ -2418,6 +2530,269 @@ export type AlbumTracksListResponses = {
 };
 
 export type AlbumTracksListResponse = AlbumTracksListResponses[keyof AlbumTracksListResponses];
+
+export type AnnotationsArtistGetData = {
+    body?: never;
+    path: {
+        /**
+         * Name
+         */
+        name: string;
+    };
+    query?: never;
+    url: '/v1/annotations/artists/{name}';
+};
+
+export type AnnotationsArtistGetErrors = {
+    /**
+     * Bad Request
+     */
+    400: ProblemDetail;
+    /**
+     * Unauthorized
+     */
+    401: ProblemDetail;
+    /**
+     * Forbidden
+     */
+    403: ProblemDetail;
+    /**
+     * Not Found
+     */
+    404: ProblemDetail;
+    /**
+     * Conflict
+     */
+    409: ProblemDetail;
+    /**
+     * Precondition Failed
+     */
+    412: ProblemDetail;
+    /**
+     * Content Too Large
+     */
+    413: ProblemDetail;
+    /**
+     * Unsupported Media Type
+     */
+    415: ProblemDetail;
+    /**
+     * Unprocessable Content
+     */
+    422: ProblemDetail;
+    /**
+     * Precondition Required
+     */
+    428: ProblemDetail;
+    /**
+     * Too Many Requests
+     */
+    429: ProblemDetail;
+    /**
+     * Internal Server Error
+     */
+    500: ProblemDetail;
+    /**
+     * Bad Gateway
+     */
+    502: ProblemDetail;
+    /**
+     * Service Unavailable
+     */
+    503: ProblemDetail;
+};
+
+export type AnnotationsArtistGetError = AnnotationsArtistGetErrors[keyof AnnotationsArtistGetErrors];
+
+export type AnnotationsArtistGetResponses = {
+    /**
+     * Successful Response
+     */
+    200: ArtistAnnotationOut;
+};
+
+export type AnnotationsArtistGetResponse = AnnotationsArtistGetResponses[keyof AnnotationsArtistGetResponses];
+
+export type AnnotationsArtistSaveData = {
+    body: ArtistAnnotationIn;
+    path: {
+        /**
+         * Name
+         */
+        name: string;
+    };
+    query?: never;
+    url: '/v1/annotations/artists/{name}';
+};
+
+export type AnnotationsArtistSaveErrors = {
+    /**
+     * Bad Request
+     */
+    400: ProblemDetail;
+    /**
+     * Unauthorized
+     */
+    401: ProblemDetail;
+    /**
+     * Forbidden
+     */
+    403: ProblemDetail;
+    /**
+     * Not Found
+     */
+    404: ProblemDetail;
+    /**
+     * Conflict
+     */
+    409: ProblemDetail;
+    /**
+     * Precondition Failed
+     */
+    412: ProblemDetail;
+    /**
+     * Content Too Large
+     */
+    413: ProblemDetail;
+    /**
+     * Unsupported Media Type
+     */
+    415: ProblemDetail;
+    /**
+     * Unprocessable Content
+     */
+    422: ProblemDetail;
+    /**
+     * Precondition Required
+     */
+    428: ProblemDetail;
+    /**
+     * Too Many Requests
+     */
+    429: ProblemDetail;
+    /**
+     * Internal Server Error
+     */
+    500: ProblemDetail;
+    /**
+     * Bad Gateway
+     */
+    502: ProblemDetail;
+    /**
+     * Service Unavailable
+     */
+    503: ProblemDetail;
+};
+
+export type AnnotationsArtistSaveError = AnnotationsArtistSaveErrors[keyof AnnotationsArtistSaveErrors];
+
+export type AnnotationsArtistSaveResponses = {
+    /**
+     * Response Annotationsartistsave
+     *
+     * Successful Response
+     */
+    200: PlanOut | AnnotationApplyOut;
+};
+
+export type AnnotationsArtistSaveResponse = AnnotationsArtistSaveResponses[keyof AnnotationsArtistSaveResponses];
+
+export type AnnotationsDeleteData = {
+    body?: never;
+    path: {
+        /**
+         * Kind
+         */
+        kind: 'artist' | 'album';
+        /**
+         * Key
+         */
+        key: string;
+    };
+    query?: {
+        /**
+         * Dryrun
+         */
+        dryRun?: boolean;
+        /**
+         * Plantoken
+         */
+        planToken?: string | null;
+    };
+    url: '/v1/annotations/{kind}/{key}';
+};
+
+export type AnnotationsDeleteErrors = {
+    /**
+     * Bad Request
+     */
+    400: ProblemDetail;
+    /**
+     * Unauthorized
+     */
+    401: ProblemDetail;
+    /**
+     * Forbidden
+     */
+    403: ProblemDetail;
+    /**
+     * Not Found
+     */
+    404: ProblemDetail;
+    /**
+     * Conflict
+     */
+    409: ProblemDetail;
+    /**
+     * Precondition Failed
+     */
+    412: ProblemDetail;
+    /**
+     * Content Too Large
+     */
+    413: ProblemDetail;
+    /**
+     * Unsupported Media Type
+     */
+    415: ProblemDetail;
+    /**
+     * Unprocessable Content
+     */
+    422: ProblemDetail;
+    /**
+     * Precondition Required
+     */
+    428: ProblemDetail;
+    /**
+     * Too Many Requests
+     */
+    429: ProblemDetail;
+    /**
+     * Internal Server Error
+     */
+    500: ProblemDetail;
+    /**
+     * Bad Gateway
+     */
+    502: ProblemDetail;
+    /**
+     * Service Unavailable
+     */
+    503: ProblemDetail;
+};
+
+export type AnnotationsDeleteError = AnnotationsDeleteErrors[keyof AnnotationsDeleteErrors];
+
+export type AnnotationsDeleteResponses = {
+    /**
+     * Response Annotationsdelete
+     *
+     * Successful Response
+     */
+    200: PlanOut | AnnotationApplyOut;
+};
+
+export type AnnotationsDeleteResponse = AnnotationsDeleteResponses[keyof AnnotationsDeleteResponses];
 
 export type UndoCreateData = {
     body: UndoIn;

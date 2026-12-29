@@ -44,13 +44,12 @@ creates every table below.
 
 There is no `saved_search` table ([ADR-0015](../adr/ADR-0015.md)). `AuditOp`
 values are `tag_write`, `file_move`, `file_replace`, `item_add`, `item_remove`,
-`inbox_promote`, `export` and `playlist_write`.
+`inbox_promote`, `export`, `playlist_write` and `annotation_write`.
 
 The annotation tables hold only artist type, sort name, dates, country, avatar,
 notes and the no-split flag for artists, and edition, catalogue number, purchase
-date and notes for albums. A test asserts that no annotation field duplicates
-something a frame carries; the old `mb_artistid` is a known candidate and is not
-ported without it.
+date and notes for albums. A test lists the permitted columns, so a column that
+duplicates something a frame carries fails until it is justified.
 
 ## Cache rules
 

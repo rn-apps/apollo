@@ -35,6 +35,7 @@ from apollo_api.platform.errors import ApolloError
 from apollo_api.platform.runtime import prepare
 from apollo_api.platform.settings import get_settings
 from apollo_api.routes.albums import router as albums_router
+from apollo_api.routes.annotations import router as annotations_router
 from apollo_api.routes.audit import router as audit_router
 from apollo_api.routes.events import router as events_router
 from apollo_api.routes.facets import router as facets_router
@@ -45,6 +46,7 @@ from apollo_api.routes.jobs import router as jobs_router
 from apollo_api.routes.settings import router as settings_router
 from apollo_api.routes.status import router as status_router
 from apollo_api.routes.tracks import router as tracks_router
+from apollo_api.workflows.annotation_rows import refresh_no_split
 from apollo_api.workflows.inbox import InboxFiles
 
 MAX_BODY_BYTES: Final = 25 * 1024 * 1024
@@ -73,6 +75,7 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None]:
         f"sqlite+aiosqlite:///{settings.apollo_db_path}",
     )
     engine, app.state.sessions = open_database(settings.apollo_db_path)
+    await refresh_no_split(app.state.sessions)
     app.state.library = open_library_actor(settings)
     app.state.tools = await asyncio.to_thread(probe_tools, app.state.runner)
     app.state.jobs = build_worker(
@@ -131,6 +134,7 @@ def create_app(
             facets_router,
             settings_router,
             audit_router,
+            annotations_router,
         ),
         title="apollo",
         lifespan=lifespan,

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import re
+from collections.abc import Iterable
 from dataclasses import dataclass
 from functools import partial
 from typing import Any, Final, cast
@@ -11,6 +12,7 @@ from beets.library import Library
 from rn_forge.web import WireModel
 
 from apollo_api.index.albums import AlbumIndex
+from apollo_api.index.annotations import annotation_key
 from apollo_api.index.dto import read_values
 from apollo_api.index.snapshot import Snapshot
 
@@ -61,10 +63,22 @@ class FacetSummaryOut(WireModel):
     total_length: float
 
 
+#: Keys of the names that are one artist however they read.
+_no_split: frozenset[str] = frozenset()
+
+
+def configure_no_split(names: Iterable[str]) -> None:
+    """Replace the names `split_artists` keeps whole."""
+    global _no_split
+    _no_split = frozenset(annotation_key(name) for name in names)
+
+
 def split_artists(text: str | None) -> list[str]:
     """Split an artist credit into names on commas and feat./ft./featuring."""
     if not text:
         return []
+    if annotation_key(text) in _no_split:
+        return [text.strip()]
     return [name for part in _ARTIST_SPLIT.split(text) if (name := part.strip())]
 
 

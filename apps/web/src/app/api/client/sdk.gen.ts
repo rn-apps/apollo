@@ -2,7 +2,7 @@
 
 import { type Client, type ClientMeta, formDataBodySerializer, type Options as Options2, type RequestResult, type TDataShape } from './client';
 import { client } from './client.gen';
-import type { AlbumsGetData, AlbumsGetErrors, AlbumsGetResponses, AlbumsListData, AlbumsListErrors, AlbumsListResponses, AlbumTracksListData, AlbumTracksListErrors, AlbumTracksListResponses, ArtworkDeleteData, ArtworkDeleteErrors, ArtworkDeleteResponses, ArtworkGetData, ArtworkGetErrors, ArtworkGetResponses, ArtworkPutData, ArtworkPutErrors, ArtworkPutResponses, AudioListData, AudioListErrors, AudioListResponses, BulkEditCreateData, BulkEditCreateErrors, BulkEditCreateResponses, CancelCreateData, CancelCreateErrors, CancelCreateResponses, CleanTagsCreateData, CleanTagsCreateErrors, CleanTagsCreateResponses, CommonTagsCreateData, CommonTagsCreateErrors, CommonTagsCreateResponses, EventsListData, EventsListErrors, EventsListResponses, FacetsGetData, FacetsGetErrors, FacetsGetResponses, FacetSummaryGetData, FacetSummaryGetErrors, FacetSummaryGetResponses, FacetTracksListData, FacetTracksListErrors, FacetTracksListResponses, FieldsListData, FieldsListErrors, FieldsListResponses, HealthzListData, HealthzListErrors, HealthzListResponses, InboxArtworkData, InboxArtworkErrors, InboxArtworkResponses, InboxAudioData, InboxAudioErrors, InboxAudioResponses, InboxBulkEditData, InboxBulkEditErrors, InboxBulkEditResponses, InboxCleanTagsData, InboxCleanTagsErrors, InboxCleanTagsResponses, InboxCommonTagsData, InboxCommonTagsErrors, InboxCommonTagsResponses, InboxDiscardData, InboxDiscardErrors, InboxDiscardResponses, InboxEditData, InboxEditErrors, InboxEditResponses, InboxListData, InboxListErrors, InboxListResponses, InboxProbeData, InboxProbeErrors, InboxProbeResponses, InboxPromoteData, InboxPromoteErrors, InboxPromoteResponses, IntakeCreateData, IntakeCreateErrors, IntakeCreateResponses, JobsCreateData, JobsCreateErrors, JobsCreateResponses, JobsGetData, JobsGetErrors, JobsGetResponses, JobsListData, JobsListErrors, JobsListResponses, LivezListData, LivezListErrors, LivezListResponses, PauseCreateData, PauseCreateErrors, PauseCreateResponses, ReadyzListData, ReadyzListErrors, ReadyzListResponses, RefreshCreateData, RefreshCreateErrors, RefreshCreateResponses, ResumeCreateData, ResumeCreateErrors, ResumeCreateResponses, SettingsGetData, SettingsGetErrors, SettingsGetResponses, StatusListData, StatusListErrors, StatusListResponses, TracksGetData, TracksGetErrors, TracksGetResponses, TracksListData, TracksListErrors, TracksListResponses, TracksPatchData, TracksPatchErrors, TracksPatchResponses, UndoCreateData, UndoCreateErrors, UndoCreateResponses, WorkerListData, WorkerListErrors, WorkerListResponses } from './types.gen';
+import type { AlbumsGetData, AlbumsGetErrors, AlbumsGetResponses, AlbumsListData, AlbumsListErrors, AlbumsListResponses, AlbumTracksListData, AlbumTracksListErrors, AlbumTracksListResponses, AnnotationsArtistGetData, AnnotationsArtistGetErrors, AnnotationsArtistGetResponses, AnnotationsArtistSaveData, AnnotationsArtistSaveErrors, AnnotationsArtistSaveResponses, AnnotationsDeleteData, AnnotationsDeleteErrors, AnnotationsDeleteResponses, ArtworkDeleteData, ArtworkDeleteErrors, ArtworkDeleteResponses, ArtworkGetData, ArtworkGetErrors, ArtworkGetResponses, ArtworkPutData, ArtworkPutErrors, ArtworkPutResponses, AudioListData, AudioListErrors, AudioListResponses, BulkEditCreateData, BulkEditCreateErrors, BulkEditCreateResponses, CancelCreateData, CancelCreateErrors, CancelCreateResponses, CleanTagsCreateData, CleanTagsCreateErrors, CleanTagsCreateResponses, CommonTagsCreateData, CommonTagsCreateErrors, CommonTagsCreateResponses, EventsListData, EventsListErrors, EventsListResponses, FacetsGetData, FacetsGetErrors, FacetsGetResponses, FacetSummaryGetData, FacetSummaryGetErrors, FacetSummaryGetResponses, FacetTracksListData, FacetTracksListErrors, FacetTracksListResponses, FieldsListData, FieldsListErrors, FieldsListResponses, HealthzListData, HealthzListErrors, HealthzListResponses, InboxArtworkData, InboxArtworkErrors, InboxArtworkResponses, InboxAudioData, InboxAudioErrors, InboxAudioResponses, InboxBulkEditData, InboxBulkEditErrors, InboxBulkEditResponses, InboxCleanTagsData, InboxCleanTagsErrors, InboxCleanTagsResponses, InboxCommonTagsData, InboxCommonTagsErrors, InboxCommonTagsResponses, InboxDiscardData, InboxDiscardErrors, InboxDiscardResponses, InboxEditData, InboxEditErrors, InboxEditResponses, InboxListData, InboxListErrors, InboxListResponses, InboxProbeData, InboxProbeErrors, InboxProbeResponses, InboxPromoteData, InboxPromoteErrors, InboxPromoteResponses, IntakeCreateData, IntakeCreateErrors, IntakeCreateResponses, JobsCreateData, JobsCreateErrors, JobsCreateResponses, JobsGetData, JobsGetErrors, JobsGetResponses, JobsListData, JobsListErrors, JobsListResponses, LivezListData, LivezListErrors, LivezListResponses, PauseCreateData, PauseCreateErrors, PauseCreateResponses, ReadyzListData, ReadyzListErrors, ReadyzListResponses, RefreshCreateData, RefreshCreateErrors, RefreshCreateResponses, ResumeCreateData, ResumeCreateErrors, ResumeCreateResponses, SettingsGetData, SettingsGetErrors, SettingsGetResponses, StatusListData, StatusListErrors, StatusListResponses, TracksGetData, TracksGetErrors, TracksGetResponses, TracksListData, TracksListErrors, TracksListResponses, TracksPatchData, TracksPatchErrors, TracksPatchResponses, UndoCreateData, UndoCreateErrors, UndoCreateResponses, WorkerListData, WorkerListErrors, WorkerListResponses } from './types.gen';
 
 export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends boolean = boolean, TResponse = unknown> = Options2<TData, ThrowOnError, TResponse> & {
     /**
@@ -55,6 +55,34 @@ export const albumsGet = <ThrowOnError extends boolean = false>(options: Options
  * List an album's tracks, by disc then track unless a sort is given.
  */
 export const albumTracksList = <ThrowOnError extends boolean = false>(options: Options<AlbumTracksListData, ThrowOnError>): RequestResult<AlbumTracksListResponses, AlbumTracksListErrors, ThrowOnError> => (options.client ?? client).get<AlbumTracksListResponses, AlbumTracksListErrors, ThrowOnError>({ url: '/v1/albums/{album_id}/tracks', ...options });
+
+/**
+ * Get Artist Annotation
+ *
+ * Return the artist's annotation; an unannotated name answers the defaults.
+ */
+export const annotationsArtistGet = <ThrowOnError extends boolean = false>(options: Options<AnnotationsArtistGetData, ThrowOnError>): RequestResult<AnnotationsArtistGetResponses, AnnotationsArtistGetErrors, ThrowOnError> => (options.client ?? client).get<AnnotationsArtistGetResponses, AnnotationsArtistGetErrors, ThrowOnError>({ url: '/v1/annotations/artists/{name}', ...options });
+
+/**
+ * Save Artist Annotation
+ *
+ * Dry-run storing the artist's annotation, or apply it against the plan's token.
+ */
+export const annotationsArtistSave = <ThrowOnError extends boolean = false>(options: Options<AnnotationsArtistSaveData, ThrowOnError>): RequestResult<AnnotationsArtistSaveResponses, AnnotationsArtistSaveErrors, ThrowOnError> => (options.client ?? client).post<AnnotationsArtistSaveResponses, AnnotationsArtistSaveErrors, ThrowOnError>({
+    url: '/v1/annotations/artists/{name}',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Delete Annotation
+ *
+ * Dry-run removing an annotation, or apply it against the plan's token.
+ */
+export const annotationsDelete = <ThrowOnError extends boolean = false>(options: Options<AnnotationsDeleteData, ThrowOnError>): RequestResult<AnnotationsDeleteResponses, AnnotationsDeleteErrors, ThrowOnError> => (options.client ?? client).delete<AnnotationsDeleteResponses, AnnotationsDeleteErrors, ThrowOnError>({ url: '/v1/annotations/{kind}/{key}', ...options });
 
 /**
  * Undo Batch

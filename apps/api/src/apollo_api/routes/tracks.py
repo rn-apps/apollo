@@ -53,6 +53,7 @@ from apollo_api.routes.artwork import artwork_response, artwork_source
 from apollo_api.routes.audio import audio_response
 from apollo_api.routes.jobs import JobSubmitted
 from apollo_api.routes.status import require_capability
+from apollo_api.workflows.annotations import follow_renames
 from apollo_api.workflows.artwork import apply_item_artwork, plan_item_artwork
 from apollo_api.workflows.audit import AuditBatch
 from apollo_api.workflows.bulk_edit import (
@@ -362,6 +363,13 @@ async def patch_track(
                 library=library,
                 settings=get_settings(),
             )
+            if error is None:
+                await follow_renames(
+                    batch,
+                    [plan.item],
+                    sessions=request.app.state.sessions,
+                    library=library,
+                )
     invalidate_all()
     if error is not None:
         raise WriteFailedError("track {} could not be written", track_id)

@@ -8,7 +8,7 @@ from contextlib import asynccontextmanager
 from dataclasses import dataclass, field
 from functools import partial
 from pathlib import Path
-from typing import Any, Final, Self
+from typing import Any, Final, Self, cast
 
 from rn_forge.commons import AppLogger
 from rn_forge.commons.fs.paths import PathUtils
@@ -37,6 +37,13 @@ from apollo_api.platform.models import (
     utcnow,
 )
 from apollo_api.platform.settings import Settings
+from apollo_api.workflows.annotation_rows import (
+    KEY_COLUMNS,
+    Kind,
+    load_row,
+    refresh_no_split,
+    replace_row,
+)
 from apollo_api.workflows.models import Playlist, PlaylistTrack
 
 _LOG = AppLogger.get_logger("apollo.audit")
@@ -396,6 +403,25 @@ async def _undo_export(entry: AuditEntry, ctx: UndoContext, step: AuditStep) -> 
     raise UndoRefusedError(EXPORT_UNDO_REFUSED)
 
 
+async def _undo_annotation(
+    entry: AuditEntry, ctx: UndoContext, step: AuditStep
+) -> None:
+    assert entry.path_before is not None
+    kind = cast(Kind, entry.path_before.split(":")[1])
+    written = entry.tags_after or entry.tags_before
+    assert written is not None
+    key = str(written[KEY_COLUMNS[kind]])
+    if await load_row(ctx.sessions, kind, key) != entry.tags_after:
+        raise UndoRefusedError("annotation changed since this batch")
+    await replace_row(
+        ctx.sessions,
+        kind,
+        remove=None if entry.tags_after is None else key,
+        add=entry.tags_before,
+    )
+    await refresh_no_split(ctx.sessions)
+
+
 #: Each operation's reversal (F1.8 Record conventions).
 INVERSES: Final[dict[AuditOp, Inverse]] = {
     AuditOp.TAG_WRITE: _undo_tag_write,
@@ -406,6 +432,7 @@ INVERSES: Final[dict[AuditOp, Inverse]] = {
     AuditOp.INBOX_PROMOTE: _undo_inbox_promote,
     AuditOp.PLAYLIST_WRITE: _undo_playlist_write,
     AuditOp.EXPORT: _undo_export,
+    AuditOp.ANNOTATION_WRITE: _undo_annotation,
 }
 
 

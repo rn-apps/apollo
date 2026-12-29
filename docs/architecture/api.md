@@ -18,7 +18,7 @@ Paths are relative to `/v1`. Deprecated routes of the old app (`/searches*`,
 | Tracks | `GET /tracks`, `GET /tracks/{id}`, `GET /tracks/{id}/audio`, `PATCH /tracks/{id}`, `POST /tracks/bulk-edit`, `POST /tracks/common-tags`, `POST /tracks/{id}/clean-tags`, `GET /tracks/{id}/check` |
 | Albums, facets | `GET /albums`, `GET /albums/{id}/tracks`, `GET /fields`, `GET /facets/{field}` |
 | Artwork | `GET`, `PUT`, `DELETE /tracks/{id}/artwork`; `PUT /albums/{id}/artwork`; `GET`, `PUT`, `DELETE /inbox/artwork` |
-| Annotations | `GET`, `POST /annotations/artists/{name}`; `GET`, `POST /annotations/albums/{key}`; `GET /annotations/orphans`; `POST /annotations/relink`; `DELETE /annotations/{kind}/{key}` |
+| Annotations | `GET`, `POST /annotations/artists/{name}`; `GET`, `POST /annotations/albums/{key}`; `GET /annotations/orphans`; `POST /annotations/relink`; `DELETE /annotations/{kind}/{key}`; writes are dry-run first |
 | Inbox, intake | `GET`, `DELETE /inbox`; `GET /inbox/audio`; `GET /inbox/probe`; `POST /inbox/edit`, `/inbox/clean-tags`, `/inbox/common-tags`, `/inbox/bulk-edit`, `/inbox/promote`, `/inbox/trim`; `POST /intake/onboard` |
 | Proposals | `POST /proposals`, `POST /proposals/accept` |
 | Trim, replace | `POST /tracks/{id}/trim`, `POST /tracks/{id}/replace` |

@@ -59,6 +59,8 @@ class AuditOp(enum.StrEnum):
     #: import, which is authoritative on conflict by the owner's decision. The
     #: previous membership is in ``tags_before`` so the overwrite is reversible.
     PLAYLIST_WRITE = "playlist_write"
+    #: One artist or album annotation row replaced; both rows are recorded whole.
+    ANNOTATION_WRITE = "annotation_write"
 
 
 class AuditState(enum.StrEnum):
