@@ -179,6 +179,10 @@ export class InboxMediaAdapter implements MediaAdapter {
               file.bitrate == null ? null : Math.round(file.bitrate / 1000),
             sampleRateHz: null,
           },
+          origin: {
+            source: file.source ?? null,
+            jobId: file.jobId ?? null,
+          },
         };
       }),
     );

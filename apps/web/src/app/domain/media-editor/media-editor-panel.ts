@@ -237,6 +237,24 @@ const SAVE_INVALIDATES: Record<MediaTarget['kind'], readonly ApolloKey[]> = {
             <p>{{ head.artist }}</p>
             @if (item(); as item) {
               @let shown = check() ?? item.check;
+              @if (item.origin?.source; as source) {
+                <p class="wrap-anywhere text-sm">
+                  Source:
+                  @if (isWeb(source)) {
+                    <a
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      [href]="source"
+                      >{{ source }}</a
+                    >
+                  } @else {
+                    {{ source }}
+                  }
+                </p>
+              }
+              @if (item.origin?.jobId; as jobId) {
+                <p class="text-sm">Job: {{ jobId }}</p>
+              }
               <div class="flex flex-wrap items-center gap-2">
                 <rnf-status-badge
                   tone="neutral"
@@ -652,6 +670,10 @@ export class MediaEditorPanel {
     if (this.atEnd()) return 'This is the last item';
     const cap = this.caps().tags;
     return cap.available ? null : (cap.reason ?? null);
+  }
+
+  protected isWeb(source: string): boolean {
+    return /^https?:\/\//.test(source);
   }
 
   /** Plays the item, or toggles it when the player already holds it. */

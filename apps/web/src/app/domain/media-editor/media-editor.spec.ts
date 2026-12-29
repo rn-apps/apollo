@@ -1414,4 +1414,42 @@ describe('MediaEditor', () => {
     await settle();
     expect(buttonNamed('Save and next')).toBeUndefined();
   });
+
+  it('S9.1.2: details', async () => {
+    const downloaded = (
+      id: number,
+      origin?: MediaItem['origin'],
+    ): MediaItem => ({ ...track42, target: track(id), origin });
+    const value = createFakeMediaAdapter({
+      items: [
+        downloaded(1, { source: 'https://example.com/v', jobId: 'j1' }),
+        downloaded(2, { source: 'yt:abc', jobId: null }),
+        downloaded(3),
+      ],
+    });
+    configure({ track: value, inbox: value });
+    void TestBed.inject(MediaEditor).open(track(1), [
+      track(1),
+      track(2),
+      track(3),
+    ]);
+    await settle();
+    const panel = () =>
+      document.body.querySelector<HTMLElement>('app-media-editor-panel')!;
+    const lines = () =>
+      Array.from(panel().querySelectorAll('p'))
+        .map((p) => p.textContent?.replace(/\s+/g, ' ').trim())
+        .filter((line) => /^(Source|Job):/.test(line ?? ''));
+    const link = () => panel().querySelector('p a');
+
+    expect(lines()).toEqual(['Source: https://example.com/v', 'Job: j1']);
+    expect(link()?.getAttribute('href')).toBe('https://example.com/v');
+    expect(link()?.getAttribute('target')).toBe('_blank');
+    expect(link()?.getAttribute('rel')).toBe('noopener noreferrer');
+    await click('Next');
+    expect(lines()).toEqual(['Source: yt:abc']);
+    expect(link()).toBeNull();
+    await click('Next');
+    expect(lines()).toEqual([]);
+  });
 });

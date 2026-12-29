@@ -20,6 +20,10 @@ export function mediaDetails(item: MediaItem): Details {
       fact('duration', 'Length', duration(item.duration)),
       fact('quality', 'Quality', quality({ ...item.quality, format: null })),
       fact('path', 'Path', item.path),
+      ...(item.origin?.source
+        ? [fact('source', 'Source', item.origin.source)]
+        : []),
+      ...(item.origin?.jobId ? [fact('job', 'Job', item.origin.jobId)] : []),
     ],
     check: item.check,
     actions: item.audioUrl === null ? ['edit'] : ['play', 'edit'],

@@ -48,6 +48,8 @@ describe('columns', () => {
       'name',
       'format',
       'path',
+      'source',
+      'jobId',
     ]);
     expect(inbox.filter((c) => c.visible).map((c) => c.id)).toEqual([
       'artwork',

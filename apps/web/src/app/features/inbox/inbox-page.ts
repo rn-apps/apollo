@@ -3,6 +3,7 @@ import {
   Component,
   computed,
   inject,
+  viewChild,
 } from '@angular/core';
 import { Router } from '@angular/router';
 import { RnfButton, RnfModals, RnfToasts } from '@rn-forge/ng-tailwind';
@@ -10,12 +11,16 @@ import { firstValueFrom } from 'rxjs';
 import { grouped } from '../../core/format';
 import { LiveState } from '../../core/live/live-state';
 import { urlState } from '../../core/url-state';
-import { mediaCapabilities } from '../../domain/media/capabilities';
-import { MediaTarget } from '../../domain/media/media';
+import {
+  mediaCapabilities,
+  WAITING_FOR_API,
+} from '../../domain/media/capabilities';
+import { Capability, MediaTarget } from '../../domain/media/media';
 import { ExactFilters, MediaRow } from '../../domain/workspace/media-list';
 import { Workspace, WorkspaceAction } from '../../domain/workspace/workspace';
 import { PageHero } from '../../shell/page-hero';
 import { InboxDiscard } from './discard';
+import { DownloadDialog } from './download-dialog';
 import { ImportDialog } from './import-dialog';
 import { InboxFilters } from './inbox-filters';
 import { createInboxSource } from './inbox-source';
@@ -30,14 +35,20 @@ import { Promotion } from './promotion';
   template: `
     <app-page-hero title="Inbox">
       <span heroMeta>Files waiting to join the library</span>
-      <button
-        heroActions
-        type="button"
-        rnfButton
-        variant="primary"
-        (click)="importPaths()">
-        Import file or folder
-      </button>
+      <div heroActions class="flex flex-wrap items-center gap-3">
+        <button
+          type="button"
+          rnfButton
+          [variant]="selecting() ? 'secondary' : 'primary'"
+          [disabled]="!download().available"
+          [disabledReason]="download().reason"
+          (click)="downloadUrl()">
+          Download
+        </button>
+        <button type="button" rnfButton (click)="importPaths()">
+          Import file or folder
+        </button>
+      </div>
     </app-page-hero>
     <app-workspace
       class="min-h-0 flex-1 px-4 py-4 md:px-8 md:py-5"
@@ -61,6 +72,20 @@ export class InboxPage {
   private readonly discard = inject(InboxDiscard);
   private readonly live = inject(LiveState);
   private readonly promotion = inject(Promotion);
+  private readonly workspace = viewChild(Workspace);
+  /** Whether files are selected; their actions then lead the page. */
+  protected readonly selecting = computed(
+    () => (this.workspace()?.selectionCount() ?? 0) > 0,
+  );
+  /** Whether the server can download, and why not. */
+  protected readonly download = computed((): Capability => {
+    const server = this.live.status()?.capabilities?.['download'];
+    if (server?.available) return { available: true };
+    return {
+      available: false,
+      reason: server ? (server.reason ?? undefined) : WAITING_FOR_API,
+    };
+  });
   /** The files a left review still holds, selected again. */
   protected readonly initialSelection: readonly MediaTarget[] = this.promotion
     .paths()
@@ -115,6 +140,10 @@ export class InboxPage {
       ...selected.filter((path) => !listed.includes(path)),
     ]);
     void this.router.navigate(['/inbox/promote']);
+  }
+
+  protected downloadUrl(): void {
+    this.modals.open(DownloadDialog, { size: 'dialog' });
   }
 
   protected async importPaths(): Promise<void> {

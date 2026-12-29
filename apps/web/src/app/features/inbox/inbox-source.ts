@@ -47,6 +47,8 @@ function toRow(file: InboxFileOut): MediaRow {
       path: file.path,
       has_artwork: file.hasArtwork ?? null,
       error: file.error ?? null,
+      source: file.source ?? null,
+      jobId: file.jobId ?? null,
     },
     state: file.check.state,
     missing: file.check.missing.map(

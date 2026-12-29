@@ -646,6 +646,8 @@ export class Workspace implements OnInit {
   private readonly adapters = inject(BULK_ADAPTERS, { optional: true });
   protected selection!: GridSelectionModel<MediaRow, string>;
   protected readonly count = computed(() => this.selection.count() ?? 0);
+  /** `count` for the host page, which binds before `selection` exists. */
+  readonly selectionCount = signal(0);
   protected readonly targets = computed((): MediaTarget[] => {
     const state = this.selection.state();
     if (state.mode !== 'ids') return [];
@@ -710,6 +712,9 @@ export class Workspace implements OnInit {
     );
     this.selection = createGridSelection(this.list, {
       mode: 'multi',
+      injector: this.injector,
+    });
+    effect(() => this.selectionCount.set(this.count()), {
       injector: this.injector,
     });
     this.refreshOnChange();

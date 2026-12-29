@@ -14,7 +14,10 @@ import {
   provideRnForgeCoreConfig,
 } from '@rn-forge/ng/core';
 import { provideRnfToasts, RnfToasts } from '@rn-forge/ng-tailwind';
-import { GridHarness } from '@rn-forge/ng-tailwind/testing';
+import {
+  ColumnManagerHarness,
+  GridHarness,
+} from '@rn-forge/ng-tailwind/testing';
 import type { InboxFileOut } from '../../api/client';
 import { provideApiClient } from '../../core/api-client';
 import { LiveState } from '../../core/live/live-state';
@@ -372,6 +375,179 @@ describe('inbox page', () => {
     await settle(harness.fixture);
     const rows = await grid.getRows();
     expect((await rows[2].getCellTexts())[1]).toContain('new.mp3');
+  });
+
+  const setStatus = async (
+    harness: RouterTestingHarness,
+    download: { available: boolean; reason?: string },
+  ) => {
+    (TestBed.inject(LiveState).status as WritableSignal<unknown>).set({
+      capabilities: { download },
+    });
+    await settle(harness.fixture);
+  };
+
+  const hero = (el: HTMLElement, label: string) => button(el, label)!;
+
+  const variants = (el: HTMLElement) =>
+    ['Download', 'Import file or folder'].map((label) =>
+      hero(el, label).getAttribute('data-variant'),
+    );
+
+  const downloadDialog = () =>
+    document.body.querySelector<HTMLElement>('app-download-dialog');
+
+  it('S9.1.2: hero', async () => {
+    const { harness, el, grid } = await open();
+    await setStatus(harness, { available: true });
+    expect(
+      hero(el, 'Download').compareDocumentPosition(
+        hero(el, 'Import file or folder'),
+      ) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    expect(variants(el)).toEqual(['primary', 'secondary']);
+
+    const rows = await grid.getRows();
+    await rows[0].toggleCheckbox();
+    await settle(harness.fixture);
+    expect(variants(el)).toEqual(['secondary', 'secondary']);
+    await rows[0].toggleCheckbox();
+    await settle(harness.fixture);
+    expect(variants(el)).toEqual(['primary', 'secondary']);
+  });
+
+  const isJobs = (r: { method: string; url: string }) =>
+    r.method === 'POST' && r.url.endsWith('/v1/jobs');
+
+  it('S9.1.2: queue', async () => {
+    const { harness, el } = await open();
+    await setStatus(harness, { available: true });
+    const openDownload = async () => {
+      hero(el, 'Download').click();
+      await settle(harness.fixture);
+      return downloadDialog()!;
+    };
+    const type = async (dialog: HTMLElement, value: string) => {
+      const input = dialog.querySelector('input')!;
+      input.value = value;
+      input.dispatchEvent(new Event('input'));
+      await settle(harness.fixture);
+    };
+    const queue = (dialog: HTMLElement) =>
+      button(dialog, 'Queue download') as HTMLButtonElement;
+
+    let dialog = await openDownload();
+    expect(dialog.querySelector('h2')?.textContent?.trim()).toBe(
+      'Download to inbox',
+    );
+    expect(dialog.textContent).toContain(
+      "Downloading audio may violate a service's terms. You are responsible for rights to the content.",
+    );
+    expect(dialog.querySelector('label')?.textContent?.trim()).toBe('URL');
+    const input = dialog.querySelector('input')!;
+    expect(input.type).toBe('url');
+    expect(input.placeholder).toBe('https://…');
+    expect(queue(dialog).disabled).toBe(true);
+    await type(dialog, '   ');
+    expect(queue(dialog).disabled).toBe(true);
+
+    await type(dialog, ' https://example.com/v ');
+    expect(queue(dialog).disabled).toBe(false);
+    queue(dialog).click();
+    await settle(harness.fixture);
+    const first = http.expectOne(isJobs);
+    expect(first.request.body).toEqual({
+      type: 'download',
+      payload: { url: 'https://example.com/v' },
+    });
+    expect(queue(dialog).disabled).toBe(true);
+    first.flush(
+      {
+        type: '/problems/validation',
+        title: 'Invalid',
+        status: 422,
+        errors: [{ pointer: 'payload.url', detail: 'Not an http URL' }],
+      },
+      {
+        status: 422,
+        statusText: 'Unprocessable Content',
+        headers: { 'Content-Type': 'application/problem+json' },
+      },
+    );
+    await settle(harness.fixture);
+    expect(dialog.textContent).toContain('Not an http URL');
+    // A url input strips the spaces itself.
+    expect(input.value).toBe('https://example.com/v');
+
+    // Enter submits the form through its default button.
+    const form = dialog.querySelector('form')!;
+    expect(queue(dialog).type).toBe('submit');
+    expect(queue(dialog).form).toBe(form);
+    form.dispatchEvent(new Event('submit', { cancelable: true }));
+    await settle(harness.fixture);
+    const second = http.expectOne(isJobs);
+    expect(second.request.body).toEqual(first.request.body);
+    second.flush({ jobId: 'j1' }, { status: 202, statusText: 'Accepted' });
+    await settle(harness.fixture);
+    expect(dialog.querySelector('form')).toBeNull();
+    const progress = dialog.querySelector('app-job-progress')!;
+    expect(progress.getAttribute('data-variant')).toBe('row');
+    expect(progress.textContent).toContain('pending');
+    const link = progress.querySelector('a')!;
+    expect(link.getAttribute('href')).toBe('/jobs/j1');
+    expect(queue(dialog)).toBeUndefined();
+    button(dialog, 'Close')!.click();
+    await settle(harness.fixture);
+    expect(downloadDialog()).toBeNull();
+
+    dialog = await openDownload();
+    await type(dialog, 'https://example.com/w');
+    queue(dialog).click();
+    await settle(harness.fixture);
+    http
+      .expectOne(isJobs)
+      .flush({ jobId: 'j2' }, { status: 202, statusText: 'Accepted' });
+    await settle(harness.fixture);
+    vi.spyOn(TestBed.inject(Router), 'navigateByUrl').mockResolvedValue(true);
+    dialog.querySelector('a')!.click();
+    await settle(harness.fixture);
+    expect(downloadDialog()).toBeNull();
+  });
+
+  it('S9.1.2: unavailable', async () => {
+    const { harness, el } = await open();
+    const refused = async (reason: string) => {
+      const download = hero(el, 'Download');
+      expect(download.getAttribute('aria-disabled')).toBe('true');
+      const described = (download.getAttribute('aria-describedby') ?? '')
+        .split(' ')
+        .map((id) => document.getElementById(id)?.textContent ?? '')
+        .join(' ');
+      expect(described).toContain(reason);
+      download.click();
+      await settle(harness.fixture);
+      expect(downloadDialog()).toBeNull();
+    };
+    await refused('Waiting for the API');
+    await setStatus(harness, {
+      available: false,
+      reason: 'yt-dlp is not installed',
+    });
+    await refused('yt-dlp is not installed');
+    await setStatus(harness, { available: true });
+    expect(hero(el, 'Download').getAttribute('aria-disabled')).not.toBe('true');
+    expect(hero(el, 'Download').hasAttribute('disabled')).toBe(false);
+  });
+
+  it('S9.1.2: columns', async () => {
+    setWidth(1280);
+    const { harness } = await open();
+    const manager = await TestbedHarnessEnvironment.loader(
+      harness.fixture,
+    ).getHarness(ColumnManagerHarness);
+    const listed = await manager.getColumns();
+    expect(listed).toContainEqual({ name: 'Source', visible: false });
+    expect(listed).toContainEqual({ name: 'Job', visible: false });
   });
 
   it('S8.1.4: discard', async () => {

@@ -95,6 +95,8 @@ export const COLUMN_SETS: Readonly<
     text('name', 'File name', '1fr', false),
     text('format', 'Format', '80px', false),
     col('path', 'Path', 'path', '2fr', true, 'start', false),
+    text('source', 'Source', '1fr', false),
+    text('jobId', 'Job', '1fr', false),
   ],
   album: [
     col('track', '#', 'number', '56px', true, 'end'),

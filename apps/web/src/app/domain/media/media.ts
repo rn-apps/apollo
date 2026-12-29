@@ -74,6 +74,8 @@ export interface MediaItem {
   /** In seconds; null when unknown. */
   duration: number | null;
   quality: MediaQuality;
+  /** Where a staged download came from, and the job that fetched it. */
+  origin?: { source: string | null; jobId: string | null };
 }
 
 export interface MediaQuality {
