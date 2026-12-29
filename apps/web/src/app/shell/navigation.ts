@@ -146,7 +146,6 @@ export const NAV_SECTIONS: NavSection[] = [
         href: '/history',
         label: 'History',
         icon: [...ICONS.history],
-        unbuilt: true,
       },
       {
         href: '/apple',

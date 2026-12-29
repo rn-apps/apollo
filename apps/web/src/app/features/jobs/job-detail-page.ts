@@ -8,12 +8,20 @@ import {
   signal,
 } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
-import { ActivatedRoute } from '@angular/router';
-import { RnfStateBlock, RnfStateHeading } from '@rn-forge/ng-tailwind';
+import { ActivatedRoute, RouterLink } from '@angular/router';
+import {
+  RnfButton,
+  RnfStateBlock,
+  RnfStateHeading,
+} from '@rn-forge/ng-tailwind';
 import { problemMessage } from '@rn-forge/ng/core';
 import { map } from 'rxjs';
 import { jobsGet, type JobDetail } from '../../api/client';
 import { elapsed, RelativePipe } from '../../core/format';
+import {
+  JOB_INVALIDATES,
+  type ApolloKey,
+} from '../../core/live/invalidation-keys';
 import { LiveState } from '../../core/live/live-state';
 import { JobProgress } from '../../domain/job-progress/job-progress';
 import { PageCard } from '../../shell/page-card';
@@ -36,8 +44,10 @@ const LEVEL_CLASSES: Record<string, string> = {
     PageCard,
     PageHero,
     RelativePipe,
+    RnfButton,
     RnfStateBlock,
     RnfStateHeading,
+    RouterLink,
   ],
   selector: 'app-job-detail-page',
   host: { class: 'flex h-full min-h-0 flex-col' },
@@ -48,6 +58,13 @@ const LEVEL_CLASSES: Record<string, string> = {
           Created {{ c.createdAt | relative }}{{ took() }}
         </span>
       }
+      <div heroActions>
+        @if (audited()) {
+          <a rnfButton routerLink="/history" [queryParams]="{ job: id() }"
+            >Changes</a
+          >
+        }
+      </div>
     </app-page-hero>
     <div class="min-h-0 flex-1 overflow-auto px-4 py-4 md:px-8 md:py-5">
       <div class="flex flex-col gap-4">
@@ -175,6 +192,12 @@ export class JobDetailPage {
     if (!job?.startedAt || !job.finishedAt) return '';
     const ms = Date.parse(job.finishedAt) - Date.parse(job.startedAt);
     return ` · took ${elapsed(ms / 1000)}`;
+  });
+  /** Whether this kind of job writes audit batches. */
+  protected readonly audited = computed(() => {
+    const type = this.detail()?.type as keyof typeof JOB_INVALIDATES;
+    const keys: readonly ApolloKey[] = JOB_INVALIDATES[type] ?? [];
+    return keys.includes('audit');
   });
   protected readonly failure = computed(() => {
     const job = this.current();

@@ -4,9 +4,6 @@ import { trackEditorProviders } from './domain/media-editor/track-editor-provide
 import { provideCheckedDetails } from './features/errors/errors-details';
 import { FACETS } from './features/facets/facets';
 
-const placeholder = () =>
-  import('./shell/placeholder-page').then((m) => m.PlaceholderPage);
-
 export const appRoutes: Route[] = [
   {
     path: '',
@@ -126,9 +123,10 @@ export const appRoutes: Route[] = [
     loadComponent: () =>
       import('./features/playlists/playlist-page').then((m) => m.PlaylistPage),
   },
-  ...['history'].map((path): Route => ({
-    path,
-    loadComponent: placeholder,
-  })),
+  {
+    path: 'history',
+    loadComponent: () =>
+      import('./features/history/history-page').then((m) => m.HistoryPage),
+  },
   { path: '**', redirectTo: '' },
 ];

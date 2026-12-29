@@ -355,4 +355,17 @@ describe('job detail page', () => {
     expect(q('job-result')?.textContent).not.toContain('Entries');
     expect(q('job-result')?.querySelector('pre')).toBeNull();
   });
+
+  it('S14.3.1: job link', async () => {
+    await show({ type: 'bulk_edit' });
+    const link = () =>
+      [...el().querySelectorAll('a')].find(
+        (a) => a.textContent?.trim() === 'Changes',
+      );
+    expect(link()?.getAttribute('href')).toBe('/history?job=j1');
+
+    (await open('j2')).flush(detail('j2', { type: 'download' }));
+    await settle();
+    expect(link()).toBeUndefined();
+  });
 });

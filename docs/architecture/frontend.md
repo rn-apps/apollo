@@ -110,7 +110,7 @@ lazy-loaded from `features/<screen>`.
 | `/errors` | rule filters, the workspace, the drawer's checks and recheck, update tags from path, relocate |
 | `/inbox` | staged media, download, parse tags and promote |
 | `/jobs`, `/jobs/:id` | job list and detail |
-| `/history` | audit batches and undo |
+| `/history` | audit batches, their entries and undo; `?job=` narrows to one job |
 | `/apple` | Apple Music status, imports, reconcile and statistics |
 | `/maintenance` | storage, logs, configuration, cache rebuild, prune history, empty trash |
 | `/settings`, `/settings/annotations` | settings, orphan relink |
