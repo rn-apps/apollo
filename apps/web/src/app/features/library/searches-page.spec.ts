@@ -191,31 +191,6 @@ describe('searches page', () => {
     }
   });
 
-  it('S5.2.2: copy link', async () => {
-    const writeText = vi.fn().mockResolvedValue(undefined);
-    Object.defineProperty(navigator, 'clipboard', {
-      value: { writeText },
-      configurable: true,
-    });
-    const harness = await mount('/searches?q=artist:X&sort=title%2B');
-    http
-      .expectOne(isList)
-      .flush({ items: [t1, t2], nextPageToken: null, totalSize: 2 });
-    await settle(harness.fixture);
-    const el: HTMLElement = harness.fixture.nativeElement;
-    const button = Array.from(el.querySelectorAll('button')).find(
-      (b) => b.textContent?.trim() === 'Copy link',
-    );
-    button!.click();
-    await harness.fixture.whenStable();
-    expect(writeText).toHaveBeenCalledTimes(1);
-    const href = writeText.mock.calls[0][0] as string;
-    expect(href.startsWith('http')).toBe(true);
-    const decoded = decodeURIComponent(href);
-    expect(decoded).toContain('/searches?q=artist:X');
-    expect(decoded).toContain('sort=title+');
-  });
-
   it('S2.9.1: context line (search)', async () => {
     const harness = await mount('/searches');
     const el: HTMLElement = harness.fixture.nativeElement;

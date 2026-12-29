@@ -13,9 +13,9 @@ import {
   signal,
   untracked,
 } from '@angular/core';
-import { DecimalPipe, DOCUMENT } from '@angular/common';
+import { DecimalPipe } from '@angular/common';
 import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
-import { Router, RouterLink } from '@angular/router';
+import { RouterLink } from '@angular/router';
 import {
   hasProblemType,
   injectInvalidation,
@@ -223,16 +223,6 @@ export const PLAY_ALL_LIMIT = 500;
             Clear
           </button>
         }
-        @if (!phone()) {
-          <button
-            type="button"
-            rnfButton
-            variant="ghost"
-            class="ml-auto"
-            (click)="copyLink()">
-            Copy link
-          </button>
-        }
       </form>
       <ng-content select="[workspaceFilters]" />
     </div>
@@ -328,16 +318,6 @@ export const PLAY_ALL_LIMIT = 500;
           }
         }
       </div>
-      @if (phone()) {
-        <button
-          type="button"
-          rnfButton
-          variant="ghost"
-          class="flex-none"
-          (click)="copyLink()">
-          Copy link
-        </button>
-      }
       @if (columnsReady() && !phone()) {
         <rnf-grid-column-manager
           class="flex-none"
@@ -506,8 +486,6 @@ export class Workspace implements OnInit {
   private readonly injector = inject(Injector);
   private readonly destroyRef = inject(DestroyRef);
   private readonly invalidation = injectInvalidation<ApolloKey>();
-  private readonly router = inject(Router);
-  private readonly document = inject(DOCUMENT);
   private readonly toasts = inject(RnfToasts);
   private readonly modals = inject(RnfModals);
   private readonly storage = inject(LocalStorageService);
@@ -811,15 +789,6 @@ export class Workspace implements OnInit {
     } finally {
       this.startingPlay.set(false);
     }
-  }
-
-  protected copyLink(): void {
-    const href = new URL(this.router.url, this.document.baseURI).href;
-    void this.document.defaultView?.navigator.clipboard
-      .writeText(href)
-      .then(() =>
-        this.toasts.show({ message: 'Link copied', tone: 'success' }),
-      );
   }
 
   protected shows(action: StandardAction): boolean {

@@ -67,7 +67,7 @@ path.
 
 | State | Owner |
 | -- | -- |
-| Query, sort, selection detail, open item | the URL. A reload or Copy link reproduces it ([ADR-0015](../adr/ADR-0015.md)) |
+| Query, sort, selection detail, open item | the URL. A reload reproduces it ([ADR-0015](../adr/ADR-0015.md)) |
 | Health, error counts, active job, worker state | the status store, fed by `/v1/events` |
 | Job frames | the event stream; terminal frames drive invalidation |
 | Command palette actions, audio preview and queue | shell state |

@@ -1401,7 +1401,6 @@ describe('workspace', () => {
   describe('compact search', () => {
     afterEach(() => {
       setWidth(1024);
-      delete (navigator as any).clipboard;
     });
 
     const root = (fixture: ComponentFixture<unknown>) =>
@@ -1436,28 +1435,59 @@ describe('workspace', () => {
       expect(
         find(form(fixture), 'Search')!.getAttribute('data-variant'),
       ).not.toBe('primary');
-      const buttons = form(fixture).querySelectorAll('button');
-      expect(buttons[buttons.length - 1].textContent?.trim()).toBe('Copy link');
     });
 
     it('S4.2.8: search row (phone)', async () => {
       setWidth(390);
-      const writeText = vi.fn().mockResolvedValue(undefined);
-      Object.defineProperty(navigator, 'clipboard', {
-        value: { writeText },
-        configurable: true,
-      });
       const { fixture } = await mount({}, '/library?q=miles');
-      expect(find(form(fixture), 'Copy link')).toBeUndefined();
       const field = form(fixture).querySelector('rnf-field')!;
       expect(field.classList).toContain('basis-full');
       expect(field.classList).not.toContain('max-w-[480px]');
-      find(bar(fixture), 'Copy link')!.click();
-      await fixture.whenStable();
-      expect(writeText).toHaveBeenCalledTimes(1);
-      expect(decodeURIComponent(writeText.mock.calls[0][0])).toContain(
-        '/library?q=miles',
+    });
+
+    it('S4.2.13: no copy link', async () => {
+      for (const kind of ['track', 'inbox'] as const) {
+        for (const width of [390, 1024, 1440]) {
+          TestBed.resetTestingModule();
+          setWidth(width);
+          const { fixture } = await mount(
+            { source: createFakeMediaList({ kind }) },
+            '/library?q=miles',
+            [provideMediaDetails()],
+          );
+          expect(find(root(fixture), 'Copy link')).toBeUndefined();
+        }
+      }
+    });
+
+    it('S4.2.13: phone bar', async () => {
+      setWidth(390);
+      const { fixture, grid } = await mount({
+        source: createFakeMediaList({ rows: fakeMediaRows('track', 5) }),
+      });
+      await (await rowAt(grid, 0)).toggleCheckbox();
+      await (await rowAt(grid, 1)).toggleCheckbox();
+      await settle(fixture);
+      expect(
+        Array.from(bar(fixture).querySelectorAll('button')).map(
+          (b) => b.getAttribute('aria-label') ?? b.textContent?.trim(),
+        ),
+      ).toEqual(['Clear selection', 'Edit 2', 'Play 2']);
+    });
+
+    it('S4.2.13: url restores', async () => {
+      const source = createFakeMediaList();
+      const { fixture } = await mount(
+        { source },
+        `/library?q=${encodeURIComponent("love genres:'Jazz'")}&sort=year-`,
       );
+      const last = source.calls[source.calls.length - 1];
+      expect(last.query).toBe("love genres:'Jazz'");
+      expect(last.sort).toBe('year-');
+      expect(
+        form(fixture).querySelector<HTMLInputElement>('input[type=search]')!
+          .value,
+      ).toBe("love genres:'Jazz'");
     });
 
     const sortButton = (within: HTMLElement) => find(within, 'Sort');
@@ -1673,10 +1703,6 @@ describe('workspace', () => {
       ) as HTMLButtonElement | undefined;
     const url = () => decodeURIComponent(TestBed.inject(Router).url);
 
-    afterEach(() => {
-      delete (navigator as any).clipboard;
-    });
-
     it('S4.2.4: submits to url', async () => {
       const source = createFakeMediaList();
       const { fixture } = await mount({ source, baseQuery: 'album_id:7' });
@@ -1751,27 +1777,6 @@ describe('workspace', () => {
         el.querySelector('rnf-field p.rnf-field-error')?.textContent,
       ).toContain('Unclosed quote');
       expect(box(el).getAttribute('aria-invalid')).toBe('true');
-    });
-
-    it('S4.2.4: copy link', async () => {
-      const writeText = vi.fn().mockResolvedValue(undefined);
-      Object.defineProperty(navigator, 'clipboard', {
-        value: { writeText },
-        configurable: true,
-      });
-      const { fixture } = await mount({}, '/library?q=miles');
-      const el: HTMLElement = fixture.nativeElement;
-      button(el, 'Copy link')!.click();
-      await fixture.whenStable();
-      expect(writeText).toHaveBeenCalledTimes(1);
-      const href = writeText.mock.calls[0][0] as string;
-      expect(href.startsWith('http')).toBe(true);
-      expect(decodeURIComponent(href)).toContain('/library?q=miles');
-      expect(
-        TestBed.inject(RnfToasts)
-          .toasts()
-          .map((t) => t.options.message),
-      ).toContain('Link copied');
     });
 
     it('S4.2.4: require query', async () => {

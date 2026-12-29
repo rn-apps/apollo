@@ -630,11 +630,6 @@ describe('songs page', () => {
       );
 
     it('S5.1.6: url state', async () => {
-      const writeText = vi.fn().mockResolvedValue(undefined);
-      Object.defineProperty(navigator, 'clipboard', {
-        value: { writeText },
-        configurable: true,
-      });
       const { harness, req } = await open(
         '/library?genre=Rock&artist=X&q=love',
         empty,
@@ -647,15 +642,6 @@ describe('songs page', () => {
       expect(
         root(harness).querySelector('[data-testid=workspace-empty-link]'),
       ).toBeNull();
-
-      Array.from(root(harness).querySelectorAll('button'))
-        .find((b) => b.textContent?.trim() === 'Copy link')!
-        .click();
-      await next(harness);
-      const copied = new URL(writeText.mock.calls[0][0]).searchParams;
-      expect(copied.get('genre')).toBe('Rock');
-      expect(copied.get('artist')).toBe('X');
-      expect(copied.get('q')).toBe('love');
     });
 
     it('S5.1.6: visible when set', async () => {
