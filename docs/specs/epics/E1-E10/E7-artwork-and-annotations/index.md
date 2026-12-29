@@ -9,9 +9,9 @@
 
 | Feature | State | Iteration | Stories |
 | -- | -- | -- | -- |
-| [F7.1 — Track artwork editing](F7.1-track-artwork.md) | New | release-1 | — |
-| [F7.2 — Album artwork](F7.2-album-artwork.md) | New | release-1 | — |
-| [F7.3 — Inbox artwork editing](F7.3-inbox-artwork.md) | New | release-1 | — |
+| [F7.1 — Track artwork editing](F7.1-track-artwork.md) | New | release-1 | 2 New |
+| [F7.2 — Album artwork](F7.2-album-artwork.md) | New | release-1 | 1 New |
+| [F7.3 — Inbox artwork editing](F7.3-inbox-artwork.md) | New | release-1 | 1 New |
 | [F7.4 — Artist annotations](F7.4-artist-annotations.md) | New | release-1 | — |
 | [F7.5 — Album annotations](F7.5-album-annotations.md) | New | release-1 | — |
 | [F7.6 — Orphans and relink](F7.6-orphans-and-relink.md) | New | release-1 | — |
