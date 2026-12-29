@@ -8,9 +8,11 @@ import {
   annotationsArtistGet,
   annotationsArtistSave,
   annotationsDelete,
+  annotationsRelink,
   ArtistAnnotationIn,
   ArtistAnnotationOut,
   PlanOut,
+  RelinkIn,
 } from '../../api/client';
 import { ApplyResult, Plan } from '../media/media';
 import { toPlan } from '../media/plan';
@@ -25,6 +27,9 @@ export type AlbumAnnotationValues = Omit<
 >;
 
 export type AnnotationKind = 'artist' | 'album';
+
+/** Which orphan moves onto which current name. */
+export type RelinkValues = Omit<RelinkIn, 'dryRun' | 'planToken'>;
 
 /** The annotation routes; a write without a token is a dry run. */
 @Injectable({ providedIn: 'root' })
@@ -82,6 +87,24 @@ export class AnnotationsApi {
   ): Promise<Plan | ApplyResult> {
     const res = await annotationsAlbumSave({
       path: { key },
+      body: {
+        ...values,
+        ...(token === undefined
+          ? { dryRun: true }
+          : { dryRun: false, planToken: token }),
+      },
+      throwOnError: true,
+    });
+    return this.answer(res.data, token);
+  }
+
+  relink(values: RelinkValues): Promise<Plan>;
+  relink(values: RelinkValues, token: string): Promise<ApplyResult>;
+  async relink(
+    values: RelinkValues,
+    token?: string,
+  ): Promise<Plan | ApplyResult> {
+    const res = await annotationsRelink({
       body: {
         ...values,
         ...(token === undefined

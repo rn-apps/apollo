@@ -69,6 +69,13 @@ export const appRoutes: Route[] = [
     loadComponent: () =>
       import('./features/settings/settings-page').then((m) => m.SettingsPage),
   },
+  {
+    path: 'settings/annotations',
+    loadComponent: () =>
+      import('./features/settings/annotations-page').then(
+        (m) => m.AnnotationsPage,
+      ),
+  },
   ...Object.values(FACETS).flatMap((facet): Route[] => [
     {
       path: `library/${facet.slug}`,
@@ -87,13 +94,8 @@ export const appRoutes: Route[] = [
         ),
     },
   ]),
-  ...[
-    'playlists',
-    'playlists/:id',
-    'history',
-    'apple',
-    'maintenance',
-    'settings/annotations',
-  ].map((path): Route => ({ path, loadComponent: placeholder })),
+  ...['playlists', 'playlists/:id', 'history', 'apple', 'maintenance'].map(
+    (path): Route => ({ path, loadComponent: placeholder }),
+  ),
   { path: '**', redirectTo: '' },
 ];

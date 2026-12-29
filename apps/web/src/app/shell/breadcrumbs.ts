@@ -122,6 +122,13 @@ export function buildTrail(url: URL, context: TrailContext = {}): Crumb[] {
   if (root === 'inbox' && segments[1] === 'promote') {
     return [{ label: 'Inbox', href: '/inbox' }, { label: 'Promote' }];
   }
+  if (root === 'settings' && segments[1] === 'annotations') {
+    return [
+      { label: 'Admin' },
+      { label: 'Settings', href: '/settings' },
+      { label: 'Annotations' },
+    ];
+  }
   if (root in ADMIN_PAGES) return adminTrail(root, segments, context);
   return [{ label: root }];
 }
