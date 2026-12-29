@@ -1,6 +1,7 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  computed,
   inject,
   linkedSignal,
   signal,
@@ -14,16 +15,22 @@ import {
 } from '@rn-forge/ng-tailwind';
 import { problemMessage } from '@rn-forge/ng/core';
 import {
+  historyPrune,
   maintenanceCachesRebuild,
   maintenanceConfigGet,
   maintenanceGet,
   maintenanceLogGet,
+  trashEmpty,
+  type CleanupOut,
   type ConfigOut,
   type MaintenanceOut,
+  type PlanOut,
 } from '../../api/client';
 import { bytes, grouped } from '../../core/format';
+import { DryRunFlow } from '../../domain/dry-run/dry-run-flow';
 import { PageCard } from '../../shell/page-card';
 import { PageHero } from '../../shell/page-hero';
+import { cleanupTitle, toCleanupPlan } from './cleanup-plan';
 
 const NAMES: Record<string, string> = {
   state: 'State folder',
@@ -39,7 +46,12 @@ const NAMES: Record<string, string> = {
 
 const json = (value: unknown) => JSON.stringify(value, null, 2);
 
-/** The maintenance page: storage, logs, configuration and a cache rebuild. */
+type CleanupPost = (body: {
+  dryRun: boolean;
+  planToken?: string;
+}) => Promise<PlanOut | CleanupOut>;
+
+/** The maintenance page: storage, cleanups, logs, configuration and a cache rebuild. */
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
@@ -99,6 +111,34 @@ const json = (value: unknown) => JSON.stringify(value, null, 2);
               </tbody>
             </table>
           </app-page-card>
+          <app-page-card heading="History and trash" [level]="2">
+            <div class="flex flex-col items-start gap-3 px-4 pb-4">
+              <p class="text-sm text-muted">
+                Pruning forgets changes older than this and deletes the backups
+                only they used. Emptying the trash deletes files no change
+                refers to. Neither can be undone.
+              </p>
+              <div class="flex flex-wrap items-center gap-3">
+                <input
+                  rnfControl
+                  type="number"
+                  min="1"
+                  aria-label="Older than (days)"
+                  [value]="days()"
+                  (input)="days.set($any($event.target).valueAsNumber)" />
+                <button
+                  type="button"
+                  rnfButton
+                  [disabled]="!daysValid()"
+                  (click)="prune()">
+                  Prune history
+                </button>
+                <button type="button" rnfButton (click)="emptyTrash()">
+                  Empty trash
+                </button>
+              </div>
+            </div>
+          </app-page-card>
           <app-page-card heading="Logs" [level]="2">
             <div class="flex flex-col items-start gap-3 px-4 pb-4">
               @if (o.logs.length) {
@@ -154,11 +194,17 @@ const json = (value: unknown) => JSON.stringify(value, null, 2);
 })
 export class MaintenancePage {
   private readonly toasts = inject(RnfToasts);
+  private readonly flow = inject(DryRunFlow);
 
   protected readonly overview = signal<MaintenanceOut | null>(null);
   protected readonly config = signal<ConfigOut | null>(null);
   protected readonly error = signal<unknown>(null);
   protected readonly rebuilding = signal(false);
+  /** The prune cut-off; NaN while the field is empty. */
+  protected readonly days = signal(90);
+  protected readonly daysValid = computed(
+    () => Number.isInteger(this.days()) && this.days() >= 1,
+  );
   /** The log file to show: the first until another is chosen. */
   protected readonly chosen = linkedSignal(
     () => this.overview()?.logs[0]?.name ?? '',
@@ -196,6 +242,53 @@ export class MaintenancePage {
       });
     });
     this.rebuilding.set(false);
+  }
+
+  protected prune(): Promise<void> {
+    const olderThanDays = this.days();
+    return this.cleanUp('Prune history — cannot be undone', async (body) => {
+      const answer = await historyPrune({
+        body: { ...body, olderThanDays },
+        throwOnError: true,
+      });
+      return answer.data;
+    });
+  }
+
+  protected emptyTrash(): Promise<void> {
+    return this.cleanUp('Empty trash — cannot be undone', async (body) => {
+      return (await trashEmpty({ body, throwOnError: true })).data;
+    });
+  }
+
+  /** Previews, confirms and applies one cleanup, then fetches the sizes again. */
+  private cleanUp(title: string, post: CleanupPost): Promise<void> {
+    return this.attempt(async () => {
+      const dryRun = async () => (await post({ dryRun: true })) as PlanOut;
+      // The title needs the total, so the first dry run precedes the dialog.
+      let first: PlanOut | null = await dryRun();
+      let failed = 0;
+      const result = await this.flow.run({
+        title: cleanupTitle(title, first),
+        undo: false,
+        preview: async () => {
+          // A second preview means the first plan went stale.
+          const out = first ?? (await dryRun());
+          first = null;
+          return toCleanupPlan(out);
+        },
+        apply: async (planToken) => {
+          const out = (await post({ dryRun: false, planToken })) as CleanupOut;
+          failed = out.failed;
+          return { batchId: out.batchId };
+        },
+      });
+      if (!result) return;
+      await this.reload();
+      if (failed > 0) {
+        this.error.set(new Error(`${failed} files could not be removed`));
+      }
+    });
   }
 
   protected showLog(): Promise<void> {

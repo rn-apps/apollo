@@ -15,6 +15,8 @@ export interface DryRunRequest {
   apply: (token: string) => Promise<ApplyResult>;
   /** Whether a job result opens the job dialog (default); false when the caller shows the job. */
   showJob?: boolean;
+  /** False when the change has no undo. */
+  undo?: boolean;
 }
 
 /** Undoes one audit batch through the dry-run flow. */
@@ -99,7 +101,7 @@ export class DryRunFlow {
   }
 
   private report(
-    { title, showJob = true }: DryRunRequest,
+    { title, showJob = true, undo = true }: DryRunRequest,
     result: ApplyResult,
     offerUndo: boolean,
   ): void {
@@ -118,18 +120,19 @@ export class DryRunFlow {
       this.toasts.show({
         message: 'Changes applied',
         tone: 'success',
-        action: adapter
-          ? {
-              label: 'Undo',
-              run: () =>
-                void this.undo(result.batchId).catch((error: unknown) =>
-                  this.toasts.show({
-                    message: problemMessage(error),
-                    tone: 'danger',
-                  }),
-                ),
-            }
-          : undefined,
+        action:
+          adapter && undo
+            ? {
+                label: 'Undo',
+                run: () =>
+                  void this.undo(result.batchId).catch((error: unknown) =>
+                    this.toasts.show({
+                      message: problemMessage(error),
+                      tone: 'danger',
+                    }),
+                  ),
+              }
+            : undefined,
       });
     }
   }

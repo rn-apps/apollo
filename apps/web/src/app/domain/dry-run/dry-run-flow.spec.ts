@@ -172,6 +172,28 @@ describe('DryRunFlow', () => {
     expect(toasts()[0].options.action).toBeUndefined();
   });
 
+  it('S14.5.2: no undo', async () => {
+    TestBed.configureTestingModule({
+      providers: [
+        { provide: UNDO_ADAPTER, useValue: new FakeUndoAdapter(undoPlan) },
+      ],
+    });
+    const result = TestBed.inject(DryRunFlow).run({
+      title: 'Empty trash',
+      undo: false,
+      preview: () => Promise.resolve(plan()),
+      apply: () => Promise.resolve({ batchId: 'b1' }),
+    });
+    await stable();
+    await stable();
+    await click('Apply');
+    await result;
+    await stable();
+    expect(toasts()).toHaveLength(1);
+    expect(toasts()[0].options.message).toBe('Changes applied');
+    expect(toasts()[0].options.action).toBeUndefined();
+  });
+
   it('S4.3.2: job result', async () => {
     const result = TestBed.inject(DryRunFlow).run({
       title: 'Save tags',

@@ -7,9 +7,11 @@ import { ApplicationInitStatus, signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { provideRnfToasts, RnfToasts } from '@rn-forge/ng-tailwind';
-import type { MaintenanceOut } from '../../api/client';
+import type { MaintenanceOut, PlanOut } from '../../api/client';
 import { provideApiClient } from '../../core/api-client';
 import { LiveState } from '../../core/live/live-state';
+import { UNDO_ADAPTER } from '../../domain/dry-run/dry-run-flow';
+import { FakeUndoAdapter } from '../../domain/testing/fake-undo-adapter';
 import { NAV_ITEMS } from '../../shell/navigation';
 import { MaintenancePage } from './maintenance-page';
 
@@ -61,6 +63,14 @@ describe('maintenance page', () => {
         ...provideApiClient(),
         provideRnfToasts({ closeLabel: 'Dismiss' }),
         { provide: LiveState, useValue: { status: signal(null) } },
+        {
+          provide: UNDO_ADAPTER,
+          useValue: new FakeUndoAdapter({
+            token: 'u1',
+            items: [],
+            refusals: [],
+          }),
+        },
       ],
     });
     await TestBed.inject(ApplicationInitStatus).donePromise;
@@ -237,5 +247,176 @@ describe('maintenance page', () => {
     );
     await settle(fixture);
     expect(text(fixture)).toContain('No config');
+  });
+
+  const PRUNE = '/v1/maintenance/history/prune';
+  const EMPTY = '/v1/maintenance/trash/empty';
+  const cleanupPlan = (extra: Partial<PlanOut> = {}): PlanOut => ({
+    planToken: 'p1',
+    items: [
+      {
+        id: 0,
+        path: '2026-01-01 10:00 · abcd1234',
+        before: { entries: 3 },
+        after: { entries: null },
+      },
+    ],
+    refusals: [],
+    affected: 1,
+    truncated: false,
+    ...extra,
+  });
+  const removed = (failed = 0) => ({
+    batchId: 'b9',
+    files: 1,
+    bytes: 10,
+    failed,
+  });
+  const dialog = () => document.body.querySelector('app-dry-run-dialog');
+  const heading = () => dialog()?.querySelector('h2')?.textContent?.trim();
+  const press = async (fixture: ComponentFixture<unknown>, label: string) => {
+    const found = [...(dialog()?.querySelectorAll('button') ?? [])].find(
+      (b) => b.textContent?.trim() === label,
+    );
+    expect(found, `button ${label}`).toBeTruthy();
+    found?.click();
+    await settle(fixture);
+  };
+  /** Clicks a cleanup button and answers its dry run. */
+  const preview = async (
+    fixture: ComponentFixture<unknown>,
+    label: string,
+    path: string,
+    answer = cleanupPlan(),
+  ) => {
+    button(fixture, label).click();
+    const dry = await request(fixture, 'POST', path);
+    dry.flush(answer);
+    await settle(fixture);
+    return dry.request.body;
+  };
+  const reloaded = async (
+    fixture: ComponentFixture<unknown>,
+    answer = overview(),
+  ) => {
+    (await request(fixture, 'GET', '/v1/maintenance')).flush(answer);
+    await settle(fixture);
+  };
+  const lastToast = () =>
+    TestBed.inject(RnfToasts).toasts().slice(-1)[0].options;
+
+  it('S14.5.2: prune', async () => {
+    const fixture = await loaded();
+    const days = el(fixture).querySelector(
+      'input[aria-label="Older than (days)"]',
+    ) as HTMLInputElement;
+    expect(days.value).toBe('90');
+    for (const value of ['', '0', '1.5']) {
+      days.value = value;
+      days.dispatchEvent(new Event('input'));
+      await settle(fixture);
+      expect(button(fixture, 'Prune history').disabled, value).toBe(true);
+    }
+    days.value = '90';
+    days.dispatchEvent(new Event('input'));
+    await settle(fixture);
+    expect(text(fixture)).toContain('Neither can be undone.');
+
+    expect(await preview(fixture, 'Prune history', PRUNE)).toEqual({
+      dryRun: true,
+      olderThanDays: 90,
+    });
+    expect(heading()).toBe('Prune history — cannot be undone');
+    await press(fixture, 'Apply');
+    const apply = await request(fixture, 'POST', PRUNE);
+    expect(apply.request.body).toEqual({
+      dryRun: false,
+      olderThanDays: 90,
+      planToken: 'p1',
+    });
+    apply.flush(removed());
+    await settle(fixture);
+    await reloaded(fixture);
+    expect(lastToast().message).toBe('Changes applied');
+    expect(lastToast().action).toBeUndefined();
+    expect(text(fixture)).not.toContain('could not be removed');
+  });
+
+  it('S14.5.2: empty', async () => {
+    const fixture = await loaded();
+    expect(
+      await preview(
+        fixture,
+        'Empty trash',
+        EMPTY,
+        cleanupPlan({ affected: 250, truncated: true }),
+      ),
+    ).toEqual({ dryRun: true });
+    expect(heading()).toBe('Empty trash — cannot be undone — 250 in total');
+    expect(dialog()?.textContent).toContain('Showing the first 1');
+    await press(fixture, 'Apply');
+    const apply = await request(fixture, 'POST', EMPTY);
+    expect(apply.request.body).toEqual({ dryRun: false, planToken: 'p1' });
+    apply.flush(removed());
+    await settle(fixture);
+    await reloaded(fixture, overview({ logs: [] }));
+    expect(text(fixture)).toContain('No log files');
+    expect(lastToast().action).toBeUndefined();
+  });
+
+  it('S14.5.2: unfinished', async () => {
+    const fixture = await loaded();
+    await preview(
+      fixture,
+      'Prune history',
+      PRUNE,
+      cleanupPlan({
+        items: [],
+        affected: 0,
+        refusals: [
+          { id: 0, code: 'unfinished', message: 'Batch abcd never finished' },
+        ],
+      }),
+    );
+    expect(dialog()?.textContent).toContain(
+      'History: Batch abcd never finished',
+    );
+    expect(dialog()?.textContent).not.toContain('Staged file');
+    await press(fixture, 'Close');
+  });
+
+  it('S14.5.2: failure', async () => {
+    const fixture = await loaded();
+    const refuse = async (type: string, detail: string) => {
+      await press(fixture, 'Apply');
+      (await request(fixture, 'POST', EMPTY)).flush(
+        { type, title: 'Conflict', status: 409, detail },
+        {
+          status: 409,
+          statusText: 'Conflict',
+          headers: { 'Content-Type': 'application/problem+json' },
+        },
+      );
+      await settle(fixture);
+    };
+
+    await preview(fixture, 'Empty trash', EMPTY);
+    await refuse('about:blank', 'A job is running');
+    expect(text(fixture)).toContain('A job is running');
+
+    // A stale plan is previewed again, not replayed.
+    await preview(fixture, 'Empty trash', EMPTY);
+    await refuse('/problems/plan-stale', 'Stale');
+    (await request(fixture, 'POST', EMPTY)).flush(
+      cleanupPlan({ planToken: 'p2' }),
+    );
+    await settle(fixture);
+    await press(fixture, 'Apply');
+    const apply = await request(fixture, 'POST', EMPTY);
+    expect(apply.request.body).toEqual({ dryRun: false, planToken: 'p2' });
+    apply.flush(removed(2));
+    await settle(fixture);
+    await reloaded(fixture);
+    expect(text(fixture)).toContain('2 files could not be removed');
   });
 });

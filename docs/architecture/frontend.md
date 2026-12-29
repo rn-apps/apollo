@@ -108,7 +108,7 @@ lazy-loaded from `features/<screen>`.
 | `/jobs`, `/jobs/:id` | job list and detail |
 | `/history` | audit batches and undo |
 | `/apple` | Apple Music status, imports, reconcile and statistics |
-| `/maintenance` | storage, logs, configuration, cache rebuild |
+| `/maintenance` | storage, logs, configuration, cache rebuild, prune history, empty trash |
 | `/settings`, `/settings/annotations` | settings, orphan relink |
 
 The old `/searches` stored-search CRUD is not ported; the route stays as a
