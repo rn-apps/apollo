@@ -8,8 +8,8 @@
 
 | Feature | State | Iteration | Stories |
 | -- | -- | -- | -- |
-| [F10.1 — Trim](F10.1-trim.md) | New | — | — |
-| [F10.2 — Replace](F10.2-replace.md) | New | — | — |
+| [F10.1 — Trim](F10.1-trim.md) | New | release-1 | — |
+| [F10.2 — Replace](F10.2-replace.md) | New | release-1 | — |
 
 <!-- END derived features -->
 

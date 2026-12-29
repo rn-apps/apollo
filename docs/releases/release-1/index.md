@@ -5,9 +5,9 @@
 | **Status** | in progress |
 | **Start Date** | 2026-11-18 |
 
-Two local checkpoints: a themed Apollo home with a logo and a live connection to
-the scaffold API, then the backend runtime (dependencies, settings, the API
-contract and the test harness).
+The whole rebuild: every feature of every epic, from the connected home and
+backend runtime to acceptance and cutover. The owner tests all of it before the
+release is cut.
 
 ## Entry criteria
 
@@ -49,10 +49,12 @@ contract and the test harness).
 | [F3.4 — Toolbar, selection chip and tabs](../../specs/epics/E1-E10/E3-ngkit-primitives/F3.4-toolbar-and-selection.md) | E3 | Closed |
 | [F3.5 — Virtual data grid](../../specs/epics/E1-E10/E3-ngkit-primitives/F3.5-data-grid.md) | E3 | Closed |
 | [F3.6 — Command palette](../../specs/epics/E1-E10/E3-ngkit-primitives/F3.6-command-palette.md) | E3 | Closed |
+| [F3.7 — File drop zone](../../specs/epics/E1-E10/E3-ngkit-primitives/F3.7-file-drop.md) | E3 | New |
 | [F4.1 — Media editor side panel](../../specs/epics/E1-E10/E4-shared-domain-components/F4.1-media-editor.md) | E4 | Closed |
 | [F4.2 — Track workspace](../../specs/epics/E1-E10/E4-shared-domain-components/F4.2-track-workspace.md) | E4 | Active |
 | [F4.3 — Dry-run flow](../../specs/epics/E1-E10/E4-shared-domain-components/F4.3-dry-run-flow.md) | E4 | Closed |
 | [F4.4 — Job progress](../../specs/epics/E1-E10/E4-shared-domain-components/F4.4-job-progress.md) | E4 | Closed |
+| [F4.5 — Artwork picker](../../specs/epics/E1-E10/E4-shared-domain-components/F4.5-artwork-picker.md) | E4 | New |
 | [F4.6 — Facet view](../../specs/epics/E1-E10/E4-shared-domain-components/F4.6-facet-view.md) | E4 | Closed |
 | [F4.7 — Bulk edit panel](../../specs/epics/E1-E10/E4-shared-domain-components/F4.7-bulk-edit-panel.md) | E4 | Closed |
 | [F4.8 — Formatting](../../specs/epics/E1-E10/E4-shared-domain-components/F4.8-formatting.md) | E4 | Closed |
@@ -69,16 +71,49 @@ contract and the test harness).
 | [F6.4 — Clean tags](../../specs/epics/E1-E10/E6-tag-editing/F6.4-clean-tags.md) | E6 | Closed |
 | [F6.5 — Identity editor](../../specs/epics/E1-E10/E6-tag-editing/F6.5-identity-editor.md) | E6 | Closed |
 | [F6.6 — Album edit](../../specs/epics/E1-E10/E6-tag-editing/F6.6-album-edit.md) | E6 | Closed |
+| [F7.1 — Track artwork editing](../../specs/epics/E1-E10/E7-artwork-and-annotations/F7.1-track-artwork.md) | E7 | New |
+| [F7.2 — Album artwork](../../specs/epics/E1-E10/E7-artwork-and-annotations/F7.2-album-artwork.md) | E7 | New |
+| [F7.3 — Inbox artwork editing](../../specs/epics/E1-E10/E7-artwork-and-annotations/F7.3-inbox-artwork.md) | E7 | New |
+| [F7.4 — Artist annotations](../../specs/epics/E1-E10/E7-artwork-and-annotations/F7.4-artist-annotations.md) | E7 | New |
+| [F7.5 — Album annotations](../../specs/epics/E1-E10/E7-artwork-and-annotations/F7.5-album-annotations.md) | E7 | New |
+| [F7.6 — Orphans and relink](../../specs/epics/E1-E10/E7-artwork-and-annotations/F7.6-orphans-and-relink.md) | E7 | New |
 | [F7.7 — Showing track artwork](../../specs/epics/E1-E10/E7-artwork-and-annotations/F7.7-showing-artwork.md) | E7 | Closed |
 | [F8.1 — Inbox listing](../../specs/epics/E1-E10/E8-inbox-and-intake/F8.1-inbox-listing.md) | E8 | Active |
 | [F8.2 — Staged edits](../../specs/epics/E1-E10/E8-inbox-and-intake/F8.2-staged-edits.md) | E8 | Active |
 | [F8.3 — Tag check gates](../../specs/epics/E1-E10/E8-inbox-and-intake/F8.3-tag-check-gates.md) | E8 | Active |
 | [F8.4 — Promotion](../../specs/epics/E1-E10/E8-inbox-and-intake/F8.4-promotion.md) | E8 | Active |
 | [F8.5 — External folder onboarding](../../specs/epics/E1-E10/E8-inbox-and-intake/F8.5-external-onboarding.md) | E8 | Active |
+| [F9.1 — Single download](../../specs/epics/E1-E10/E9-downloads-and-proposals/F9.1-single-download.md) | E9 | New |
+| [F9.2 — Playlist download](../../specs/epics/E1-E10/E9-downloads-and-proposals/F9.2-playlist-download.md) | E9 | New |
+| [F9.3 — URL list builder](../../specs/epics/E1-E10/E9-downloads-and-proposals/F9.3-url-list-builder.md) | E9 | New |
+| [F9.4 — Tag proposals](../../specs/epics/E1-E10/E9-downloads-and-proposals/F9.4-tag-proposals.md) | E9 | New |
+| [F9.5 — Accept proposals](../../specs/epics/E1-E10/E9-downloads-and-proposals/F9.5-accept-proposals.md) | E9 | New |
+| [F10.1 — Trim](../../specs/epics/E1-E10/E10-trim-and-replace/F10.1-trim.md) | E10 | New |
+| [F10.2 — Replace](../../specs/epics/E1-E10/E10-trim-and-replace/F10.2-replace.md) | E10 | New |
+| [F11.1 — Track checks cache](../../specs/epics/E11-E20/E11-checks-and-relocation/F11.1-track-checks-cache.md) | E11 | New |
+| [F11.2 — Errors page](../../specs/epics/E11-E20/E11-checks-and-relocation/F11.2-errors-page.md) | E11 | New |
+| [F11.3 — Recheck](../../specs/epics/E11-E20/E11-checks-and-relocation/F11.3-recheck.md) | E11 | New |
+| [F11.4 — Update tags from path](../../specs/epics/E11-E20/E11-checks-and-relocation/F11.4-update-tags-from-path.md) | E11 | New |
+| [F11.5 — Relocate plan and apply](../../specs/epics/E11-E20/E11-checks-and-relocation/F11.5-relocate-plan-apply.md) | E11 | New |
+| [F12.1 — Home dashboard](../../specs/epics/E11-E20/E12-home-status-settings/F12.1-home-dashboard.md) | E12 | New |
 | [F12.2 — Health and capabilities](../../specs/epics/E11-E20/E12-home-status-settings/F12.2-health-and-capabilities.md) | E12 | Closed |
 | [F12.3 — Settings page](../../specs/epics/E11-E20/E12-home-status-settings/F12.3-settings-page.md) | E12 | Closed |
 | [F12.5 — Jobs page](../../specs/epics/E11-E20/E12-home-status-settings/F12.5-jobs-page.md) | E12 | Active |
+| [F13.1 — Static playlists](../../specs/epics/E11-E20/E13-playlists-and-apple-music/F13.1-static-playlists.md) | E13 | New |
+| [F13.2 — Smart playlists](../../specs/epics/E11-E20/E13-playlists-and-apple-music/F13.2-smart-playlists.md) | E13 | New |
+| [F13.3 — Reorder](../../specs/epics/E11-E20/E13-playlists-and-apple-music/F13.3-reorder.md) | E13 | New |
+| [F13.4 — Export](../../specs/epics/E11-E20/E13-playlists-and-apple-music/F13.4-export.md) | E13 | New |
+| [F13.5 — Apple stats import](../../specs/epics/E11-E20/E13-playlists-and-apple-music/F13.5-apple-stats-import.md) | E13 | New |
+| [F13.6 — Playlist import job](../../specs/epics/E11-E20/E13-playlists-and-apple-music/F13.6-playlist-import-job.md) | E13 | New |
+| [F13.7 — Push to Music.app](../../specs/epics/E11-E20/E13-playlists-and-apple-music/F13.7-push-to-apple.md) | E13 | New |
+| [F14.1 — Audit log](../../specs/epics/E11-E20/E14-audit-and-maintenance/F14.1-audit-log.md) | E14 | New |
 | [F14.2 — Batch undo](../../specs/epics/E11-E20/E14-audit-and-maintenance/F14.2-batch-undo.md) | E14 | Closed |
+| [F14.3 — History page](../../specs/epics/E11-E20/E14-audit-and-maintenance/F14.3-history-page.md) | E14 | New |
+| [F14.4 — Maintenance page](../../specs/epics/E11-E20/E14-audit-and-maintenance/F14.4-maintenance-page.md) | E14 | New |
+| [F14.5 — Prune and empty trash](../../specs/epics/E11-E20/E14-audit-and-maintenance/F14.5-prune-and-empty-trash.md) | E14 | New |
+| [F15.1 — Acceptance gates on a copy](../../specs/epics/E11-E20/E15-acceptance-and-cutover/F15.1-gates-on-a-copy.md) | E15 | New |
+| [F15.2 — Gates on the real library](../../specs/epics/E11-E20/E15-acceptance-and-cutover/F15.2-gates-on-the-real-library.md) | E15 | New |
+| [F15.3 — Daily use and retiring the old repo](../../specs/epics/E11-E20/E15-acceptance-and-cutover/F15.3-daily-use-and-retire.md) | E15 | New |
 
 <!-- END derived scope -->
 
@@ -99,6 +134,10 @@ runtime follows the
 [foundation sequence](../../specs/index.md#foundation-sequence): F1.1, F1.2,
 F1.3, then F1.9.
 
+On 2026-12-28 the owner put every remaining feature on this release. Of those,
+only F3.7 and F4.5 have stories; the others need theirs written before work on
+them starts.
+
 ## Commits
 
 ```sh
@@ -108,6 +147,7 @@ git log --oneline -E --grep='([FS]2\.(1|4|7)|[FS]1\.(1|2|3|9))(\.|[^0-9]|$)'
 ## Exit criteria
 
 - All scoped stories meet their acceptance and `task validate` passes.
+- The owner has tested every scoped feature.
 - The owner verifies the live API connection, the unavailable state and recovery
   through Retry.
 - The owner starts the API against a temporary state directory and inspects its

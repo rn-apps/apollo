@@ -8,9 +8,9 @@
 
 | Feature | State | Iteration | Stories |
 | -- | -- | -- | -- |
-| [F15.1 — Acceptance gates on a copy](F15.1-gates-on-a-copy.md) | New | — | — |
-| [F15.2 — Gates on the real library](F15.2-gates-on-the-real-library.md) | New | — | — |
-| [F15.3 — Daily use and retiring the old repo](F15.3-daily-use-and-retire.md) | New | — | — |
+| [F15.1 — Acceptance gates on a copy](F15.1-gates-on-a-copy.md) | New | release-1 | — |
+| [F15.2 — Gates on the real library](F15.2-gates-on-the-real-library.md) | New | release-1 | — |
+| [F15.3 — Daily use and retiring the old repo](F15.3-daily-use-and-retire.md) | New | release-1 | — |
 
 <!-- END derived features -->
 
