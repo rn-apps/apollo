@@ -30,6 +30,7 @@ import {
   FILTER_FIELDS,
   FILTER_LABELS,
   FilterField,
+  QuerySyntax,
   readFilters,
   writeFilters,
 } from './query-filters';
@@ -66,11 +67,11 @@ import { SortMenu, SortOrder } from './sort-menu';
             <input
               rnfControl
               type="search"
-              [class.pr-24]="filterable()"
+              class="pr-24"
               [value]="draft()"
               [placeholder]="placeholder()"
               (input)="draft.set($any($event.target).value)" />
-            @if (filterable() && phone()) {
+            @if (phone()) {
               <button
                 type="button"
                 rnfButton
@@ -83,7 +84,7 @@ import { SortMenu, SortOrder } from './sort-menu';
                 {{ filtersLabel() }}
               </button>
             }
-            @if (filterable() && !phone()) {
+            @if (!phone()) {
               <button
                 type="button"
                 rnfButton
@@ -143,8 +144,8 @@ export class SearchBox {
   readonly placeholder = input.required<string>();
   /** Shown under the box. */
   readonly error = input<string | null>(null);
-  /** Whether the Filters button and chips show. */
-  readonly filterable = input(true);
+  /** How the list reads its `q`. */
+  readonly syntax = input<QuerySyntax>('beets');
   readonly exactFilters = input<readonly ExactName[]>([]);
   /** The phone's Sort menu. */
   readonly orders = input<readonly SortOrder[]>([]);
@@ -161,11 +162,15 @@ export class SearchBox {
     readExact(this.url, this.exactFilters()),
   );
   /** The searched query's filters, which the count and the chips show. */
-  protected readonly filters = computed(() => readFilters(this.url.q() ?? ''));
+  protected readonly filters = computed(() =>
+    readFilters(this.url.q() ?? '', this.syntax()),
+  );
   /** The box's filters, typed text included, which the form edits. */
-  protected readonly draftFilters = computed(() => readFilters(this.draft()));
+  protected readonly draftFilters = computed(() =>
+    readFilters(this.draft(), this.syntax()),
+  );
   protected readonly chips = computed(() => {
-    const filters = this.filterable() ? (this.filters() ?? {}) : {};
+    const filters = this.filters() ?? {};
     const exact = this.urlExact();
     return FILTER_FIELDS.flatMap((field) => {
       const chips: { label: string; remove: () => void }[] = [];
@@ -221,7 +226,7 @@ export class SearchBox {
   }
 
   protected applyFilters({ filters, exact }: FilterResult): void {
-    const next = writeFilters(this.draft(), filters);
+    const next = writeFilters(this.draft(), filters, this.syntax());
     // The URL may already hold `next`, which would leave the box as typed.
     this.draft.set(next);
     this.url.q.set(next || null);
@@ -232,6 +237,7 @@ export class SearchBox {
 
   protected removeFilter(field: FilterField): void {
     const q = this.url.q() ?? '';
-    this.url.q.set(writeFilters(q, { ...this.filters(), [field]: '' }) || null);
+    const next = { ...this.filters(), [field]: '' };
+    this.url.q.set(writeFilters(q, next, this.syntax()) || null);
   }
 }

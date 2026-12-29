@@ -119,7 +119,7 @@ async def get_inbox(
     state: Annotated[CheckState | None, Query()] = None,
     missing: Annotated[RequiredTag | None, Query()] = None,
 ) -> InboxPage:
-    """List staged files, filtered by words and check and sorted by one field."""
+    """List staged files, filtered by words, field terms and check, and sorted by one field."""
     inbox: InboxFiles = request.app.state.inbox
     # Unfiltered tokens stay bound to `q` alone.
     bound = (

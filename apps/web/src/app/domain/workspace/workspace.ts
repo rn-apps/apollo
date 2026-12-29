@@ -153,7 +153,7 @@ export const PLAY_ALL_LIMIT = 500;
       label="Query"
       [placeholder]="placeholder()"
       [error]="queryError()"
-      [filterable]="filterable()"
+      [syntax]="source().kind === 'inbox' ? 'plain' : 'beets'"
       [exactFilters]="exactFilters()"
       [orders]="sortOrders()"
       [sort]="sortTerm()">
@@ -543,9 +543,6 @@ export class Workspace implements OnInit {
       : null,
   );
 
-  protected readonly filterable = computed(
-    () => this.source().kind === 'track',
-  );
   protected readonly columnSet = computed(() => COLUMN_SETS[this.columns()]);
   protected readonly columnState = linkedSignal(() =>
     loadColumns(

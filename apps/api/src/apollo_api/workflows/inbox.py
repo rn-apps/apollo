@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import os
+import re
 import threading
 import unicodedata
 from collections.abc import Sequence
@@ -176,9 +177,56 @@ def _fold(text: str) -> str:
     return unicodedata.normalize("NFC", text).casefold()
 
 
-def _matches(row: InboxDetailOut, words: Sequence[str]) -> bool:
+# The web's `PLAIN_TOKEN` splits `q` the same way.
+_TERM = re.compile(
+    r"(?<!\S)(title|artist|album|albumartist|genres|year):"
+    r"""(?:'([^']*)'|"((?:\\.|[^"\\])*)"|(\S+))(?!\S)"""
+)
+_YEARS = re.compile(r"(\d+)|(\d*)\.\.(\d*)")
+
+
+def _parse(q: str) -> tuple[list[tuple[str, str]], list[str]]:
+    """Split `q` into its field terms and its folded words; it never fails."""
+    terms: list[tuple[str, str]] = []
+    for match in _TERM.finditer(q):
+        field, single, double, bare = match.groups()
+        if single is not None:
+            value = single
+        elif double is not None:
+            value = re.sub(r'\\(["\\])', r"\1", double)
+        else:
+            value = bare
+        # The web writes `\:` for a literal backslash before a colon.
+        terms.append((field, value.replace("\\:", ":")))
+    return terms, _fold(_TERM.sub(" ", q)).split()
+
+
+def _in_years(year: int | None, value: str) -> bool:
+    match = _YEARS.fullmatch(value)
+    if year is None or match is None:
+        return False
+    exact, first, last = match.groups()
+    if exact:
+        return year == int(exact)
+    return (not first or year >= int(first)) and (not last or year <= int(last))
+
+
+def _has(row: InboxDetailOut, field: str, value: str) -> bool:
+    if field == "year":
+        return _in_years(row.year, value)
+    tag = getattr(row, field)
+    entries: list[Any] = tag if isinstance(tag, list) else [tag]  # pyright: ignore[reportUnknownVariableType]
+    needle = _fold(value)
+    return any(needle in _fold(str(entry)) for entry in entries if entry)
+
+
+def _matches(
+    row: InboxDetailOut, terms: Sequence[tuple[str, str]], words: Sequence[str]
+) -> bool:
     texts = [_fold(t) for t in (row.name, row.title, row.artist, row.album) if t]
-    return all(any(word in text for text in texts) for word in words)
+    return all(any(word in text for text in texts) for word in words) and all(
+        _has(row, field, value) for field, value in terms
+    )
 
 
 def _sort_value(value: Any) -> Any:
@@ -210,12 +258,12 @@ def list_inbox(
     state: CheckState | None = None,
     missing: RequiredTag | None = None,
 ) -> list[InboxDetailOut]:
-    """Filter the files by plain words and check, then sort them by one field."""
-    words = _fold(q).split()
+    """Filter the files by words, field terms and check, then sort them by one field."""
+    terms, words = _parse(q)
     rows = [
         row
         for row in files
-        if _matches(row, words)
+        if _matches(row, terms, words)
         and (state is None or row.check.state == state)
         and (missing is None or missing in row.check.missing)
     ]

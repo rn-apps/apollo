@@ -1,4 +1,4 @@
-/** The query's field filters, a second view of the beets query `q`. */
+/** The query's field filters, a second view of the list's query `q`. */
 
 export const FILTER_FIELDS = [
   'title',
@@ -10,6 +10,8 @@ export const FILTER_FIELDS = [
 ] as const;
 export type FilterField = (typeof FILTER_FIELDS)[number];
 export type Filters = Partial<Record<FilterField, string>>;
+/** How a list reads its `q`: as a beets query, or as words and `field:value`. */
+export type QuerySyntax = 'beets' | 'plain';
 
 export const FILTER_LABELS: Record<FilterField, string> = {
   title: 'Title',
@@ -28,6 +30,26 @@ interface Token {
 }
 
 const FILTER = new RegExp(`^(${FILTER_FIELDS.join('|')}):(.+)$`, 's');
+
+/** Mirrors the server's `_TERM`, else any run of non-space. */
+const PLAIN_TOKEN = new RegExp(
+  `(?<!\\S)(?:${FILTER_FIELDS.join('|')}):` +
+    `(?:'[^']*'|"(?:\\\\.|[^"\\\\])*")(?!\\S)|\\S+`,
+  'g',
+);
+const QUOTED = new RegExp(
+  `^(${FILTER_FIELDS.join('|')}):(?:'([^']*)'|"((?:\\\\.|[^"\\\\])*)")$`,
+);
+
+function splitPlain(q: string): Token[] {
+  return Array.from(q.matchAll(PLAIN_TOKEN), ([raw]) => {
+    const match = QUOTED.exec(raw);
+    if (!match) return { raw, text: raw };
+    const [, field, single, double] = match;
+    const value = single ?? double.replace(/\\(["\\])/g, '$1');
+    return { raw, text: `${field}:${value}` };
+  });
+}
 
 /** Splits as Python's `shlex.split`; null on an open quote or trailing backslash. */
 function split(q: string): Token[] | null {
@@ -67,7 +89,8 @@ function split(q: string): Token[] | null {
 }
 
 /** The tokens of a query that can take filters; a trailing comma is beets's OR. */
-function filterable(q: string): Token[] | null {
+function filterable(q: string, syntax: QuerySyntax): Token[] | null {
+  if (syntax === 'plain') return splitPlain(q);
   const tokens = split(q);
   return tokens?.some((t) => t.text.endsWith(',')) ? null : tokens;
 }
@@ -92,8 +115,11 @@ function term(field: FilterField, value: string): string | null {
 }
 
 /** The filters in `q`; null when `q` cannot take filters. */
-export function readFilters(q: string): Filters | null {
-  const tokens = filterable(q);
+export function readFilters(
+  q: string,
+  syntax: QuerySyntax = 'beets',
+): Filters | null {
+  const tokens = filterable(q, syntax);
   if (!tokens) return null;
   const filters: Filters = {};
   for (const token of tokens) {
@@ -104,9 +130,13 @@ export function readFilters(q: string): Filters | null {
 }
 
 /** `q` with exactly these filters; its other terms are kept as written. */
-export function writeFilters(q: string, next: Filters): string {
-  const tokens = filterable(q);
-  const current = readFilters(q);
+export function writeFilters(
+  q: string,
+  next: Filters,
+  syntax: QuerySyntax = 'beets',
+): string {
+  const tokens = filterable(q, syntax);
+  const current = readFilters(q, syntax);
   if (!tokens || !current) return q;
   const written = new Set<FilterField>();
   const parts = tokens.flatMap((token) => {

@@ -59,4 +59,27 @@ describe('query filters', () => {
       expect(writeFilters(q, { title: 'x' })).toBe(q);
     }
   });
+
+  it('S8.1.6: apostrophe', () => {
+    expect(readFilters("don't", 'plain')).toEqual({});
+    const q = writeFilters("don't", { genres: 'Jazz' }, 'plain');
+    expect(q).toBe("don't genres:'Jazz'");
+    expect(readFilters(q, 'plain')).toEqual({ genres: 'Jazz' });
+    expect(readFilters('love, me', 'plain')).toEqual({});
+    for (const value of [
+      'Jazz',
+      'So What',
+      'a:b',
+      "it's",
+      'a\\b',
+      'a\\:b',
+      'say "hi"',
+      'it\'s "a\\b"',
+    ]) {
+      const written = writeFilters('love', { title: value }, 'plain');
+      expect(written.startsWith('love ')).toBe(true);
+      expect(readFilters(written, 'plain')).toEqual({ title: value });
+    }
+    expect(readFilters("don't")).toBeNull();
+  });
 });

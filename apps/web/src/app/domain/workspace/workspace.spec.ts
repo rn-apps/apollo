@@ -1060,10 +1060,9 @@ describe('workspace', () => {
         }),
         columns: 'inbox',
       });
-      const manager = await TestbedHarnessEnvironment.harnessForFixture(
+      const manager = await TestbedHarnessEnvironment.loader(
         inbox.fixture,
-        ColumnManagerHarness,
-      );
+      ).getHarness(ColumnManagerHarness);
       expect(await manager.isHideable('Title')).toBe(false);
       expect(await inbox.grid.getHeaders()).toContain('Title');
     });
@@ -2297,7 +2296,7 @@ describe('workspace', () => {
         source: createFakeMediaList({ kind: 'inbox' }),
         columns: 'inbox',
       });
-      expect(filtersButton(inbox.fixture)).toBeUndefined();
+      expect(filtersButton(inbox.fixture)?.textContent?.trim()).toBe('Filters');
     });
 
     const chips = (fixture: ComponentFixture<unknown>) =>
@@ -2329,7 +2328,7 @@ describe('workspace', () => {
         source: createFakeMediaList({ kind: 'inbox' }),
         columns: 'inbox',
       });
-      expect(filtersButton(inbox.fixture)).toBeUndefined();
+      expect(filtersButton(inbox.fixture)?.textContent?.trim()).toBe('Filters');
       expect(findFilters(bar(inbox.fixture))).toBeUndefined();
     });
 

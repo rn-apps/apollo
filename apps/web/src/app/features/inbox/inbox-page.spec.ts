@@ -1,3 +1,4 @@
+import { Dialog } from '@angular/cdk/dialog';
 import { TestbedHarnessEnvironment } from '@angular/cdk/testing/testbed';
 import { provideHttpClient } from '@angular/common/http';
 import {
@@ -260,7 +261,100 @@ describe('inbox page', () => {
       Array.from(el.querySelectorAll('button')).some((b) =>
         b.textContent?.trim().startsWith('Filters'),
       ),
-    ).toBe(false);
+    ).toBe(true);
+  });
+
+  const filtersButton = (el: HTMLElement) =>
+    Array.from(el.querySelectorAll('form[role=search] button')).find((b) =>
+      b.textContent?.trim().startsWith('Filters'),
+    ) as HTMLButtonElement | undefined;
+  const dialogEl = () =>
+    document.body.querySelector<HTMLElement>('[role=dialog]')!;
+  const fieldLabels = () =>
+    Array.from(dialogEl().querySelectorAll('.rnf-field-label')).map((l) =>
+      l.textContent?.trim(),
+    );
+  const genreInput = () =>
+    Array.from(dialogEl().querySelectorAll('rnf-field'))
+      .find(
+        (f) =>
+          f.querySelector('.rnf-field-label')?.textContent?.trim() === 'Genre',
+      )!
+      .querySelector('input')!;
+  const listQuery = (req: { request: { urlWithParams: string } }) =>
+    new URL(req.request.urlWithParams, 'http://x').searchParams.get('q');
+
+  it('S8.1.6: filters', async () => {
+    const { harness, el } = await open();
+    filtersButton(el)!.click();
+    await settle(harness.fixture);
+    expect(fieldLabels()).toEqual([
+      'Title',
+      'Artist',
+      'Album',
+      'Album artist',
+      'Genre',
+      'Year',
+    ]);
+    const genre = genreInput();
+    genre.dispatchEvent(new Event('focusin', { bubbles: true }));
+    genre.value = 'ro';
+    genre.dispatchEvent(new Event('input', { bubbles: true }));
+    await settle(harness.fixture);
+    await new Promise((r) => setTimeout(r, 250));
+    http
+      .expectOne((r) => r.url.startsWith('/v1/facets/genres'))
+      .flush({
+        field: 'genres',
+        values: [{ value: 'Rock', count: 1 }],
+        truncated: false,
+      });
+    await settle(harness.fixture);
+    document.body.querySelector<HTMLElement>('[role=option]')!.click();
+    await settle(harness.fixture);
+    button(dialogEl(), 'Apply')!.click();
+    await settle(harness.fixture);
+    const filtered = http.expectOne(isList);
+    expect(listQuery(filtered)).toBe("genres:'Rock'");
+    filtered.flush(page([f1]));
+    await settle(harness.fixture);
+
+    const chips = el.querySelector('[data-testid=workspace-chips]')!;
+    expect(chips.textContent).toContain('Genre contains Rock');
+    chips
+      .querySelector<HTMLElement>('[aria-label="Remove Genre contains Rock"]')!
+      .click();
+    await settle(harness.fixture);
+    const cleared = http.expectOne(isList);
+    expect(listQuery(cleared)).toBeFalsy();
+    cleared.flush(page([f1, f2]));
+    TestBed.inject(Dialog).closeAll();
+  });
+
+  it('S8.1.6: apostrophe', async () => {
+    const { harness, el } = await open();
+    const box = el.querySelector<HTMLInputElement>('input[type=search]')!;
+    box.value = "don't";
+    box.dispatchEvent(new Event('input'));
+    await settle(harness.fixture);
+    expect(filtersButton(el)!.getAttribute('aria-disabled')).toBeNull();
+    filtersButton(el)!.click();
+    await settle(harness.fixture);
+    const genre = genreInput();
+    genre.value = 'Jazz';
+    genre.dispatchEvent(new Event('input', { bubbles: true }));
+    await settle(harness.fixture);
+    button(dialogEl(), 'Apply')!.click();
+    await settle(harness.fixture);
+    const req = http.expectOne(isList);
+    expect(listQuery(req)).toBe("don't genres:'Jazz'");
+    expect(
+      TestBed.inject(Router).parseUrl(TestBed.inject(Router).url).queryParams[
+        'q'
+      ],
+    ).toBe("don't genres:'Jazz'");
+    req.flush(page([f1]));
+    TestBed.inject(Dialog).closeAll();
   });
 
   it('S8.1.3: play', async () => {

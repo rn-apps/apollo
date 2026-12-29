@@ -13028,7 +13028,7 @@
         ]
       },
       "get": {
-        "description": "List staged files, filtered by words and check and sorted by one field.",
+        "description": "List staged files, filtered by words, field terms and check, and sorted by one field.",
         "operationId": "inboxList",
         "parameters": [
           {

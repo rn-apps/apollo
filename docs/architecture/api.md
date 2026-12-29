@@ -59,6 +59,10 @@ are the inbox path-backed bulk edits and proposals accept for inbox files
 Inbox rows carry `source` and `jobId`, read from the file's `.info.json`
 sidecar; both are null without one.
 
+`GET /inbox` takes `q` as plain words over file name, title, artist and album,
+plus `field:value` terms for title, artist, album, albumartist, genres and year.
+It is not a beets query and never fails to parse.
+
 ## Problems
 
 Errors are RFC 9457 `application/problem+json`. `ApolloError` subclasses carry a
