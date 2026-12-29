@@ -21,6 +21,7 @@ from rn_forge.sqlalchemy.jobs import JobWorker
 from rn_forge.web import (
     DEFAULT_PAGE_SIZE_PARAM,
     DEFAULT_PAGE_TOKEN_PARAM,
+    DomainConflict,
     NotFound,
     ValidationFailed,
     clamp_page_size,
@@ -30,6 +31,7 @@ from rn_forge.web import (
 from apollo_api.index.paging import decode_page_token, encode_page_token
 from apollo_api.jobs.worker import JobType
 from apollo_api.media.artwork import ArtworkSize
+from apollo_api.media.ffmpeg import AudioError, probe_audio
 from apollo_api.platform.errors import WriteFailedError
 from apollo_api.platform.models import AuditOp
 from apollo_api.platform.settings import get_settings
@@ -73,7 +75,12 @@ from apollo_api.workflows.inbox_edit import (
     plan_inbox_edit,
     scope_files,
 )
-from apollo_api.workflows.plans import plan_token, require_plan_token
+from apollo_api.workflows.plans import (
+    PlanOut,
+    TargetState,
+    plan_token,
+    require_plan_token,
+)
 from apollo_api.workflows.promote import (
     PromoteIn,
     PromotePlanOut,
@@ -81,6 +88,7 @@ from apollo_api.workflows.promote import (
     states,
 )
 from apollo_api.workflows.tracks import validate_changes
+from apollo_api.workflows.trim import InboxTrimIn, bounds, trim_item
 
 router = APIRouter(prefix="/v1/inbox", tags=["inbox"])
 
@@ -418,6 +426,58 @@ async def promote_inbox_files(
                 for p in ready
             ],
             "addToMusic": body.add_to_music,
+        },
+    )
+    response.status_code = 202
+    return JobSubmitted(job_id=job_id)
+
+
+@router.post(
+    "/trim",
+    operation_id="inboxTrim",
+    dependencies=[Depends(require_capability("trim"))],
+    responses={202: {"model": JobSubmitted, "description": "The trim job is queued."}},
+)
+async def trim_inbox_file(
+    request: Request, response: Response, body: InboxTrimIn
+) -> PlanOut | JobSubmitted:
+    """Preview a staged file's trim, or queue it as a `trim` job against the plan's token."""
+    inbox: InboxFiles = request.app.state.inbox
+    file = await asyncio.to_thread(inbox.resolve, body.path)
+    mtime_ns = file.stat().st_mtime_ns
+    try:
+        probe = await asyncio.to_thread(probe_audio, file, request.app.state.runner)
+    except AudioError as exc:
+        raise DomainConflict(
+            "inbox file {} cannot be read: {}", body.path, str(exc)
+        ) from exc
+    start, end = bounds(body.start_seconds, body.end_seconds, probe.duration)
+    item = trim_item(0, body.path, probe, start, end)
+    token = plan_token(
+        "inbox.trim",
+        body.model_dump(by_alias=True),
+        [TargetState(0, body.path, mtime_ns, None)],
+    )
+    if body.dry_run:
+        return PlanOut(
+            items=[item] if item else [],
+            refusals=[],
+            affected=1 if item else 0,
+            truncated=False,
+            plan_token=token,
+        )
+    require_plan_token(token, body.plan_token)
+    if item is None:
+        raise ValidationFailed("nothing to trim")
+    worker: JobWorker = request.app.state.jobs
+    job_id = await worker.enqueue(
+        JobType.TRIM,
+        {
+            "id": None,
+            "path": body.path,
+            "start": start,
+            "end": end,
+            "mtimeNs": mtime_ns,
         },
     )
     response.status_code = 202

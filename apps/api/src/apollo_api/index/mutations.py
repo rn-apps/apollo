@@ -73,4 +73,19 @@ def reread_item(lib: Library, item_id: int) -> None:
     """Re-read the item's tags from its file into the index."""
     item = _item(lib, item_id)
     item.read()
+    item["apollo_filesize"] = Path(item.filepath).stat().st_size
+    item.store()
+
+
+def reload_item(
+    lib: Library, item_id: int, path: Path, values: Mapping[str, Any]
+) -> None:
+    """Point the item at `path`, re-read its file and set `values`."""
+    item = _item(lib, item_id)
+    item.path = bytestring_path(str(path))
+    item.read()
+    for key, value in values.items():
+        item[key] = value
+    item["apollo_filesize"] = path.stat().st_size
+    item.mtime = item.current_mtime()
     item.store()

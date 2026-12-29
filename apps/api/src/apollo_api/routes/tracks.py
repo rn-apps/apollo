@@ -46,6 +46,7 @@ from apollo_api.index.reads import get_track, list_tracks, page_members
 from apollo_api.index.snapshot import invalidate_all
 from apollo_api.jobs.worker import JobType
 from apollo_api.media.artwork import ArtworkSize
+from apollo_api.media.ffmpeg import AudioError, probe_audio
 from apollo_api.platform.errors import FileMissingError, WriteFailedError
 from apollo_api.platform.models import AuditOp
 from apollo_api.platform.settings import get_settings
@@ -66,7 +67,12 @@ from apollo_api.workflows.checks import check_one
 from apollo_api.workflows.clean_tags import CleanTagsIn, apply_clean, plan_clean
 from apollo_api.workflows.common_tags import CommonTagsOut, common_tags
 from apollo_api.workflows.edit_apply import apply_item
-from apollo_api.workflows.plans import PlanOut, plan_token, require_plan_token
+from apollo_api.workflows.plans import (
+    PlanOut,
+    TargetState,
+    plan_token,
+    require_plan_token,
+)
 from apollo_api.workflows.scope import TrackScope, scope_items
 from apollo_api.workflows.tracks import (
     ApplyOut,
@@ -74,6 +80,7 @@ from apollo_api.workflows.tracks import (
     plan_track_edit,
     validate_changes,
 )
+from apollo_api.workflows.trim import TrimIn, bounds, trim_item
 
 router = APIRouter(prefix="/v1/tracks", tags=["tracks"])
 
@@ -450,3 +457,59 @@ async def create_clean_tags(
     track = await library.run(lambda lib: get_track(lib, track_id))
     assert track is not None
     return ApplyOut(batch_id=batch.id, track=track)
+
+
+@router.post(
+    "/{track_id:int}/trim",
+    operation_id="trimCreate",
+    dependencies=[
+        Depends(require_capability("trim")),
+        Depends(require_capability("library_mutation")),
+    ],
+    responses={202: {"model": JobSubmitted, "description": "The trim job is queued."}},
+)
+async def create_trim(
+    request: Request, response: Response, track_id: int, body: TrimIn
+) -> PlanOut | JobSubmitted:
+    """Preview a trim, or queue it as a `trim` job against the plan's token."""
+    library: LibraryActor = request.app.state.library
+    track = await library.run(lambda lib: get_track(lib, track_id))
+    if track is None:
+        raise NotFound("track {} not found", track_id)
+    path = await asyncio.to_thread(_media_path, track_id, track.path)
+    mtime_ns = path.stat().st_mtime_ns
+    try:
+        probe = await asyncio.to_thread(probe_audio, path, request.app.state.runner)
+    except AudioError as exc:
+        raise DomainConflict("track {} cannot be read: {}", track_id, str(exc)) from exc
+    start, end = bounds(body.start_seconds, body.end_seconds, probe.duration)
+    item = trim_item(track_id, str(path), probe, start, end)
+    token = plan_token(
+        "tracks.trim",
+        {**body.model_dump(by_alias=True), "id": track_id},
+        [TargetState(track_id, str(path), mtime_ns, None)],
+    )
+    if body.dry_run:
+        return PlanOut(
+            items=[item] if item else [],
+            refusals=[],
+            affected=1 if item else 0,
+            truncated=False,
+            plan_token=token,
+        )
+    require_plan_token(token, body.plan_token)
+    if item is None:
+        raise ValidationFailed("nothing to trim")
+    worker: JobWorker = request.app.state.jobs
+    job_id = await worker.enqueue(
+        JobType.TRIM,
+        {
+            "id": track_id,
+            "path": None,
+            "start": start,
+            "end": end,
+            "mtimeNs": mtime_ns,
+        },
+    )
+    response.status_code = 202
+    return JobSubmitted(job_id=job_id)

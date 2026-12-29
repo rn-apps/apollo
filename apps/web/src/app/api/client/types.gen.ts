@@ -1253,6 +1253,34 @@ export type InboxScope = {
 };
 
 /**
+ * InboxTrimIn
+ *
+ * A trim of the staged file at `path`.
+ */
+export type InboxTrimIn = {
+    /**
+     * Dryrun
+     */
+    dryRun?: boolean;
+    /**
+     * Endseconds
+     */
+    endSeconds?: number | null;
+    /**
+     * Path
+     */
+    path: string;
+    /**
+     * Plantoken
+     */
+    planToken?: string | null;
+    /**
+     * Startseconds
+     */
+    startSeconds?: number;
+};
+
+/**
  * IntakeFileOut
  *
  * One file an import would copy.
@@ -2751,6 +2779,30 @@ export type TrackScope = {
      * Query
      */
     query?: string | null;
+};
+
+/**
+ * TrimIn
+ *
+ * The part of a file to keep, to preview or apply.
+ */
+export type TrimIn = {
+    /**
+     * Dryrun
+     */
+    dryRun?: boolean;
+    /**
+     * Endseconds
+     */
+    endSeconds?: number | null;
+    /**
+     * Plantoken
+     */
+    planToken?: string | null;
+    /**
+     * Startseconds
+     */
+    startSeconds?: number;
 };
 
 /**
@@ -5528,6 +5580,89 @@ export type InboxPromoteResponses = {
 
 export type InboxPromoteResponse = InboxPromoteResponses[keyof InboxPromoteResponses];
 
+export type InboxTrimData = {
+    body: InboxTrimIn;
+    path?: never;
+    query?: never;
+    url: '/v1/inbox/trim';
+};
+
+export type InboxTrimErrors = {
+    /**
+     * Bad Request
+     */
+    400: ProblemDetail;
+    /**
+     * Unauthorized
+     */
+    401: ProblemDetail;
+    /**
+     * Forbidden
+     */
+    403: ProblemDetail;
+    /**
+     * Not Found
+     */
+    404: ProblemDetail;
+    /**
+     * Conflict
+     */
+    409: ProblemDetail;
+    /**
+     * Precondition Failed
+     */
+    412: ProblemDetail;
+    /**
+     * Content Too Large
+     */
+    413: ProblemDetail;
+    /**
+     * Unsupported Media Type
+     */
+    415: ProblemDetail;
+    /**
+     * Unprocessable Content
+     */
+    422: ProblemDetail;
+    /**
+     * Precondition Required
+     */
+    428: ProblemDetail;
+    /**
+     * Too Many Requests
+     */
+    429: ProblemDetail;
+    /**
+     * Internal Server Error
+     */
+    500: ProblemDetail;
+    /**
+     * Bad Gateway
+     */
+    502: ProblemDetail;
+    /**
+     * Service Unavailable
+     */
+    503: ProblemDetail;
+};
+
+export type InboxTrimError = InboxTrimErrors[keyof InboxTrimErrors];
+
+export type InboxTrimResponses = {
+    /**
+     * Response Inboxtrim
+     *
+     * Successful Response
+     */
+    200: PlanOut | JobSubmitted;
+    /**
+     * The trim job is queued.
+     */
+    202: JobSubmitted;
+};
+
+export type InboxTrimResponse = InboxTrimResponses[keyof InboxTrimResponses];
+
 export type IntakeCreateData = {
     body: IntakeIn;
     path?: never;
@@ -8277,3 +8412,91 @@ export type CleanTagsCreateResponses = {
 };
 
 export type CleanTagsCreateResponse = CleanTagsCreateResponses[keyof CleanTagsCreateResponses];
+
+export type TrimCreateData = {
+    body: TrimIn;
+    path: {
+        /**
+         * Track Id
+         */
+        track_id: number;
+    };
+    query?: never;
+    url: '/v1/tracks/{track_id}/trim';
+};
+
+export type TrimCreateErrors = {
+    /**
+     * Bad Request
+     */
+    400: ProblemDetail;
+    /**
+     * Unauthorized
+     */
+    401: ProblemDetail;
+    /**
+     * Forbidden
+     */
+    403: ProblemDetail;
+    /**
+     * Not Found
+     */
+    404: ProblemDetail;
+    /**
+     * Conflict
+     */
+    409: ProblemDetail;
+    /**
+     * Precondition Failed
+     */
+    412: ProblemDetail;
+    /**
+     * Content Too Large
+     */
+    413: ProblemDetail;
+    /**
+     * Unsupported Media Type
+     */
+    415: ProblemDetail;
+    /**
+     * Unprocessable Content
+     */
+    422: ProblemDetail;
+    /**
+     * Precondition Required
+     */
+    428: ProblemDetail;
+    /**
+     * Too Many Requests
+     */
+    429: ProblemDetail;
+    /**
+     * Internal Server Error
+     */
+    500: ProblemDetail;
+    /**
+     * Bad Gateway
+     */
+    502: ProblemDetail;
+    /**
+     * Service Unavailable
+     */
+    503: ProblemDetail;
+};
+
+export type TrimCreateError = TrimCreateErrors[keyof TrimCreateErrors];
+
+export type TrimCreateResponses = {
+    /**
+     * Response Trimcreate
+     *
+     * Successful Response
+     */
+    200: PlanOut | JobSubmitted;
+    /**
+     * The trim job is queued.
+     */
+    202: JobSubmitted;
+};
+
+export type TrimCreateResponse = TrimCreateResponses[keyof TrimCreateResponses];

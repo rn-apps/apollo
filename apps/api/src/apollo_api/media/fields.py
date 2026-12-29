@@ -16,6 +16,7 @@ _INTEGER_FIELDS = (
     "apollo_hires",
     "apollo_needs_review",
     "apollo_replaced_at",
+    "apollo_trimmed_at",
 )
 
 

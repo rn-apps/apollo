@@ -75,6 +75,8 @@ files that changed.
 | `apple_sync` | `jobs/apple` | no (writes playlists) |
 | `apple_stats` | `jobs/apple` | no (writes `apple_stat`) |
 
+`trim` is queued only by its own routes, for tracks and staged files.
+
 Adding a handler: add a `JobType`, write `handler(context) -> dict`, register it
 in `JOB_SPECS` (`jobs/worker.py`), and set its mutation flag.
 
