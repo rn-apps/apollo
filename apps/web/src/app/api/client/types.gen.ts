@@ -1096,6 +1096,42 @@ export type ErrorSummaryOut = {
 };
 
 /**
+ * ExportIn
+ *
+ * An M3U8 export; a dry run unless `dry_run` is false.
+ */
+export type ExportIn = {
+    /**
+     * Dryrun
+     */
+    dryRun?: boolean;
+    /**
+     * Plantoken
+     */
+    planToken?: string | null;
+};
+
+/**
+ * ExportOut
+ *
+ * The file an applied export wrote, and its audit batch.
+ */
+export type ExportOut = {
+    /**
+     * Batchid
+     */
+    batchId: string;
+    /**
+     * Path
+     */
+    path: string;
+    /**
+     * Tracks
+     */
+    tracks: number;
+};
+
+/**
  * FacetOut
  *
  * The counted values of one facet field.
@@ -9157,6 +9193,90 @@ export type PlaylistsPatchResponses = {
 };
 
 export type PlaylistsPatchResponse = PlaylistsPatchResponses[keyof PlaylistsPatchResponses];
+
+export type PlaylistsExportData = {
+    body: ExportIn;
+    path: {
+        /**
+         * Playlist Id
+         */
+        playlist_id: string;
+    };
+    query?: never;
+    url: '/v1/playlists/{playlist_id}/export';
+};
+
+export type PlaylistsExportErrors = {
+    /**
+     * Bad Request
+     */
+    400: ProblemDetail;
+    /**
+     * Unauthorized
+     */
+    401: ProblemDetail;
+    /**
+     * Forbidden
+     */
+    403: ProblemDetail;
+    /**
+     * Not Found
+     */
+    404: ProblemDetail;
+    /**
+     * Conflict
+     */
+    409: ProblemDetail;
+    /**
+     * Precondition Failed
+     */
+    412: ProblemDetail;
+    /**
+     * Content Too Large
+     */
+    413: ProblemDetail;
+    /**
+     * Unsupported Media Type
+     */
+    415: ProblemDetail;
+    /**
+     * Unprocessable Content
+     */
+    422: ProblemDetail;
+    /**
+     * Precondition Required
+     */
+    428: ProblemDetail;
+    /**
+     * Too Many Requests
+     */
+    429: ProblemDetail;
+    /**
+     * Internal Server Error
+     */
+    500: ProblemDetail;
+    /**
+     * Bad Gateway
+     */
+    502: ProblemDetail;
+    /**
+     * Service Unavailable
+     */
+    503: ProblemDetail;
+};
+
+export type PlaylistsExportError = PlaylistsExportErrors[keyof PlaylistsExportErrors];
+
+export type PlaylistsExportResponses = {
+    /**
+     * Response Playlistsexport
+     *
+     * Successful Response
+     */
+    200: PlanOut | ExportOut;
+};
+
+export type PlaylistsExportResponse = PlaylistsExportResponses[keyof PlaylistsExportResponses];
 
 export type PlaylistsTracksListData = {
     body?: never;

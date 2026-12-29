@@ -19,6 +19,7 @@ import {
 } from '@rn-forge/ng-tailwind';
 import { catchError, concat, from, map, of, switchMap } from 'rxjs';
 import type { PlaylistDetailOut } from '../../api/client';
+import { ExportPlaylist } from './export-playlist';
 import { PlaylistChanges, PlaylistsApi } from './playlists-api';
 import { checkQuery, NEEDS_QUERY, QueryCheck } from './query-check';
 
@@ -64,6 +65,13 @@ type Shown = { loaded: PlaylistDetailOut } | { error: unknown } | null;
           type="button"
           rnfButton
           class="self-start"
+          (click)="exportFile()">
+          Export M3U8
+        </button>
+        <button
+          type="button"
+          rnfButton
+          class="self-start"
           (click)="remove.emit()">
           Delete playlist
         </button>
@@ -73,6 +81,7 @@ type Shown = { loaded: PlaylistDetailOut } | { error: unknown } | null;
 })
 export class PlaylistForm {
   private readonly api = inject(PlaylistsApi);
+  private readonly exporter = inject(ExportPlaylist);
 
   readonly playlistId = input.required<string>();
   readonly disabled = input(false);
@@ -139,6 +148,10 @@ export class PlaylistForm {
 
   protected async check(): Promise<void> {
     this.checked.set(await checkQuery(this.query().trim()));
+  }
+
+  protected exportFile(): void {
+    void this.exporter.run(this.playlistId());
   }
 
   private emit(): void {

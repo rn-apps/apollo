@@ -54,6 +54,13 @@ order). `null` means the playlist did not exist (a create) or no longer does (a
 delete). A delete's `tags_before` also holds `export_path` and
 `apple_imported_at`, so undo restores them.
 
+An `export` entry of an M3U8 file names the file as both paths:
+`<the library root's parent>/Playlists/<name>.m3u8`, beside the library and
+never inside it. `tags_before` is `{"format": "m3u8"}`; `tags_after` adds
+`sha256`, the hash of the text written, and `playlistId`. `backup_path` holds
+the file it replaced, if any. A Music.app push uses the same op without `format`
+and cannot be undone.
+
 The annotation tables hold only artist type, sort name, dates, country, avatar,
 notes and the no-split flag for artists, and edition, catalogue number, purchase
 date and notes for albums. A test lists the permitted columns, so a column that

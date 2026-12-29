@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+import hashlib
 from collections.abc import AsyncGenerator, Awaitable, Callable, Collection
 from contextlib import asynccontextmanager
 from dataclasses import dataclass, field
@@ -298,6 +299,20 @@ EXPORT_UNDO_REFUSED: Final = (
     "A push to Music.app cannot be undone from apollo; "
     "remove or re-push the playlist in Music.app"
 )
+EXPORT_CHANGED: Final = "the exported file changed since this batch"
+
+
+def is_m3u8(entry: AuditEntry) -> bool:
+    """Tell an M3U8 export from a Music.app push, which shares its op."""
+    return (entry.tags_after or {}).get("format") == "m3u8"
+
+
+def export_unchanged(entry: AuditEntry) -> bool:
+    """Whether the exported file still holds what the entry wrote."""
+    assert entry.path_before is not None
+    path = Path(entry.path_before)
+    written = (entry.tags_after or {}).get("sha256")
+    return path.is_file() and hashlib.sha256(path.read_bytes()).hexdigest() == written
 
 
 async def _undo_file_replace(
@@ -434,7 +449,30 @@ async def _undo_playlist_write(
 
 
 async def _undo_export(entry: AuditEntry, ctx: UndoContext, step: AuditStep) -> None:
-    raise UndoRefusedError(EXPORT_UNDO_REFUSED)
+    if not is_m3u8(entry):
+        raise UndoRefusedError(EXPORT_UNDO_REFUSED)
+    assert entry.path_before is not None
+    path = Path(entry.path_before)
+
+    def swap() -> None:
+        if not export_unchanged(entry):
+            raise UndoRefusedError(EXPORT_CHANGED)
+        trashed = put(
+            path, ctx.batch.id, root=path.parent, trash=ctx.settings.trash_path
+        )
+        if entry.backup_path is not None:
+            try:
+                restore_into(Path(entry.backup_path), path, root=path.parent)
+            except Exception:
+                PathUtils.move_no_clobber(trashed, path)
+                raise
+        step.updates["backup_path"] = str(trashed)
+
+    await asyncio.to_thread(swap)
+    if entry.backup_path is None:
+        pid = str((entry.tags_after or {})["playlistId"])
+        if await playlist_rows.load_row(ctx.sessions, pid) is not None:
+            await playlist_rows.write_row(ctx.sessions, pid, {}, {"export_path": None})
 
 
 #: Why a `prune` or `empty_trash` entry is never reversed (ADR-0009).

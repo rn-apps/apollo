@@ -28,6 +28,7 @@ import type { ApolloKey } from '../../core/live/invalidation-keys';
 import { DryRunFlow } from '../../domain/dry-run/dry-run-flow';
 import { MediaEditor } from '../../domain/media-editor/media-editor';
 import { MediaTarget } from '../../domain/media/media';
+import { ExportPlaylist } from '../../domain/playlists/export-playlist';
 import { PlaylistsApi } from '../../domain/playlists/playlists-api';
 import {
   StandardAction,
@@ -61,6 +62,9 @@ import { playlistTracksSource } from './playlist-tracks-source';
       }
       <div heroActions>
         @if (playlist()) {
+          <button type="button" rnfButton (click)="exportFile()">
+            Export M3U8
+          </button>
           <button type="button" rnfButton (click)="edit()">
             Edit playlist
           </button>
@@ -111,6 +115,7 @@ import { playlistTracksSource } from './playlist-tracks-source';
 })
 export class PlaylistPage {
   private readonly editor = inject(MediaEditor);
+  private readonly exporter = inject(ExportPlaylist);
   private readonly api = inject(PlaylistsApi);
   private readonly flow = inject(DryRunFlow);
   private readonly toasts = inject(RnfToasts);
@@ -171,6 +176,10 @@ export class PlaylistPage {
 
   protected edit(): void {
     void this.editor.open({ kind: 'playlist', id: this.id() });
+  }
+
+  protected exportFile(): void {
+    void this.exporter.run(this.id());
   }
 
   protected meta(playlist: PlaylistDetailOut): string {

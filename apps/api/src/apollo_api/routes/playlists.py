@@ -2,8 +2,11 @@
 
 from __future__ import annotations
 
+import asyncio
+import hashlib
 from collections.abc import Sequence
 from datetime import datetime
+from pathlib import Path
 from typing import Annotated, Final, Literal
 
 from fastapi import APIRouter, Depends, Query, Request
@@ -34,6 +37,7 @@ from apollo_api.index.reads import existing_ids, page_members, query_items
 from apollo_api.platform.db import Session
 from apollo_api.platform.errors import WriteFailedError
 from apollo_api.platform.models import new_id
+from apollo_api.platform.settings import get_settings
 from apollo_api.workflows.audit import AuditBatch
 from apollo_api.workflows.models import Playlist, PlaylistTrack
 from apollo_api.workflows.plans import (
@@ -44,6 +48,7 @@ from apollo_api.workflows.plans import (
     plan_token,
     require_plan_token,
 )
+from apollo_api.workflows.playlist_export import export_path, render, write_export
 from apollo_api.workflows.playlist_rows import (
     Row,
     check_name,
@@ -128,6 +133,21 @@ class PlaylistApplyOut(WireModel):
 
     batch_id: str
     playlist_id: str
+
+
+class ExportIn(WireModel):
+    """An M3U8 export; a dry run unless `dry_run` is false."""
+
+    dry_run: bool = True
+    plan_token: str | None = None
+
+
+class ExportOut(WireModel):
+    """The file an applied export wrote, and its audit batch."""
+
+    path: str
+    tracks: int
+    batch_id: str
 
 
 def _name(value: str) -> str:
@@ -495,3 +515,49 @@ async def delete_playlist(
         dry_run=dry_run,
         token_given=plan_token_,
     )
+
+
+def _mtime(path: Path) -> int:
+    return path.stat().st_mtime_ns if path.exists() else -1
+
+
+@router.post("/{playlist_id}/export", operation_id="playlistsExport")
+async def export_playlist(
+    request: Request, playlist_id: str, body: ExportIn, db: Session
+) -> PlanOut | ExportOut:
+    """Dry-run writing the playlist as M3U8, or apply it against the plan's token."""
+    playlist = await _detail(request, db, playlist_id)
+    library: LibraryActor = request.app.state.library
+    count, text = await library.run(
+        lambda lib: (
+            len(items := [i for n in playlist.ids if (i := lib.get_item(n))]),
+            render(items),
+        )
+    )
+    path = export_path(get_settings(), playlist.name)
+    mtime = await asyncio.to_thread(_mtime, path)
+    state = TargetState(0, str(path), mtime, hashlib.sha256(text.encode()).hexdigest())
+    token = plan_token("playlists.export", {"playlistId": playlist_id}, [state])
+    if body.dry_run:
+        item = PlanItemOut(
+            id=0,
+            path=f"Playlist: {playlist.name}",
+            before={"file": None if mtime == -1 else str(path)},
+            after={"file": str(path), "tracks": count},
+        )
+        return PlanOut(
+            items=[item],
+            refusals=[],
+            affected=1,
+            truncated=False,
+            plan_token=token,
+        )
+    require_plan_token(token, body.plan_token)
+    sessions: async_sessionmaker[AsyncSession] = request.app.state.sessions
+    async with AuditBatch(sessions) as batch:
+        error = await write_export(
+            batch, sessions=sessions, path=path, text=text, playlist_id=playlist_id
+        )
+    if error is not None:
+        raise WriteFailedError("the playlist could not be exported")
+    return ExportOut(path=str(path), tracks=count, batch_id=batch.id)

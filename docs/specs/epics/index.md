@@ -28,7 +28,7 @@ Jump to:
 | [E10 — Trim and replace](E1-E10/E10-trim-and-replace/index.md) | Active | 2 Active | release-1 |
 | [E11 — Checks and relocation](E11-E20/E11-checks-and-relocation/index.md) | Active | 5 Active | release-1 |
 | [E12 — Home, status and settings](E11-E20/E12-home-status-settings/index.md) | Active | 2 Active · 2 Closed | release-1 |
-| [E13 — Playlists and Apple Music](E11-E20/E13-playlists-and-apple-music/index.md) | Active | 4 Active · 3 New | release-1 |
+| [E13 — Playlists and Apple Music](E11-E20/E13-playlists-and-apple-music/index.md) | Active | 5 Active · 2 New | release-1 |
 | [E14 — Audit and maintenance](E11-E20/E14-audit-and-maintenance/index.md) | Active | 4 Active · 1 Closed | release-1 |
 | [E15 — Acceptance and cutover](E11-E20/E15-acceptance-and-cutover/index.md) | Active | 1 Active · 2 New | release-1 |
 
@@ -55,7 +55,7 @@ Jump to:
 | -- | -- | -- | -- |
 | [E11 — Checks and relocation](E11-E20/E11-checks-and-relocation/index.md) | Active | 5 Active | release-1 |
 | [E12 — Home, status and settings](E11-E20/E12-home-status-settings/index.md) | Active | 2 Active · 2 Closed | release-1 |
-| [E13 — Playlists and Apple Music](E11-E20/E13-playlists-and-apple-music/index.md) | Active | 4 Active · 3 New | release-1 |
+| [E13 — Playlists and Apple Music](E11-E20/E13-playlists-and-apple-music/index.md) | Active | 5 Active · 2 New | release-1 |
 | [E14 — Audit and maintenance](E11-E20/E14-audit-and-maintenance/index.md) | Active | 4 Active · 1 Closed | release-1 |
 | [E15 — Acceptance and cutover](E11-E20/E15-acceptance-and-cutover/index.md) | Active | 1 Active · 2 New | release-1 |
 

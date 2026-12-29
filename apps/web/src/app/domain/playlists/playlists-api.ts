@@ -1,5 +1,6 @@
 import { Injectable } from '@angular/core';
 import {
+  ExportOut,
   PlanOut,
   PlaylistApplyOut,
   PlaylistDetailOut,
@@ -7,6 +8,7 @@ import {
   playlistsAddTracks,
   playlistsCreate,
   playlistsDelete,
+  playlistsExport,
   playlistsGet,
   playlistsList,
   playlistsPatch,
@@ -141,6 +143,17 @@ export class PlaylistsApi {
       throwOnError: true,
     });
     return this.answer(data, token);
+  }
+
+  export(id: string): Promise<Plan>;
+  export(id: string, token: string): Promise<ExportOut>;
+  async export(id: string, token?: string): Promise<Plan | ExportOut> {
+    const { data } = await playlistsExport({
+      path: { playlist_id: id },
+      body: this.mode(token),
+      throwOnError: true,
+    });
+    return token === undefined ? toPlan(data as PlanOut) : (data as ExportOut);
   }
 
   private mode(token?: string) {

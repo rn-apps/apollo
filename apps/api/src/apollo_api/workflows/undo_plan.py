@@ -24,7 +24,13 @@ from apollo_api.workflows.annotation_rows import (
     label,
     load_row,
 )
-from apollo_api.workflows.audit import CLEANUP_UNDO_REFUSED, EXPORT_UNDO_REFUSED
+from apollo_api.workflows.audit import (
+    CLEANUP_UNDO_REFUSED,
+    EXPORT_CHANGED,
+    EXPORT_UNDO_REFUSED,
+    export_unchanged,
+    is_m3u8,
+)
 from apollo_api.workflows.inbox import read_tags
 from apollo_api.workflows.plans import PlanItemOut, RefusalOut, Relocation, TargetState
 from apollo_api.workflows.playlists import titles
@@ -100,7 +106,9 @@ def _refusal(
     """Return the refusal code and message for an entry, or None when it can be reversed."""
     op = entry.op
     if op == AuditOp.EXPORT:
-        return NOT_UNDOABLE, EXPORT_UNDO_REFUSED
+        if not is_m3u8(entry):
+            return NOT_UNDOABLE, EXPORT_UNDO_REFUSED
+        return None if export_unchanged(entry) else (CHANGED_SINCE, EXPORT_CHANGED)
     if op in (AuditOp.PRUNE, AuditOp.EMPTY_TRASH):
         return NOT_UNDOABLE, CLEANUP_UNDO_REFUSED
     if op in _FILE_OPS and (path is None or not Path(path).exists()):
@@ -233,6 +241,8 @@ def _check(
     touches_library = any(
         e.op not in (AuditOp.ANNOTATION_WRITE, AuditOp.PLAYLIST_WRITE)
         and (e.item_id is not None or e.op not in _STAGED_OPS)
+        # The exported file is beside the library, not in it.
+        and not (e.op == AuditOp.EXPORT and is_m3u8(e))
         for e in entries
     )
     plan = UndoPlan([], [], [], [], touches_library)
@@ -288,6 +298,9 @@ def _check(
             after = dict(entry.tags_before or {})
         elif entry.op == AuditOp.ITEM_ADD:
             before, after = {"file": entry.path_after}, {"file": None}
+        elif entry.op == AuditOp.EXPORT:
+            before = {"file": path}
+            after = {"file": "previous version" if entry.backup_path else None}
         plan.items.append(
             PlanItemOut(
                 id=entry.item_id or 0,
