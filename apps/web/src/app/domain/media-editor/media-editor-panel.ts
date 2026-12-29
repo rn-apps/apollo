@@ -48,8 +48,12 @@ import {
   switchMap,
 } from 'rxjs';
 import type { JobState } from '../../api/client';
-import { AnnotationForm } from '../annotations/annotation-form';
 import {
+  AnnotationForm,
+  AnnotationSubject,
+} from '../annotations/annotation-form';
+import {
+  AlbumAnnotationValues,
   AnnotationsApi,
   AnnotationValues,
 } from '../annotations/annotations-api';
@@ -127,6 +131,8 @@ interface Tab {
   value: string;
   label: string;
   op: MediaOp | null;
+  /** Disables the tab, saying why. */
+  reason?: string;
 }
 
 const TABS: readonly Tab[] = [
@@ -140,9 +146,11 @@ const TABS: readonly Tab[] = [
 /** An album has these only. */
 const ALBUM_TABS = TABS.filter((t) => ['tags', 'artwork'].includes(t.value));
 
-const ARTIST_TABS: readonly Tab[] = [
-  { value: 'about', label: 'About', op: null },
-];
+const ABOUT_TAB: Tab = { value: 'about', label: 'About', op: null };
+
+const ARTIST_TABS: readonly Tab[] = [ABOUT_TAB];
+
+const NO_FOLDER = 'This album has no folder in the library';
 
 const NO = { available: false };
 
@@ -287,13 +295,9 @@ const SAVE_INVALIDATES: Record<MediaTarget['kind'], readonly ApolloKey[]> = {
               rnfTab
               type="button"
               [value]="t.value"
-              [disabled]="t.op !== null && !caps()[t.op].available"
+              [disabled]="tabReason(t) !== null"
               [attr.cdkFocusInitial]="$first ? '' : null"
-              [rnfTooltip]="
-                t.op === null || caps()[t.op].available
-                  ? null
-                  : caps()[t.op].reason
-              ">
+              [rnfTooltip]="tabReason(t)">
               {{ t.label }}
             </button>
           }
@@ -313,8 +317,12 @@ const SAVE_INVALIDATES: Record<MediaTarget['kind'], readonly ApolloKey[]> = {
               <app-media-tags-form [item]="item" (changes)="edited($event)" />
             }
             @if (album(); as album) {
+              @if (aboutDirty()) {
+                <p>Save or discard your edits first.</p>
+              }
               <app-album-form
                 [album]="album"
+                [locked]="aboutDirty()"
                 [adapter]="albumAdapter().bulk"
                 [job]="job()?.id ?? null"
                 (operations)="operated($event)"
@@ -331,7 +339,24 @@ const SAVE_INVALIDATES: Record<MediaTarget['kind'], readonly ApolloKey[]> = {
                 (picked)="setArtwork($event)" />
             }
           </div>
-          @if (!isAlbum()) {
+          @if (isAlbum()) {
+            <div rnfTabPanel value="about">
+              @if (albumSubject(); as subject) {
+                <!-- Kept while it holds edits; else loaded when the tab opens. -->
+                @if (tab() === 'about' || aboutDirty()) {
+                  @if (tagsDirty()) {
+                    <p>Save or discard your edits first.</p>
+                  }
+                  <app-annotation-form
+                    [subject]="subject"
+                    [disabled]="tagsDirty() || saving() || jobRunning()"
+                    [version]="reload()"
+                    (changed)="annotated($event)"
+                    (remove)="removeAnnotation($event)" />
+                }
+              }
+            </div>
+          } @else {
             <div rnfTabPanel value="trim">
               @if (item(); as item) {
                 @if (dirty()) {
@@ -415,8 +440,8 @@ const SAVE_INVALIDATES: Record<MediaTarget['kind'], readonly ApolloKey[]> = {
           type="button"
           rnfButton
           variant="primary"
-          [disabled]="!caps().tags.available || !dirty() || saving()"
-          [disabledReason]="caps().tags.available ? null : caps().tags.reason"
+          [disabled]="!savable() || !dirty() || saving()"
+          [disabledReason]="savable() ? null : caps().tags.reason"
           (click)="save()">
           Save
         </button>
@@ -424,9 +449,7 @@ const SAVE_INVALIDATES: Record<MediaTarget['kind'], readonly ApolloKey[]> = {
           <button
             type="button"
             rnfButton
-            [disabled]="
-              !caps().tags.available || !dirty() || saving() || atEnd()
-            "
+            [disabled]="!savable() || !dirty() || saving() || atEnd()"
             [disabledReason]="saveAndNextReason()"
             (click)="saveAndNext()">
             Save and next
@@ -472,7 +495,12 @@ export class MediaEditorPanel {
   });
   protected readonly tabs = computed(() => {
     if (this.artist()) return ARTIST_TABS;
-    return this.isAlbum() ? ALBUM_TABS : TABS;
+    if (!this.isAlbum()) return TABS;
+    const keyless = this.album()?.annotationKey === null;
+    return [
+      ...ALBUM_TABS,
+      keyless ? { ...ABOUT_TAB, reason: NO_FOLDER } : ABOUT_TAB,
+    ];
   });
   protected readonly atStart = computed(() => this.index() === 0);
   protected readonly atEnd = computed(
@@ -496,8 +524,18 @@ export class MediaEditorPanel {
   /** Whether the panel holds edits that a move or close would lose; the tags form sets it. */
   readonly dirty = signal(false);
   private readonly changes = signal<TagValues>({});
-  /** The artist's edited annotation; null when unchanged. */
-  private readonly annotation = signal<AnnotationValues | null>(null);
+  /** The edited annotation; null when unchanged. */
+  private readonly annotation = signal<
+    AnnotationValues | AlbumAnnotationValues | null
+  >(null);
+  protected readonly aboutDirty = computed(() => this.annotation() !== null);
+  protected readonly tagsDirty = computed(
+    () => this.dirty() && !this.aboutDirty(),
+  );
+  /** Whether the edits can be saved; an annotation needs no capability. */
+  protected readonly savable = computed(
+    () => this.aboutDirty() || this.caps().tags.available,
+  );
   protected readonly reload = signal(0);
   /** The album form's last operations. */
   private readonly operations = signal<BulkOperation[]>([]);
@@ -505,7 +543,10 @@ export class MediaEditorPanel {
   protected readonly job = signal<{
     id: string;
     operations: BulkOperation[];
+    failed?: boolean;
   } | null>(null);
+  /** A save that succeeds drops all edits, so none are taken while it runs. */
+  protected readonly jobRunning = computed(() => this.job()?.failed === false);
   /** The last album load error, until the next load. */
   protected readonly loadFailure = signal<{ error: unknown } | null>(null);
   protected readonly saving = signal(false);
@@ -581,6 +622,13 @@ export class MediaEditorPanel {
   protected readonly check = computed(
     () => this.checked()?.check ?? this.item()?.check,
   );
+  /** The open album's annotation; null without a folder in the library. */
+  protected readonly albumSubject = computed((): AnnotationSubject | null => {
+    const album = this.album();
+    if (!album?.annotationKey) return null;
+    const { annotationKey: key, albumartist } = album;
+    return { kind: 'album', key, albumartist, album: album.album };
+  });
 
   /** What the header shows. */
   protected readonly head = computed(() => {
@@ -631,10 +679,13 @@ export class MediaEditorPanel {
     );
     effect(() => {
       const tabs = this.tabs();
-      const op = tabs.find((t) => t.value === this.tab())?.op;
+      const open = tabs.find((t) => t.value === this.tab());
       if (
-        op === undefined ||
-        (op !== null && op !== 'tags' && !this.caps()[op].available)
+        open === undefined ||
+        open.reason !== undefined ||
+        (open.op !== null &&
+          open.op !== 'tags' &&
+          !this.caps()[open.op].available)
       ) {
         this.tab.set(tabs[0].value);
       }
@@ -658,6 +709,13 @@ export class MediaEditorPanel {
     () => this.check()?.issues.some((i) => i.code === PATH_MISMATCH) ?? false,
   );
 
+  /** The reason a tab is disabled, or null. */
+  protected tabReason(t: Tab): string | null {
+    if (t.reason !== undefined) return t.reason;
+    if (t.op === null || this.caps()[t.op].available) return null;
+    return this.caps()[t.op].reason ?? '';
+  }
+
   /** The reason a clean or tags-from-path action is disabled, or null. */
   protected actionReason(op: 'clean' | 'tags'): string | null {
     const cap = this.caps()[op];
@@ -668,8 +726,7 @@ export class MediaEditorPanel {
   /** The reason Save and next is disabled, or null. */
   protected saveAndNextReason(): string | null {
     if (this.atEnd()) return 'This is the last item';
-    const cap = this.caps().tags;
-    return cap.available ? null : (cap.reason ?? null);
+    return this.savable() ? null : (this.caps().tags.reason ?? null);
   }
 
   protected isWeb(source: string): boolean {
@@ -692,27 +749,45 @@ export class MediaEditorPanel {
     this.dirty.set(Object.keys(changes).length > 0);
   }
 
-  protected annotated(values: AnnotationValues | null): void {
+  protected annotated(
+    values: AnnotationValues | AlbumAnnotationValues | null,
+  ): void {
     this.annotation.set(values);
     this.dirty.set(values !== null);
   }
 
   protected removeAnnotation(key: string): Promise<void> {
+    const kind = this.isAlbum() ? 'album' : 'artist';
     return this.writeAnnotation({
       title: 'Delete annotation',
-      preview: () => this.annotations.remove('artist', key),
-      apply: (token) => this.annotations.remove('artist', key, token),
+      preview: () => this.annotations.remove(kind, key),
+      apply: (token) => this.annotations.remove(kind, key, token),
     });
   }
 
-  private saveAnnotation(name: string, after?: () => void): Promise<void> {
+  private saveAnnotation(
+    subject: AnnotationSubject,
+    after?: () => void,
+  ): Promise<void> {
     const values = this.annotation();
     if (values === null) return Promise.resolve();
+    const write = (token?: string) => {
+      if (subject.kind === 'artist') {
+        const artist = values as AnnotationValues;
+        return token === undefined
+          ? this.annotations.saveArtist(subject.name, artist)
+          : this.annotations.saveArtist(subject.name, artist, token);
+      }
+      const album = values as AlbumAnnotationValues;
+      return token === undefined
+        ? this.annotations.saveAlbum(subject.key, album)
+        : this.annotations.saveAlbum(subject.key, album, token);
+    };
     return this.writeAnnotation(
       {
         title: 'Save annotation',
-        preview: () => this.annotations.saveArtist(name, values),
-        apply: (token) => this.annotations.saveArtist(name, values, token),
+        preview: () => write() as Promise<Plan>,
+        apply: (token) => write(token) as Promise<ApplyResult>,
       },
       after,
     );
@@ -733,14 +808,17 @@ export class MediaEditorPanel {
 
   protected operated(operations: BulkOperation[]): void {
     this.operations.set(operations);
-    this.dirty.set(operations.length > 0);
+    this.dirty.set(operations.length > 0 || this.aboutDirty());
   }
 
   protected jobEnded(state: JobState): void {
     const job = this.job();
     if (job === null) return;
     if (state === 'succeeded') this.succeeded(job.operations);
-    else this.dirty.set(this.operations().length > 0);
+    else {
+      this.job.set({ ...job, failed: true });
+      this.dirty.set(this.operations().length > 0);
+    }
   }
 
   /**
@@ -785,7 +863,7 @@ export class MediaEditorPanel {
             trackId: first.id,
           });
           if (!stayed) return;
-          this.job.set({ id: result.jobId, operations });
+          this.job.set({ id: result.jobId, operations, failed: false });
           this.dirty.set(false);
         } else {
           this.invalidation.invalidate(...SAVE_INVALIDATES.track);
@@ -799,7 +877,11 @@ export class MediaEditorPanel {
 
   protected save(after?: () => void): Promise<void> {
     const artist = this.artist();
-    if (artist) return this.saveAnnotation(artist.name, after);
+    if (artist) return this.saveAnnotation(artist, after);
+    const subject = this.albumSubject();
+    if (subject && this.aboutDirty()) {
+      return this.saveAnnotation(subject, after);
+    }
     if (this.isAlbum()) return this.saveAlbum(after);
     const target = this.single();
     const adapter = this.data.adapters[target.kind];

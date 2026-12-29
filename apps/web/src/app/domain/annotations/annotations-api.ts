@@ -1,5 +1,9 @@
 import { Injectable } from '@angular/core';
 import {
+  AlbumAnnotationIn,
+  AlbumAnnotationOut,
+  annotationsAlbumGet,
+  annotationsAlbumSave,
   AnnotationApplyOut,
   annotationsArtistGet,
   annotationsArtistSave,
@@ -13,6 +17,12 @@ import { toPlan } from '../media/plan';
 
 /** The stored fields of an artist's annotation. */
 export type AnnotationValues = Omit<ArtistAnnotationIn, 'dryRun' | 'planToken'>;
+
+/** The stored fields of an album's annotation, with the names that label it. */
+export type AlbumAnnotationValues = Omit<
+  AlbumAnnotationIn,
+  'dryRun' | 'planToken'
+>;
 
 export type AnnotationKind = 'artist' | 'album';
 
@@ -40,6 +50,38 @@ export class AnnotationsApi {
   ): Promise<Plan | ApplyResult> {
     const res = await annotationsArtistSave({
       path: { name },
+      body: {
+        ...values,
+        ...(token === undefined
+          ? { dryRun: true }
+          : { dryRun: false, planToken: token }),
+      },
+      throwOnError: true,
+    });
+    return this.answer(res.data, token);
+  }
+
+  async getAlbum(key: string): Promise<AlbumAnnotationOut> {
+    const res = await annotationsAlbumGet({
+      path: { key },
+      throwOnError: true,
+    });
+    return res.data;
+  }
+
+  saveAlbum(key: string, values: AlbumAnnotationValues): Promise<Plan>;
+  saveAlbum(
+    key: string,
+    values: AlbumAnnotationValues,
+    token: string,
+  ): Promise<ApplyResult>;
+  async saveAlbum(
+    key: string,
+    values: AlbumAnnotationValues,
+    token?: string,
+  ): Promise<Plan | ApplyResult> {
+    const res = await annotationsAlbumSave({
+      path: { key },
       body: {
         ...values,
         ...(token === undefined

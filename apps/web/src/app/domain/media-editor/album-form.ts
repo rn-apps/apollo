@@ -22,7 +22,7 @@ import { ALBUM_FIELDS, AlbumItem } from './album-adapter';
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [BulkForm, JobProgress],
   template: `
-    <fieldset class="contents" [disabled]="running()">
+    <fieldset class="contents" [disabled]="running() || locked()">
       <app-bulk-form
         [targets]="album().tracks"
         [adapter]="adapter()"
@@ -41,6 +41,8 @@ export class AlbumForm {
   readonly adapter = input.required<BulkAdapter>();
   /** The save's job, or null. */
   readonly job = input.required<string | null>();
+  /** Disables the fields while other edits are unsaved. */
+  readonly locked = input(false);
   /** The compiled operations, after every edit. */
   readonly operations = output<BulkOperation[]>();
   /** The job's final state, once per job. */

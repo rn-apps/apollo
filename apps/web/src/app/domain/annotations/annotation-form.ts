@@ -17,14 +17,21 @@ import {
   RnfStateHeading,
 } from '@rn-forge/ng-tailwind';
 import { catchError, concat, from, map, of, switchMap } from 'rxjs';
-import type { ArtistAnnotationOut, ArtistTypeName } from '../../api/client';
-import { AnnotationsApi, AnnotationValues } from './annotations-api';
+import type {
+  AlbumAnnotationOut,
+  ArtistAnnotationOut,
+  ArtistTypeName,
+} from '../../api/client';
+import {
+  AlbumAnnotationValues,
+  AnnotationsApi,
+  AnnotationValues,
+} from './annotations-api';
 
 /** What an annotation is about. */
-export interface AnnotationSubject {
-  kind: 'artist';
-  name: string;
-}
+export type AnnotationSubject =
+  | { kind: 'artist'; name: string }
+  | { kind: 'album'; key: string; albumartist: string; album: string };
 
 export const ARTIST_TYPES: Readonly<Record<ArtistTypeName, string>> = {
   unknown: 'Unknown',
@@ -43,35 +50,66 @@ const GROUP_TYPES: readonly ArtistTypeName[] = [
   'orchestra',
 ];
 
-const TEXT_FIELDS = [
+const ARTIST_FIELDS = [
   { key: 'sortName', label: 'Sort name', placeholder: '' },
   { key: 'born', label: 'Born', placeholder: 'Year or YYYY-MM-DD' },
   { key: 'died', label: 'Died', placeholder: 'Year or YYYY-MM-DD' },
   { key: 'country', label: 'Country', placeholder: '' },
 ] as const;
 
-type TextKey = (typeof TEXT_FIELDS)[number]['key'] | 'notes';
+const ALBUM_FIELDS = [
+  { key: 'edition', label: 'Edition', placeholder: '' },
+  { key: 'catalogNumber', label: 'Catalogue number', placeholder: '' },
+  { key: 'purchasedAt', label: 'Purchased', placeholder: 'Year or YYYY-MM-DD' },
+] as const;
+
+type TextKey =
+  | (typeof ARTIST_FIELDS)[number]['key']
+  | (typeof ALBUM_FIELDS)[number]['key']
+  | 'notes';
+
+type Loaded = ArtistAnnotationOut | AlbumAnnotationOut;
 
 interface Draft extends Record<TextKey, string> {
   artistType: ArtistTypeName;
   noSplit: boolean;
 }
 
-function toDraft(a: ArtistAnnotationOut): Draft {
+/** A draft of either kind; the other kind's fields stay blank. */
+function toDraft(a: Loaded): Draft {
+  const artist = 'albumKey' in a ? null : a;
+  const album = 'albumKey' in a ? a : null;
   return {
-    artistType: a.artistType,
-    noSplit: a.noSplit,
-    sortName: a.sortName ?? '',
-    born: a.born ?? '',
-    died: a.died ?? '',
-    country: a.country ?? '',
+    artistType: artist?.artistType ?? 'unknown',
+    noSplit: artist?.noSplit ?? false,
+    sortName: artist?.sortName ?? '',
+    born: artist?.born ?? '',
+    died: artist?.died ?? '',
+    country: artist?.country ?? '',
+    edition: album?.edition ?? '',
+    catalogNumber: album?.catalogNumber ?? '',
+    purchasedAt: album?.purchasedAt ?? '',
     notes: a.notes ?? '',
   };
 }
 
 /** A draft as it is saved; `avatarPath` has no control, so the loaded one. */
-function toValues(draft: Draft, loaded: ArtistAnnotationOut): AnnotationValues {
+function toValues(
+  subject: AnnotationSubject,
+  draft: Draft,
+  loaded: Loaded,
+): AnnotationValues | AlbumAnnotationValues {
   const text = (value: string) => value.trim() || null;
+  if (subject.kind === 'album') {
+    return {
+      albumartist: subject.albumartist,
+      album: subject.album,
+      edition: text(draft.edition),
+      catalogNumber: text(draft.catalogNumber),
+      purchasedAt: text(draft.purchasedAt),
+      notes: text(draft.notes),
+    };
+  }
   return {
     artistType: draft.artistType,
     noSplit: draft.noSplit || GROUP_TYPES.includes(draft.artistType),
@@ -79,12 +117,12 @@ function toValues(draft: Draft, loaded: ArtistAnnotationOut): AnnotationValues {
     born: text(draft.born),
     died: text(draft.died),
     country: text(draft.country),
-    avatarPath: loaded.avatarPath,
+    avatarPath: (loaded as ArtistAnnotationOut).avatarPath,
     notes: text(draft.notes),
   };
 }
 
-type Shown = { loaded: ArtistAnnotationOut } | { error: unknown } | null;
+type Shown = { loaded: Loaded } | { error: unknown } | null;
 
 /** The fields of one annotation; emits them when edited, and asks to delete it. */
 @Component({
@@ -99,25 +137,27 @@ type Shown = { loaded: ArtistAnnotationOut } | { error: unknown } | null;
       </rnf-state-block>
     } @else if (draft(); as d) {
       <fieldset class="flex flex-col gap-3" [disabled]="disabled()">
-        <rnf-field label="Type">
-          <select
-            rnfControl
-            (change)="edit({ artistType: $any($event.target).value })">
-            @for (type of types; track type[0]) {
-              <option [value]="type[0]" [selected]="type[0] === d.artistType">
-                {{ type[1] }}
-              </option>
-            }
-          </select>
-        </rnf-field>
-        <rnf-field label="Never split this artist name">
-          <input
-            type="checkbox"
-            [checked]="d.noSplit || group()"
-            [disabled]="group()"
-            (change)="edit({ noSplit: $any($event.target).checked })" />
-        </rnf-field>
-        @for (field of textFields; track field.key) {
+        @if (subject().kind === 'artist') {
+          <rnf-field label="Type">
+            <select
+              rnfControl
+              (change)="edit({ artistType: $any($event.target).value })">
+              @for (type of types; track type[0]) {
+                <option [value]="type[0]" [selected]="type[0] === d.artistType">
+                  {{ type[1] }}
+                </option>
+              }
+            </select>
+          </rnf-field>
+          <rnf-field label="Never split this artist name">
+            <input
+              type="checkbox"
+              [checked]="d.noSplit || group()"
+              [disabled]="group()"
+              (change)="edit({ noSplit: $any($event.target).checked })" />
+          </rnf-field>
+        }
+        @for (field of textFields(); track field.key) {
           <rnf-field [label]="field.label">
             <input
               rnfControl
@@ -138,7 +178,7 @@ type Shown = { loaded: ArtistAnnotationOut } | { error: unknown } | null;
             type="button"
             rnfButton
             class="self-start"
-            (click)="remove.emit(loaded()!.key)">
+            (click)="remove.emit(key())">
             Delete annotation
           </button>
         }
@@ -155,25 +195,31 @@ export class AnnotationForm {
   readonly version = input(0);
 
   /** The fields to store; null when equal to what was loaded. */
-  readonly changed = output<AnnotationValues | null>();
+  readonly changed = output<AnnotationValues | AlbumAnnotationValues | null>();
   /** The key of the annotation to delete. */
   readonly remove = output<string>();
 
   protected readonly types = Object.entries(ARTIST_TYPES);
-  protected readonly textFields = TEXT_FIELDS;
+  protected readonly textFields = computed(() =>
+    this.subject().kind === 'artist' ? ARTIST_FIELDS : ALBUM_FIELDS,
+  );
   protected readonly message = problemMessage;
 
   private readonly request = computed(() => ({
-    name: this.subject().name,
+    subject: this.subject(),
     version: this.version(),
   }));
 
   private readonly shown = toSignal(
     toObservable(this.request).pipe(
-      switchMap(({ name }) =>
+      switchMap(({ subject }) =>
         concat(
           of(null),
-          from(this.api.getArtist(name)).pipe(
+          from(
+            subject.kind === 'artist'
+              ? this.api.getArtist(subject.name)
+              : this.api.getAlbum(subject.key),
+          ).pipe(
             map((loaded): Shown => ({ loaded })),
             catchError((error: unknown) => of({ error })),
           ),
@@ -186,6 +232,13 @@ export class AnnotationForm {
   protected readonly loaded = computed(() => {
     const shown = this.shown();
     return shown && 'loaded' in shown ? shown.loaded : null;
+  });
+
+  /** The stored key, which a delete takes. */
+  protected readonly key = computed(() => {
+    const loaded = this.loaded();
+    if (!loaded) return '';
+    return 'albumKey' in loaded ? loaded.albumKey : loaded.key;
   });
 
   protected readonly error = computed(() => {
@@ -213,10 +266,11 @@ export class AnnotationForm {
     if (!loaded || !current) return;
     const draft = { ...current, ...change };
     this.draft.set(draft);
-    const values = toValues(draft, loaded);
+    const subject = this.subject();
+    const values = toValues(subject, draft, loaded);
     const same =
       JSON.stringify(values) ===
-      JSON.stringify(toValues(toDraft(loaded), loaded));
+      JSON.stringify(toValues(subject, toDraft(loaded), loaded));
     this.changed.emit(same ? null : values);
   }
 }

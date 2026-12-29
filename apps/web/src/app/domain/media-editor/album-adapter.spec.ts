@@ -72,6 +72,9 @@ describe('album adapter', () => {
       artist: 'Miles Davis',
       artworkUrl: '/v1/tracks/7/artwork',
       tracks: [7, 3, 5].map((id) => ({ kind: 'track', id })),
+      annotationKey: null,
+      albumartist: 'Miles Davis',
+      album: 'Kind of Blue',
     });
     http.verify();
   });

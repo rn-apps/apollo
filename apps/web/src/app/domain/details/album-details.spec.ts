@@ -2,6 +2,7 @@ import { provideHttpClient } from '@angular/common/http';
 import {
   HttpTestingController,
   provideHttpClientTesting,
+  TestRequest,
 } from '@angular/common/http/testing';
 import { ApplicationInitStatus } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
@@ -102,5 +103,49 @@ describe('album details', () => {
       expect(facts.find((f) => f.key === key)?.value).toBe('12,338');
     }
     expect(facts.find((f) => f.key === 'year')?.value).toBe('1959');
+  });
+
+  it('S7.5.2: panel', async () => {
+    const note = {
+      exists: true,
+      albumKey: 'jazz/miles/kind of blue',
+      edition: 'Legacy',
+      catalogNumber: 'CL 1355',
+      purchasedAt: '2020',
+      notes: null,
+    };
+    const loadNoted = async (reply: (r: TestRequest) => void) => {
+      const details = firstValueFrom(
+        albumSource.load({ kind: 'album', id: 'a1' }),
+      );
+      await tick();
+      http.expectOne(isAlbum).flush({ ...album, annotationKey: note.albumKey });
+      http.expectOne(isTracks).flush({ items: [] });
+      await tick();
+      reply(http.expectOne((r) => r.url.includes('/v1/annotations/albums/')));
+      return (await details).facts;
+    };
+
+    const facts = await loadNoted((r) => r.flush(note));
+    expect(facts.slice(6)).toEqual([
+      { key: 'formats', label: 'Formats', value: 'FLAC, MP3' },
+      { key: 'edition', label: 'Edition', value: 'Legacy' },
+      { key: 'catalognumber', label: 'Catalogue number', value: 'CL 1355' },
+      { key: 'purchased', label: 'Purchased', value: '2020' },
+    ]);
+
+    const noted = await loadNoted((r) => r.flush({ ...note, notes: 'Signed' }));
+    expect(noted[noted.length - 1]).toEqual({
+      key: 'notes',
+      label: 'Notes',
+      value: 'Signed',
+    });
+
+    const none = await loadNoted((r) => r.flush({ ...note, exists: false }));
+    expect(none).toHaveLength(7);
+    const failed = await loadNoted((r) =>
+      r.flush(null, { status: 500, statusText: 'Error' }),
+    );
+    expect(failed).toHaveLength(7);
   });
 });

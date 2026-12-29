@@ -103,6 +103,9 @@ function fakeAlbums() {
           { kind: 'track', id: 1 },
           { kind: 'track', id: 2 },
         ],
+        annotationKey: null,
+        albumartist: 'Miles',
+        album: 'Alpha',
       }),
     capabilities: signal<Capabilities>({
       tags: available,

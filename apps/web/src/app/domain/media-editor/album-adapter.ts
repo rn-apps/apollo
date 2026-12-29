@@ -41,6 +41,10 @@ export interface AlbumItem {
   artworkUrl: string | null;
   /** All of them, in the API's order. */
   tracks: readonly MediaTarget[];
+  /** Null when the album has no folder in the library. */
+  annotationKey: string | null;
+  albumartist: string;
+  album: string;
 }
 
 /** Everything the editor does to an album goes through its adapter. */
@@ -142,6 +146,9 @@ export class ApiAlbumAdapter implements AlbumAdapter {
         ? trackArtworkUrl(first.id, first.hasArtwork ?? undefined)
         : null,
       tracks: tracks.map((t) => ({ kind: 'track', id: t.id })),
+      annotationKey: data.annotationKey ?? null,
+      albumartist: data.albumartist ?? '',
+      album: data.album,
     };
   }
 

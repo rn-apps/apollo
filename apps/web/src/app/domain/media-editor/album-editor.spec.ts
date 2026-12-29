@@ -82,6 +82,9 @@ const item = (id: string, title: string): AlbumItem => ({
     { kind: 'track', id: 1 },
     { kind: 'track', id: 2 },
   ],
+  annotationKey: 'rock/a/x',
+  albumartist: `${title} artist`,
+  album: title,
 });
 const items: Record<string, AlbumItem> = {
   a: item('a', 'Alpha'),
@@ -274,6 +277,7 @@ describe('album editor', () => {
     expect(tabs().map((t) => t.textContent?.trim())).toEqual([
       'Tags',
       'Artwork',
+      'About',
     ]);
     const artwork = tabs()[1];
     expect(artwork.getAttribute('aria-disabled')).toBe('true');
