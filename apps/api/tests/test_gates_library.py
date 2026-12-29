@@ -1,5 +1,6 @@
 """The gates of F15.1 on a real folder and at scale; see the development guide."""
 
+import os
 import statistics
 import time
 from pathlib import Path
@@ -12,9 +13,11 @@ from rn_forge.commons.testing import FakeRunner
 
 from apollo_api.app import create_app
 from apollo_api.index.actor import open_library_actor
+from apollo_api.index.scan import scan_paths
 from apollo_api.platform.runtime import prepare
 from apollo_api.platform.settings import get_settings
 from tests import gates
+from tests.audio_tools import AudioRunner
 
 pytestmark = pytest.mark.library_mutation
 
@@ -49,6 +52,26 @@ def test_gate_rescan(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     before = gates.snapshot_files(source)
     assert gates.rescan(source) == 0
     assert gates.snapshot_files(source) == before
+
+
+def test_gate_mutation_undo(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    source = _source()
+    out = gates.out_dir(tmp_path)
+    before = gates.snapshot_files(source)
+    library = tmp_path / "library"
+    size = int(os.environ.get("APOLLO_GATE_SAMPLE", "500"))
+    assert gates.copy_sample(source, library, size), f"no audio files in {source}"
+    gates.gate_env(monkeypatch, library, tmp_path / "state")
+    app = create_app(runner=AudioRunner())
+    with TestClient(app) as client:
+        app.state.library.submit(lambda lib: scan_paths(lib, library)).result()
+        left = gates.run_mutations(client, app, library)
+    report = out / "mutation-undo.md"
+    lines = ["# Mutation and undo", "", f"- Differences left: {len(left)}", ""]
+    lines += [f"- {line}" for line in left]
+    report.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    assert gates.snapshot_files(source) == before
+    assert left == [], f"undo did not restore everything, see {report}"
 
 
 def _seed(lib: Library, root: Path) -> None:

@@ -9,7 +9,7 @@
 
 | Feature | State | Iteration | Stories |
 | -- | -- | -- | -- |
-| [F15.1 — Acceptance gates on a copy](F15.1-gates-on-a-copy.md) | Active | release-1 | 1 New · 1 Closed |
+| [F15.1 — Acceptance gates on a copy](F15.1-gates-on-a-copy.md) | Active | release-1 | 2 Closed |
 | [F15.2 — Gates on the real library](F15.2-gates-on-the-real-library.md) | New | release-1 | 2 New |
 | [F15.3 — Daily use and retiring the old repo](F15.3-daily-use-and-retire.md) | New | release-1 | 1 New |
 

@@ -29,6 +29,9 @@ skips them. Point them at a copy of the library, never the library itself:
 - `APOLLO_GATE_LIBRARY`: the folder to check. It is only read.
 - `APOLLO_GATE_OUT`: where reports go, outside that folder. Accepted path
   differences are read from `path_exceptions.yaml` there.
+- `APOLLO_GATE_SAMPLE`: how many files the mutation gate copies (500 by
+  default). The copy goes to the temporary folder, which needs free space for
+  it.
 
 ```bash
 set -euo pipefail
