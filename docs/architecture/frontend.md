@@ -95,7 +95,7 @@ lazy-loaded from `features/<screen>`.
 
 | Path | Screen |
 | -- | -- |
-| `/` | Home: vitals, needs attention, recently added, distribution, activity |
+| `/` | Home: vitals, needs attention, recently added, distribution, activity, most played and loved |
 | `/library` | Songs, with facet list |
 | `/library/artists`, `/library/genres`, `/library/composers` | facet tables |
 | `/library/artists/:name`, `/library/genres/:name`, `/library/composers/:name` | track workspace for one value |

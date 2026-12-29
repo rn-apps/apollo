@@ -8,6 +8,7 @@ import {
   relative,
   time,
   grouped,
+  span,
 } from './format';
 
 const bad = [null, undefined, NaN, -1, Infinity];
@@ -97,5 +98,17 @@ describe('format', () => {
 
   it('S2.9.2: thousands (format)', () => {
     expect([999, 1000, 12338].map(grouped)).toEqual(['999', '1,000', '12,338']);
+  });
+
+  it('S12.1.2: span', () => {
+    expect([0, 3900, 86399, 86400, 90000, 40 * 86400].map(span)).toEqual([
+      '0h 00m',
+      '1h 05m',
+      '23h 59m',
+      '1d 00h',
+      '1d 01h',
+      '40d 00h',
+    ]);
+    expect(span(null)).toBe(MISSING);
   });
 });

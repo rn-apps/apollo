@@ -5,7 +5,7 @@ import {
   inject,
   viewChild,
 } from '@angular/core';
-import { Router } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 import { RnfButton, RnfModals, RnfToasts } from '@rn-forge/ng-tailwind';
 import { firstValueFrom } from 'rxjs';
 import { grouped } from '../../core/format';
@@ -67,6 +67,7 @@ import { Promotion } from './promotion';
 export class InboxPage {
   private readonly url = urlState();
   private readonly router = inject(Router);
+  private readonly route = inject(ActivatedRoute);
   private readonly modals = inject(RnfModals);
   private readonly toasts = inject(RnfToasts);
   private readonly discard = inject(InboxDiscard);
@@ -124,6 +125,20 @@ export class InboxPage {
 
   constructor() {
     this.promotion.paths.set([]);
+    this.openAction();
+  }
+
+  /** Opens the dialog `?action=` asks for, once: the param is then dropped. */
+  private openAction(): void {
+    const action = this.route.snapshot.queryParamMap.get('action');
+    if (action === null) return;
+    if (action === 'import') void this.importPaths();
+    if (action === 'download' && this.download().available) this.downloadUrl();
+    void this.router.navigate([], {
+      queryParams: { action: null },
+      queryParamsHandling: 'merge',
+      replaceUrl: true,
+    });
   }
 
   /** Opens the review on the targets, in list order. */

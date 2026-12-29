@@ -336,6 +336,27 @@ describe('inbox page', () => {
     expect(dialog.textContent).toContain('One file or folder per line');
   });
 
+  it('S12.1.2: actions', async () => {
+    const { harness } = await open('/inbox?action=import');
+    expect(
+      document.body.querySelector('app-import-dialog h2')?.textContent?.trim(),
+    ).toBe('Import file or folder');
+    expect(TestBed.inject(Router).url).toBe('/inbox');
+  });
+
+  it('S12.1.2: actions', async () => {
+    (TestBed.inject(LiveState).status as WritableSignal<unknown>).set({
+      capabilities: { download: { available: true } },
+    });
+    await open('/inbox?action=download');
+    expect(
+      document.body
+        .querySelector('app-download-dialog h2')
+        ?.textContent?.trim(),
+    ).toBe('Download to inbox');
+    expect(TestBed.inject(Router).url).toBe('/inbox');
+  });
+
   it('S8.5.2: progress', async () => {
     const { harness, el, grid } = await open();
     const navigate = vi

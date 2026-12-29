@@ -37,6 +37,16 @@ export function duration(seconds: Num): string {
   return h > 0 ? `${h}:${pad(m)}:${pad(s % 60)}` : `${m}:${pad(s % 60)}`;
 }
 
+/** Formats a long total as `1d 01h`, or `1h 05m` under a day. */
+export function span(seconds: Num): string {
+  if (!valid(seconds)) return MISSING;
+  const s = Math.floor(seconds);
+  if (s >= 86400) {
+    return `${Math.floor(s / 86400)}d ${pad(Math.floor((s % 86400) / 3600))}h`;
+  }
+  return `${Math.floor(s / 3600)}h ${pad(Math.floor((s % 3600) / 60))}m`;
+}
+
 /** Formats how long something took, in its largest units, floored. */
 export function elapsed(seconds: Num): string {
   if (!valid(seconds)) return MISSING;
