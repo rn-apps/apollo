@@ -5,6 +5,44 @@ export type ClientOptions = {
 };
 
 /**
+ * AcceptIn
+ *
+ * Per-target values, all staged files or all tracks; a dry run by default.
+ */
+export type AcceptIn = {
+    /**
+     * Dryrun
+     */
+    dryRun?: boolean;
+    /**
+     * Items
+     */
+    items: Array<AcceptItemIn>;
+    /**
+     * Plantoken
+     */
+    planToken?: string | null;
+};
+
+/**
+ * AcceptItemIn
+ *
+ * One target and the values to write to it.
+ */
+export type AcceptItemIn = {
+    /**
+     * Changes
+     */
+    changes: {
+        [key: string]: TagValue;
+    };
+    /**
+     * Target
+     */
+    target: string;
+};
+
+/**
  * AlbumAnnotationIn
  *
  * The whole annotation to store; a dry run unless `dry_run` is false.
@@ -5258,6 +5296,89 @@ export type ProposalsCreateResponses = {
 };
 
 export type ProposalsCreateResponse = ProposalsCreateResponses[keyof ProposalsCreateResponses];
+
+export type ProposalsAcceptData = {
+    body: AcceptIn;
+    path?: never;
+    query?: never;
+    url: '/v1/proposals/accept';
+};
+
+export type ProposalsAcceptErrors = {
+    /**
+     * Bad Request
+     */
+    400: ProblemDetail;
+    /**
+     * Unauthorized
+     */
+    401: ProblemDetail;
+    /**
+     * Forbidden
+     */
+    403: ProblemDetail;
+    /**
+     * Not Found
+     */
+    404: ProblemDetail;
+    /**
+     * Conflict
+     */
+    409: ProblemDetail;
+    /**
+     * Precondition Failed
+     */
+    412: ProblemDetail;
+    /**
+     * Content Too Large
+     */
+    413: ProblemDetail;
+    /**
+     * Unsupported Media Type
+     */
+    415: ProblemDetail;
+    /**
+     * Unprocessable Content
+     */
+    422: ProblemDetail;
+    /**
+     * Precondition Required
+     */
+    428: ProblemDetail;
+    /**
+     * Too Many Requests
+     */
+    429: ProblemDetail;
+    /**
+     * Internal Server Error
+     */
+    500: ProblemDetail;
+    /**
+     * Bad Gateway
+     */
+    502: ProblemDetail;
+    /**
+     * Service Unavailable
+     */
+    503: ProblemDetail;
+};
+
+export type ProposalsAcceptError = ProposalsAcceptErrors[keyof ProposalsAcceptErrors];
+
+export type ProposalsAcceptResponses = {
+    /**
+     * Response Proposalsaccept
+     *
+     * Successful Response
+     */
+    200: InboxPlanOut | InboxBulkApplyOut | PlanOut | JobSubmitted;
+    /**
+     * The bulk edit job is queued.
+     */
+    202: JobSubmitted;
+};
+
+export type ProposalsAcceptResponse = ProposalsAcceptResponses[keyof ProposalsAcceptResponses];
 
 export type RelocatePlanData = {
     body: TrackScope;

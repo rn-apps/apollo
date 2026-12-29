@@ -24,7 +24,7 @@ Jump to:
 | [E6 — Tag editing](E1-E10/E6-tag-editing/index.md) | Active | 6 Closed | release-1 |
 | [E7 — Artwork and annotations](E1-E10/E7-artwork-and-annotations/index.md) | Active | 3 Active · 3 New · 1 Closed | release-1 |
 | [E8 — Inbox and intake](E1-E10/E8-inbox-and-intake/index.md) | Active | 5 Active | release-1 |
-| [E9 — Downloads and proposals](E1-E10/E9-downloads-and-proposals/index.md) | Active | 2 Active · 3 New | release-1 |
+| [E9 — Downloads and proposals](E1-E10/E9-downloads-and-proposals/index.md) | Active | 3 Active · 2 New | release-1 |
 | [E11 — Checks and relocation](E11-E20/E11-checks-and-relocation/index.md) | Active | 2 Active · 3 New | release-1 |
 | [E12 — Home, status and settings](E11-E20/E12-home-status-settings/index.md) | Active | 1 Active · 1 New · 2 Closed | release-1 |
 | [E14 — Audit and maintenance](E11-E20/E14-audit-and-maintenance/index.md) | Active | 4 New · 1 Closed | release-1 |
@@ -51,7 +51,7 @@ Jump to:
 | [E6 — Tag editing](E1-E10/E6-tag-editing/index.md) | Active | 6 Closed | release-1 |
 | [E7 — Artwork and annotations](E1-E10/E7-artwork-and-annotations/index.md) | Active | 3 Active · 3 New · 1 Closed | release-1 |
 | [E8 — Inbox and intake](E1-E10/E8-inbox-and-intake/index.md) | Active | 5 Active | release-1 |
-| [E9 — Downloads and proposals](E1-E10/E9-downloads-and-proposals/index.md) | Active | 2 Active · 3 New | release-1 |
+| [E9 — Downloads and proposals](E1-E10/E9-downloads-and-proposals/index.md) | Active | 3 Active · 2 New | release-1 |
 | [E10 — Trim and replace](E1-E10/E10-trim-and-replace/index.md) | New | 2 New | release-1 |
 
 ### E11–E20

@@ -196,15 +196,26 @@ def plan_bulk_edit(
     lib: Library, items: Iterable[Item], operations: Sequence[Operation]
 ) -> BulkPlan:
     """Plan the operations over the items, on the actor."""
+    return plan_item_changes(
+        (
+            item,
+            apply_operations(track_out(item).model_dump(by_alias=False), operations),
+        )
+        for item in items
+    )
+
+
+def plan_item_changes(
+    changes: Iterable[tuple[Item, Mapping[str, TagValue]]],
+) -> BulkPlan:
+    """Plan each item's own changes, on the actor."""
     plan = BulkPlan([], [], [])
     destinations: set[str] = set()
-    for item in items:
-        current = track_out(item).model_dump(by_alias=False)
-        changes = apply_operations(current, operations)
-        if not changes:
+    for item, wanted in changes:
+        if not wanted:
             continue
         try:
-            track_plan = plan_item_edit(item, changes)
+            track_plan = plan_item_edit(item, wanted)
         except FileMissingError:
             assert item.id is not None
             plan.refusals.append(

@@ -36,8 +36,8 @@ The kit adds `GET /livez` and `GET /readyz` at the root, outside `/v1`.
 `POST /status/refresh` (F1.7); the prune and empty-trash routes are E14's.
 
 Long operations return 202 with `jobId` and run as jobs. Synchronous exceptions
-are the inbox path-backed bulk edits ([ADR-0018](../adr/ADR-0018.md)) and
-single-item tag edits.
+are the inbox path-backed bulk edits and proposals accept for inbox files
+([ADR-0018](../adr/ADR-0018.md)), and single-item tag edits.
 
 Inbox rows carry `source` and `jobId`, read from the file's `.info.json`
 sidecar; both are null without one.
