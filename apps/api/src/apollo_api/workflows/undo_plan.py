@@ -103,6 +103,19 @@ def _refusal(
         if entry.path_before is not None and Path(entry.path_before).exists():
             return CHANGED_SINCE, f"{entry.path_before} exists again"
     changed = (CHANGED_SINCE, f"track {entry.item_id} changed since this batch")
+    if op == AuditOp.FILE_REPLACE and entry.path_before != entry.path_after:
+        assert path is not None  # a file op without a path was refused above
+        before = entry.path_before
+        if (
+            before is not None
+            and Path(before).exists()
+            and not Path(before).samefile(path)
+        ):
+            return CHANGED_SINCE, f"{before} exists again"
+        if entry.item_id is not None:
+            item = lib.get_item(entry.item_id)
+            if item is None or str(item.filepath) != entry.path_after:
+                return changed
     if op == AuditOp.TAG_WRITE and "artwork" in (entry.tags_after or {}):
         assert path is not None  # a file op without a path was refused above
         return _artwork_refusal(lib, entry, path, changed)

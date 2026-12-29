@@ -10,7 +10,7 @@
 | Feature | State | Iteration | Stories |
 | -- | -- | -- | -- |
 | [F10.1 — Trim](F10.1-trim.md) | Active | release-1 | 1 New · 1 Closed |
-| [F10.2 — Replace](F10.2-replace.md) | New | release-1 | 2 New |
+| [F10.2 — Replace](F10.2-replace.md) | Active | release-1 | 1 New · 1 Closed |
 
 <!-- END derived features -->
 

@@ -40,9 +40,14 @@ class YtDlp:
         self._spawn = spawn
 
     async def download(
-        self, url: str, folder: Path, *, on_percent: Callable[[int], Awaitable[None]]
+        self,
+        url: str,
+        folder: Path,
+        *,
+        on_percent: Callable[[int], Awaitable[None]],
+        audio_format: str = "mp3",
     ) -> Path:
-        """Download `url` into `folder` as MP3 and return the file's path."""
+        """Download `url` into `folder` as `audio_format` and return the file's path."""
         # stderr is merged: yt-dlp prints progress there when `--print` is used.
         process = await self._spawn(
             "yt-dlp",
@@ -60,7 +65,7 @@ class YtDlp:
             "bestaudio/best",
             "-x",
             "--audio-format",
-            "mp3",
+            audio_format,
             "--audio-quality",
             "0",
             "--embed-metadata",

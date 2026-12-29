@@ -89,7 +89,7 @@ release is cut.
 | [F9.4 — Tag proposals](../../specs/epics/E1-E10/E9-downloads-and-proposals/F9.4-tag-proposals.md) | E9 | Active |
 | [F9.5 — Accept proposals](../../specs/epics/E1-E10/E9-downloads-and-proposals/F9.5-accept-proposals.md) | E9 | Active |
 | [F10.1 — Trim](../../specs/epics/E1-E10/E10-trim-and-replace/F10.1-trim.md) | E10 | Active |
-| [F10.2 — Replace](../../specs/epics/E1-E10/E10-trim-and-replace/F10.2-replace.md) | E10 | New |
+| [F10.2 — Replace](../../specs/epics/E1-E10/E10-trim-and-replace/F10.2-replace.md) | E10 | Active |
 | [F11.1 — Track checks cache](../../specs/epics/E11-E20/E11-checks-and-relocation/F11.1-track-checks-cache.md) | E11 | Active |
 | [F11.2 — Errors page](../../specs/epics/E11-E20/E11-checks-and-relocation/F11.2-errors-page.md) | E11 | Active |
 | [F11.3 — Recheck](../../specs/epics/E11-E20/E11-checks-and-relocation/F11.3-recheck.md) | E11 | New |

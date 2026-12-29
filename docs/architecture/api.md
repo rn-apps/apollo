@@ -19,7 +19,7 @@ Paths are relative to `/v1`. Deprecated routes of the old app (`/searches*`,
 | Albums, facets | `GET /albums`, `GET /albums/{id}/tracks`, `GET /fields`, `GET /facets/{field}` |
 | Artwork | `GET`, `PUT`, `DELETE /tracks/{id}/artwork`; `PUT /albums/{id}/artwork`; `GET`, `PUT`, `DELETE /inbox/artwork` |
 | Annotations | `GET`, `POST /annotations/artists/{name}`; `GET`, `POST /annotations/albums/{key}`; `GET /annotations/orphans`; `POST /annotations/relink`; `DELETE /annotations/{kind}/{key}`; writes are dry-run first |
-| Inbox, intake | `GET`, `DELETE /inbox`; `GET /inbox/audio`; `GET /inbox/probe`; `POST /inbox/edit`, `/inbox/clean-tags`, `/inbox/common-tags`, `/inbox/bulk-edit`, `/inbox/promote`, `/inbox/trim`; `POST /intake/onboard` |
+| Inbox, intake | `GET`, `DELETE /inbox`; `GET /inbox/audio`; `GET /inbox/probe`; `POST /inbox/edit`, `/inbox/clean-tags`, `/inbox/common-tags`, `/inbox/bulk-edit`, `/inbox/promote`, `/inbox/trim`, `/inbox/replace`; `POST /intake/onboard` |
 | Proposals | `POST /proposals` (targets `inbox:<path>` or `track:<id>`; sources `filename`, `infojson`, `path`), `POST /proposals/accept` |
 | Trim, replace | `POST /tracks/{id}/trim`, `POST /tracks/{id}/replace` |
 | Relocate | `POST /relocate/plan`, `POST /relocate/apply` |

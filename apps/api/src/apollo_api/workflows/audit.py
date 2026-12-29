@@ -19,8 +19,8 @@ from apollo_api.apple.music import MusicApp
 from apollo_api.index.actor import LibraryActor
 from apollo_api.index.mutations import (
     move_item,
+    reload_item,
     remove_item,
-    reread_item,
     write_file_tags,
     write_item_artwork,
     write_tags,
@@ -48,6 +48,11 @@ from apollo_api.workflows.annotation_rows import (
 )
 
 _LOG = AppLogger.get_logger("apollo.audit")
+
+#: Index values a file replacement sets and its undo puts back.
+_STAMPS: Final = frozenset(
+    {"apollo_trimmed_at", "apollo_replaced_at", "apollo_hires", "apollo_quality"}
+)
 
 
 @dataclass(slots=True)
@@ -299,25 +304,39 @@ async def _undo_file_replace(
     entry: AuditEntry, ctx: UndoContext, step: AuditStep
 ) -> None:
     assert entry.path_before is not None
+    assert entry.path_after is not None
     assert entry.backup_path is not None
     backup = Path(entry.backup_path)
     item_id = entry.item_id
     settings = ctx.settings
 
-    def swap(path: Path, root: Path) -> None:
-        trashed = put(path, ctx.batch.id, root=root, trash=settings.trash_path)
+    def swap(current: Path, previous: Path, root: Path) -> None:
+        trashed = put(current, ctx.batch.id, root=root, trash=settings.trash_path)
+        try:
+            restore_into(backup, previous, root=root)
+        except Exception:
+            PathUtils.move_no_clobber(trashed, current)
+            raise
         step.updates["backup_path"] = str(trashed)
-        restore_into(backup, path, root=root)
 
     if item_id is None:
-        staged = _staged_path(entry, settings)
-        await asyncio.to_thread(swap, staged, settings.inbox_path)
+        inbox = settings.inbox_path
+        await asyncio.to_thread(
+            swap,
+            PathUtils.assert_within(inbox, entry.path_after),
+            _staged_path(entry, settings),
+            inbox,
+        )
         return
-    path = Path(entry.path_before)
+    previous = Path(entry.path_before)
+    current = Path(entry.path_after)
+    values = {
+        key: value for key, value in (entry.tags_before or {}).items() if key in _STAMPS
+    }
 
     def act(lib: Any) -> None:
-        swap(path, settings.library_root)
-        reread_item(lib, item_id)
+        swap(current, previous, settings.library_root)
+        reload_item(lib, item_id, previous, values)
 
     await ctx.library.run(act)
 

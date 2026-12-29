@@ -433,6 +433,38 @@ export type BulkEditIn = {
 };
 
 /**
+ * CandidateOut
+ *
+ * The quality of the file that would replace the current one.
+ */
+export type CandidateOut = {
+    /**
+     * Bitdepth
+     */
+    bitdepth: number;
+    /**
+     * Bitrate
+     */
+    bitrate: number;
+    /**
+     * Channels
+     */
+    channels: number;
+    /**
+     * Format
+     */
+    format: string;
+    /**
+     * Length
+     */
+    length: number;
+    /**
+     * Samplerate
+     */
+    samplerate: number;
+};
+
+/**
  * CapabilityOut
  *
  * One capability and the reason it is off.
@@ -1238,6 +1270,38 @@ export type InboxRefusalOut = {
      * Target
      */
     target: string;
+};
+
+/**
+ * InboxReplaceIn
+ *
+ * A replacement of the staged file at `path`.
+ */
+export type InboxReplaceIn = {
+    /**
+     * Dryrun
+     */
+    dryRun?: boolean;
+    /**
+     * Force
+     */
+    force?: boolean;
+    /**
+     * Path
+     */
+    path: string;
+    /**
+     * Plantoken
+     */
+    planToken?: string | null;
+    /**
+     * Sourcepath
+     */
+    sourcePath?: string | null;
+    /**
+     * Sourceurl
+     */
+    sourceUrl?: string | null;
 };
 
 /**
@@ -2353,6 +2417,34 @@ export type RemoveOp = {
 };
 
 /**
+ * ReplaceIn
+ *
+ * Where the new audio comes from, to preview or apply.
+ */
+export type ReplaceIn = {
+    /**
+     * Dryrun
+     */
+    dryRun?: boolean;
+    /**
+     * Force
+     */
+    force?: boolean;
+    /**
+     * Plantoken
+     */
+    planToken?: string | null;
+    /**
+     * Sourcepath
+     */
+    sourcePath?: string | null;
+    /**
+     * Sourceurl
+     */
+    sourceUrl?: string | null;
+};
+
+/**
  * ReplaceOp
  *
  * Replace `find` in a text field, or in each entry of a list field.
@@ -2378,6 +2470,35 @@ export type ReplaceOp = {
      * Replace
      */
     replace: string;
+};
+
+/**
+ * ReplacePlanOut
+ *
+ * A replacement's dry run; a URL has no candidate until it is downloaded.
+ */
+export type ReplacePlanOut = {
+    /**
+     * Affected
+     */
+    affected: number;
+    candidate: CandidateOut | null;
+    /**
+     * Items
+     */
+    items: Array<PlanItemOut>;
+    /**
+     * Plantoken
+     */
+    planToken: string;
+    /**
+     * Refusals
+     */
+    refusals: Array<RefusalOut>;
+    /**
+     * Truncated
+     */
+    truncated: boolean;
 };
 
 export type Rule = 'missing-tags' | 'path-mismatch' | 'unreadable' | 'file-missing' | 'audio';
@@ -5600,6 +5721,89 @@ export type InboxPromoteResponses = {
 
 export type InboxPromoteResponse = InboxPromoteResponses[keyof InboxPromoteResponses];
 
+export type InboxReplaceData = {
+    body: InboxReplaceIn;
+    path?: never;
+    query?: never;
+    url: '/v1/inbox/replace';
+};
+
+export type InboxReplaceErrors = {
+    /**
+     * Bad Request
+     */
+    400: ProblemDetail;
+    /**
+     * Unauthorized
+     */
+    401: ProblemDetail;
+    /**
+     * Forbidden
+     */
+    403: ProblemDetail;
+    /**
+     * Not Found
+     */
+    404: ProblemDetail;
+    /**
+     * Conflict
+     */
+    409: ProblemDetail;
+    /**
+     * Precondition Failed
+     */
+    412: ProblemDetail;
+    /**
+     * Content Too Large
+     */
+    413: ProblemDetail;
+    /**
+     * Unsupported Media Type
+     */
+    415: ProblemDetail;
+    /**
+     * Unprocessable Content
+     */
+    422: ProblemDetail;
+    /**
+     * Precondition Required
+     */
+    428: ProblemDetail;
+    /**
+     * Too Many Requests
+     */
+    429: ProblemDetail;
+    /**
+     * Internal Server Error
+     */
+    500: ProblemDetail;
+    /**
+     * Bad Gateway
+     */
+    502: ProblemDetail;
+    /**
+     * Service Unavailable
+     */
+    503: ProblemDetail;
+};
+
+export type InboxReplaceError = InboxReplaceErrors[keyof InboxReplaceErrors];
+
+export type InboxReplaceResponses = {
+    /**
+     * Response Inboxreplace
+     *
+     * Successful Response
+     */
+    200: ReplacePlanOut | JobSubmitted;
+    /**
+     * The replace job is queued.
+     */
+    202: JobSubmitted;
+};
+
+export type InboxReplaceResponse = InboxReplaceResponses[keyof InboxReplaceResponses];
+
 export type InboxTrimData = {
     body: InboxTrimIn;
     path?: never;
@@ -8509,6 +8713,94 @@ export type CleanTagsCreateResponses = {
 };
 
 export type CleanTagsCreateResponse = CleanTagsCreateResponses[keyof CleanTagsCreateResponses];
+
+export type ReplaceCreateData = {
+    body: ReplaceIn;
+    path: {
+        /**
+         * Track Id
+         */
+        track_id: number;
+    };
+    query?: never;
+    url: '/v1/tracks/{track_id}/replace';
+};
+
+export type ReplaceCreateErrors = {
+    /**
+     * Bad Request
+     */
+    400: ProblemDetail;
+    /**
+     * Unauthorized
+     */
+    401: ProblemDetail;
+    /**
+     * Forbidden
+     */
+    403: ProblemDetail;
+    /**
+     * Not Found
+     */
+    404: ProblemDetail;
+    /**
+     * Conflict
+     */
+    409: ProblemDetail;
+    /**
+     * Precondition Failed
+     */
+    412: ProblemDetail;
+    /**
+     * Content Too Large
+     */
+    413: ProblemDetail;
+    /**
+     * Unsupported Media Type
+     */
+    415: ProblemDetail;
+    /**
+     * Unprocessable Content
+     */
+    422: ProblemDetail;
+    /**
+     * Precondition Required
+     */
+    428: ProblemDetail;
+    /**
+     * Too Many Requests
+     */
+    429: ProblemDetail;
+    /**
+     * Internal Server Error
+     */
+    500: ProblemDetail;
+    /**
+     * Bad Gateway
+     */
+    502: ProblemDetail;
+    /**
+     * Service Unavailable
+     */
+    503: ProblemDetail;
+};
+
+export type ReplaceCreateError = ReplaceCreateErrors[keyof ReplaceCreateErrors];
+
+export type ReplaceCreateResponses = {
+    /**
+     * Response Replacecreate
+     *
+     * Successful Response
+     */
+    200: ReplacePlanOut | JobSubmitted;
+    /**
+     * The replace job is queued.
+     */
+    202: JobSubmitted;
+};
+
+export type ReplaceCreateResponse = ReplaceCreateResponses[keyof ReplaceCreateResponses];
 
 export type TrimCreateData = {
     body: TrimIn;

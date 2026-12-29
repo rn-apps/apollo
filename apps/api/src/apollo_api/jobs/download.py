@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import contextlib
+from collections.abc import Awaitable, Callable, Coroutine
 from pathlib import Path
 from typing import Any, cast
 
@@ -23,15 +24,19 @@ def _clean(folder: Path) -> None:
     folder.rmdir()
 
 
-async def _fetch(ctx: JobContext, url: str, folder: Path) -> Path:
-    """Run yt-dlp, stopping it when the job is cancelled, even while it is silent."""
-    ytdlp = cast(YtDlp, ctx.resources["ytdlp"])
+def report_percent(ctx: JobContext) -> Callable[[int], Awaitable[None]]:
+    """Return the progress callback for a download's percentages."""
 
     async def on_percent(percent: int) -> None:
         await ctx.checkpoint()
         await ctx.progress(percent, 100, f"{percent}%")
 
-    task = asyncio.create_task(ytdlp.download(url, folder, on_percent=on_percent))
+    return on_percent
+
+
+async def run_cancellable[T](ctx: JobContext, call: Coroutine[Any, Any, T]) -> T:
+    """Run `call`, stopping it when the job is cancelled, even while it is silent."""
+    task = asyncio.create_task(call)
     try:
         while not task.done():
             await asyncio.wait({task}, timeout=0.2)
@@ -72,7 +77,9 @@ async def download(ctx: JobContext) -> dict[str, Any]:
     folder = inbox / ctx.job_id
     folder.mkdir(parents=True, exist_ok=True)
     try:
-        path = await _fetch(ctx, url, folder)
+        ytdlp = cast(YtDlp, ctx.resources["ytdlp"])
+        call = ytdlp.download(url, folder, on_percent=report_percent(ctx))
+        path = await run_cancellable(ctx, call)
         title = await asyncio.to_thread(_stamp, path, url, ctx.job_id)
         await ctx.log("info", f"Downloaded {title or url}")
     except YtDlpError as exc:

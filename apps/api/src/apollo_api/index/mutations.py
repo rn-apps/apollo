@@ -80,12 +80,15 @@ def reread_item(lib: Library, item_id: int) -> None:
 def reload_item(
     lib: Library, item_id: int, path: Path, values: Mapping[str, Any]
 ) -> None:
-    """Point the item at `path`, re-read its file and set `values`."""
+    """Point the item at `path`, re-read its file and set `values`; None removes."""
     item = _item(lib, item_id)
     item.path = bytestring_path(str(path))
     item.read()
     for key, value in values.items():
-        item[key] = value
+        if value is not None:
+            item[key] = value
+        elif key in item:
+            del item[key]
     item["apollo_filesize"] = path.stat().st_size
     item.mtime = item.current_mtime()
     item.store()

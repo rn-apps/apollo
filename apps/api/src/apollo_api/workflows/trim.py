@@ -15,7 +15,7 @@ from apollo_api.media.tags import copy_tags
 from apollo_api.platform.errors import TrimRangeError, TrimResultTooShortError
 from apollo_api.workflows.audit import AuditBatch
 from apollo_api.workflows.plans import PlanItemOut
-from apollo_api.workflows.replacement import install
+from apollo_api.workflows.replacement import clock, install
 
 
 class TrimIn(WireModel):
@@ -45,12 +45,6 @@ def bounds(start: float, end: float | None, duration: float) -> tuple[float, flo
     return start, end
 
 
-def _clock(seconds: float) -> str:
-    """Format seconds as `m:ss.ss`."""
-    minutes, hundredths = divmod(round(seconds * 100), 6000)
-    return f"{minutes}:{hundredths / 100:05.2f}"
-
-
 def trim_item(
     item_id: int, path: str, current: AudioProbe, start: float, end: float
 ) -> PlanItemOut | None:
@@ -61,14 +55,14 @@ def trim_item(
         id=item_id,
         path=path,
         before={
-            "length": _clock(current.duration),
-            "start": _clock(0),
-            "end": _clock(current.duration),
+            "length": clock(current.duration),
+            "start": clock(0),
+            "end": clock(current.duration),
         },
         after={
-            "length": _clock(end - start),
-            "start": _clock(start),
-            "end": _clock(end),
+            "length": clock(end - start),
+            "start": clock(start),
+            "end": clock(end),
         },
     )
 

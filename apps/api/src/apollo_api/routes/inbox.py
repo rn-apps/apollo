@@ -38,6 +38,7 @@ from apollo_api.platform.settings import get_settings
 from apollo_api.routes.artwork import artwork_response, artwork_source
 from apollo_api.routes.audio import audio_response
 from apollo_api.routes.jobs import JobSubmitted
+from apollo_api.routes.replace import replace_response
 from apollo_api.routes.status import require_capability
 from apollo_api.validation.check import CheckState, RequiredTag
 from apollo_api.workflows.artwork import apply_inbox_artwork
@@ -86,6 +87,11 @@ from apollo_api.workflows.promote import (
     PromotePlanOut,
     plan_promotion,
     states,
+)
+from apollo_api.workflows.replacement import (
+    InboxReplaceIn,
+    ReplacePlanOut,
+    check_source,
 )
 from apollo_api.workflows.tracks import validate_changes
 from apollo_api.workflows.trim import InboxTrimIn, bounds, trim_item
@@ -482,3 +488,30 @@ async def trim_inbox_file(
     )
     response.status_code = 202
     return JobSubmitted(job_id=job_id)
+
+
+@router.post(
+    "/replace",
+    operation_id="inboxReplace",
+    dependencies=[Depends(require_capability("replace"))],
+    responses={
+        202: {"model": JobSubmitted, "description": "The replace job is queued."}
+    },
+)
+async def replace_inbox_file(
+    request: Request, response: Response, body: InboxReplaceIn
+) -> ReplacePlanOut | JobSubmitted:
+    """Preview a staged file's replacement, or queue it as a `replace` job."""
+    check_source(body)
+    inbox: InboxFiles = request.app.state.inbox
+    file = await asyncio.to_thread(inbox.resolve, body.path)
+    return await replace_response(
+        request,
+        response,
+        body,
+        op="inbox.replace",
+        token_body=body.model_dump(by_alias=True),
+        item_id=None,
+        path=body.path,
+        current=file,
+    )

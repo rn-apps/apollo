@@ -65,9 +65,13 @@ class FakeYtDlp:
     """Records each argv and behaves per URL; a URL not named succeeds."""
 
     def __init__(
-        self, audio_fixtures: Path, behaviours: Mapping[str, Behaviour] | None = None
+        self,
+        audio_fixtures: Path,
+        behaviours: Mapping[str, Behaviour] | None = None,
+        *,
+        source: Path | None = None,
     ) -> None:
-        self._audio = audio_fixtures / "base.mp3"
+        self._audio = source or audio_fixtures / "base.mp3"
         self._behaviours = dict(behaviours or {})
         self.calls: list[list[str]] = []
         self.processes: list[FakeProcess] = []
@@ -85,7 +89,7 @@ class FakeYtDlp:
         behaviour = self._behaviours.get(url, "succeed")
         stem = f"Uploader - {name}"
         if behaviour == "succeed":
-            path = folder / f"{stem}.mp3"
+            path = folder / f"{stem}{self._audio.suffix}"
             shutil.copyfile(self._audio, path)
             info = {"title": name, "uploader": "Uploader", "webpage_url": url}
             (folder / f"{stem}.info.json").write_text(json.dumps(info), "utf-8")

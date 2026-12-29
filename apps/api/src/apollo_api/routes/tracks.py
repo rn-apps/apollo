@@ -53,6 +53,7 @@ from apollo_api.platform.settings import get_settings
 from apollo_api.routes.artwork import artwork_response, artwork_source
 from apollo_api.routes.audio import audio_response
 from apollo_api.routes.jobs import JobSubmitted
+from apollo_api.routes.replace import replace_response
 from apollo_api.routes.status import require_capability
 from apollo_api.validation.library import TrackCheckOut
 from apollo_api.workflows.annotations import follow_renames
@@ -72,6 +73,11 @@ from apollo_api.workflows.plans import (
     TargetState,
     plan_token,
     require_plan_token,
+)
+from apollo_api.workflows.replacement import (
+    ReplaceIn,
+    ReplacePlanOut,
+    check_source,
 )
 from apollo_api.workflows.scope import TrackScope, scope_items
 from apollo_api.workflows.tracks import (
@@ -513,3 +519,36 @@ async def create_trim(
     )
     response.status_code = 202
     return JobSubmitted(job_id=job_id)
+
+
+@router.post(
+    "/{track_id:int}/replace",
+    operation_id="replaceCreate",
+    dependencies=[
+        Depends(require_capability("replace")),
+        Depends(require_capability("library_mutation")),
+    ],
+    responses={
+        202: {"model": JobSubmitted, "description": "The replace job is queued."}
+    },
+)
+async def create_replace(
+    request: Request, response: Response, track_id: int, body: ReplaceIn
+) -> ReplacePlanOut | JobSubmitted:
+    """Preview a replacement, or queue it as a `replace` job against the plan's token."""
+    check_source(body)
+    library: LibraryActor = request.app.state.library
+    track = await library.run(lambda lib: get_track(lib, track_id))
+    if track is None:
+        raise NotFound("track {} not found", track_id)
+    path = await asyncio.to_thread(_media_path, track_id, track.path)
+    return await replace_response(
+        request,
+        response,
+        body,
+        op="tracks.replace",
+        token_body={**body.model_dump(by_alias=True), "id": track_id},
+        item_id=track_id,
+        path=str(path),
+        current=path,
+    )
