@@ -15,6 +15,7 @@ export interface Fact {
   key: string;
   label: string;
   value: string;
+  missing?: boolean;
 }
 
 /** A fact, with a missing or blank value shown as missing. */
@@ -32,6 +33,25 @@ export interface Problem {
   hint?: string;
 }
 
+/** The card naming the required tags an item lacks. */
+export function missingTagsProblem(
+  tags: readonly { key: string; label: string }[],
+): Problem {
+  return {
+    title: 'Missing tags',
+    tone: 'danger',
+    groups: [
+      {
+        facts: tags.map((t) => ({
+          key: t.key,
+          label: t.label,
+          value: 'Blank',
+        })),
+      },
+    ],
+  };
+}
+
 export type DetailsAction = 'play' | 'open' | 'edit';
 
 export interface Details {
@@ -41,6 +61,8 @@ export interface Details {
   artworkUrl?: string | null;
   /** In display order. */
   facts: Fact[];
+  /** A second list of facts under a heading, after `facts`. */
+  section?: { title: string; facts: readonly Fact[] };
   check?: MediaItem['check'];
   /** Shown one card each. */
   problems?: readonly Problem[];

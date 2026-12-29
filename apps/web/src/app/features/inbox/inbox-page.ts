@@ -26,6 +26,11 @@ import { InboxFilters } from './inbox-filters';
 import { createInboxSource } from './inbox-source';
 import { Promotion } from './promotion';
 
+const UNREADABLE: Capability = {
+  available: false,
+  reason: 'The file cannot be read',
+};
+
 /** The Inbox page: the staged files in the workspace grid, and import into it. */
 @Component({
   selector: 'app-inbox-page',
@@ -96,14 +101,26 @@ export class InboxPage {
       id: 'promote',
       label: (count) => `Promote ${grouped(count)}`,
       variant: 'primary',
+      panelLabel: 'Promote',
       // Promotion needs what a tag write needs: `library_mutation`.
       capability: () => mediaCapabilities(this.live.status()).tags,
+      panelCapability: (_target, row) => {
+        const server = mediaCapabilities(this.live.status()).tags;
+        if (!server.available) return server;
+        if (row?.state === 'needs-tags') {
+          return { available: false, reason: 'Add the missing tags first' };
+        }
+        return row?.state === 'unreadable' ? UNREADABLE : server;
+      },
       run: (targets, rows) => this.review('/inbox/promote', targets, rows),
     },
     {
       id: 'parse',
       label: () => 'Parse tags',
+      panelLabel: 'Parse tags',
       capability: () => ({ available: true }),
+      panelCapability: (_target, row) =>
+        row?.state === 'unreadable' ? UNREADABLE : { available: true },
       run: (targets, rows) => this.review('/inbox/parse', targets, rows),
     },
     {

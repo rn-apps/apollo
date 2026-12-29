@@ -9,7 +9,7 @@
 
 | Feature | State | Iteration | Stories |
 | -- | -- | -- | -- |
-| [F8.1 — Inbox listing](F8.1-inbox-listing.md) | Active | release-1 | 2 New · 4 Closed |
+| [F8.1 — Inbox listing](F8.1-inbox-listing.md) | Active | release-1 | 1 New · 5 Closed |
 | [F8.2 — Staged edits](F8.2-staged-edits.md) | Active | release-1 | 4 Closed |
 | [F8.3 — Tag check gates](F8.3-tag-check-gates.md) | Active | release-1 | 2 Closed |
 | [F8.4 — Promotion](F8.4-promotion.md) | Active | release-1 | 4 Closed |

@@ -5,6 +5,7 @@ import {
   DETAILS_SOURCES,
   DetailsSource,
   fact,
+  missingTagsProblem,
   Problem,
 } from '../../domain/details/details';
 import { mediaDetails } from '../../domain/details/media-details';
@@ -27,19 +28,11 @@ export function problems(check: TrackCheckOut, path: string): Problem[] {
     });
   }
   if (check.missing.length > 0) {
-    found.push({
-      title: 'Missing tags',
-      tone: 'danger',
-      groups: [
-        {
-          facts: check.missing.map((f) => ({
-            key: f,
-            label: name(f),
-            value: 'Blank',
-          })),
-        },
-      ],
-    });
+    found.push(
+      missingTagsProblem(
+        check.missing.map((f) => ({ key: f, label: name(f) })),
+      ),
+    );
   }
   if (mismatches.length > 0) {
     found.push({

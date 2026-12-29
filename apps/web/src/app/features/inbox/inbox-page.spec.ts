@@ -26,6 +26,7 @@ import { UNDO_ADAPTER } from '../../domain/dry-run/dry-run-flow';
 import { inboxEditorProviders } from '../../domain/media-editor/inbox-editor-providers';
 import { Player } from '../../domain/player/player';
 import { InboxPage } from './inbox-page';
+import { Promotion } from './promotion';
 
 const file = (
   path: string,
@@ -855,7 +856,11 @@ describe('inbox page', () => {
     const expected = ['Genres', 'Language'];
     expect(chips(el.querySelector('rnf-grid')!)).toEqual(expected);
     const panel = el.querySelector('app-details-panel')!;
-    expect(chips(panel)).toEqual(expected);
+    expect(chips(panel)).toEqual([]);
+    const card = panel.querySelector('[data-testid=problem]')!.textContent;
+    expect(card).toContain('Missing tags');
+    expect(card).toContain('Genres');
+    expect(card).toContain('Language');
     expect(panel.textContent).not.toContain('is missing');
     expect(chips(drawer())).toEqual(expected);
     expect(drawer().querySelector('ul[aria-label="Missing tags"] button')).toBe(
@@ -960,5 +965,93 @@ describe('inbox page', () => {
     promote.click();
     await settle(harness.fixture);
     expect(navigate).toHaveBeenCalledWith(['/inbox/promote']);
+  });
+
+  const allowMutation = () =>
+    (TestBed.inject(LiveState).status as WritableSignal<unknown>).set({
+      capabilities: { library_mutation: { available: true } },
+    });
+
+  const describedBy = (element: Element) =>
+    (element.getAttribute('aria-describedby') ?? '')
+      .split(' ')
+      .map((id) => document.getElementById(id)?.textContent ?? '')
+      .join(' ')
+      .trim();
+
+  it('S8.1.5: actions', async () => {
+    setWidth(1280);
+    allowMutation();
+    const items = [
+      file('r.mp3', { title: 'Ready one' }),
+      lacking('n.mp3', 'Needs'),
+      file('u.mp3', {
+        error: 'Not an audio file',
+        check: { state: 'unreadable', missing: [], leftovers: [] },
+      }),
+    ];
+    const { harness, el, grid } = await open('/inbox', items);
+    const panel = () => el.querySelector('app-details-panel')!;
+    const show = async (index: number) => {
+      await (await grid.getRows())[index].clickCell(1);
+      await settle(harness.fixture);
+      await answerFiles(harness, items);
+    };
+    const action = (label: string) => button(panel(), label)!;
+    const disabled = (label: string) =>
+      action(label).getAttribute('aria-disabled') === 'true';
+
+    await show(0);
+    expect(
+      Array.from(panel().querySelectorAll('button')).map((b) =>
+        b.textContent!.trim(),
+      ),
+    ).toEqual(['Play', 'Edit', 'Promote', 'Parse tags']);
+    expect(button(panel(), 'Discard')).toBeUndefined();
+
+    await (await grid.getRows())[1].toggleCheckbox();
+    await settle(harness.fixture);
+    const navigate = vi
+      .spyOn(TestBed.inject(Router), 'navigate')
+      .mockResolvedValue(true);
+    action('Promote').click();
+    await settle(harness.fixture);
+    expect(TestBed.inject(Promotion).paths()).toEqual(['r.mp3']);
+    expect(navigate).toHaveBeenLastCalledWith(['/inbox/promote']);
+    action('Parse tags').click();
+    await settle(harness.fixture);
+    expect(TestBed.inject(Promotion).paths()).toEqual(['r.mp3']);
+    expect(navigate).toHaveBeenLastCalledWith(['/inbox/parse']);
+
+    await show(1);
+    expect(disabled('Promote')).toBe(true);
+    expect(describedBy(action('Promote'))).toBe('Add the missing tags first');
+    expect(disabled('Parse tags')).toBe(false);
+
+    await show(2);
+    for (const label of ['Promote', 'Parse tags']) {
+      expect(disabled(label)).toBe(true);
+      expect(describedBy(action(label))).toBe('The file cannot be read');
+    }
+  });
+
+  it('S8.1.5: stays current', async () => {
+    allowMutation();
+    const items = [lacking('a.mp3', 'One')];
+    const { harness, el } = await openDrawer('/inbox', items);
+    const panel = () => el.querySelector('app-details-panel')!;
+    const card = () => panel().querySelector('[data-testid=problem]');
+    expect(card()?.textContent).toContain('Missing tags');
+
+    await saveLanguage(harness);
+    const fixed = file('a.mp3', { title: 'One' });
+    http.expectOne(isList).flush(page([fixed]));
+    await settle(harness.fixture);
+    await answerFiles(harness, [fixed]);
+    expect(card()).toBeNull();
+    expect(panel().textContent).toContain('Ready');
+    expect(button(panel(), 'Promote')!.getAttribute('aria-disabled')).not.toBe(
+      'true',
+    );
   });
 });

@@ -74,6 +74,8 @@ export interface MediaItem {
   audioUrl: string | null;
   /** In seconds; null when unknown. */
   duration: number | null;
+  /** The file's size; set for staged inbox files only. */
+  sizeBytes?: number;
   quality: MediaQuality;
   /** Where a staged download came from, and the job that fetched it. */
   origin?: { source: string | null; jobId: string | null };

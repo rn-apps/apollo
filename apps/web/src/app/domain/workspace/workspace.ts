@@ -97,6 +97,8 @@ export interface WorkspaceAction {
   readonly panelLabel?: string;
   /** Whether the action can run on these targets; unavailable renders it disabled. */
   capability(targets: readonly MediaTarget[]): Capability;
+  /** The panel's rule, when the shown item's row narrows `capability`. */
+  panelCapability?(target: MediaTarget, row: MediaRow | undefined): Capability;
   /** `rows` are the selected rows the grid holds, in grid order. */
   run(targets: readonly MediaTarget[], rows: readonly MediaRow[]): void;
 }
@@ -449,8 +451,16 @@ export class Workspace implements OnInit {
         {
           id,
           label: panelLabel,
-          capability: (target: ItemTarget) =>
-            action.capability([target as MediaTarget]),
+          capability: (target: ItemTarget) => {
+            const media = target as MediaTarget;
+            const key = encodeTarget(media);
+            const row = this.list
+              .rows()
+              .find((r) => this.list.rowId(r) === key);
+            return (
+              action.panelCapability?.(media, row) ?? action.capability([media])
+            );
+          },
           run: (target: ItemTarget) => {
             const key = encodeTarget(target as MediaTarget);
             action.run(

@@ -8,7 +8,8 @@ import { provideRouter } from '@angular/router';
 import { provideCommandRegistry } from '@rn-forge/ng/core';
 import { provideRnfToasts } from '@rn-forge/ng-tailwind';
 import { Observable, of, Subject, throwError } from 'rxjs';
-import { MEDIA_ADAPTERS, MediaItem } from '../media/media';
+import { MISSING } from '../../core/format';
+import { MEDIA_ADAPTERS, MediaItem, MISSING_TAG } from '../media/media';
 import { MediaEditor, provideMediaEditor } from '../media-editor/media-editor';
 import {
   fakeAdapters,
@@ -139,13 +140,29 @@ describe('details panel', () => {
 
     await p.show(inboxTarget);
     expect(p.title()).toBe('x');
+    expect(p.all('dt')).toEqual([
+      'Album',
+      'Album artist',
+      'Genres',
+      'Composers',
+      'Language',
+      'File name',
+      'Format',
+      'Length',
+      'Quality',
+      'Size',
+    ]);
     expect(p.all('dd')).toEqual([
-      'Artist',
       'Kind of Blue',
+      'Missing',
+      'Jazz',
+      'Missing',
+      'Missing',
+      '01 x.flac',
       'FLAC',
       '3:45',
       '44.1 kHz',
-      'Artist/Album/01 x.flac',
+      MISSING,
     ]);
   });
 
@@ -416,5 +433,150 @@ describe('details panel', () => {
     ).toBe(true);
     await p.click('First');
     expect(run).not.toHaveBeenCalled();
+  });
+
+  const missingTag = (field: string, label: string) => ({
+    code: MISSING_TAG,
+    field,
+    label,
+    message: `${label} is missing`,
+  });
+
+  const staged = async (
+    extra: Partial<MediaItem> = {},
+    actions: ItemAction[] = [],
+  ) => {
+    const p = media({ items: [{ ...inboxFile, ...extra }] });
+    p.fixture.componentRef.setInput('actions', actions);
+    await p.show(inboxTarget);
+    return p;
+  };
+
+  const needsTags: MediaItem['check'] = {
+    status: 'warning',
+    state: 'needs-tags',
+    issues: [missingTag('title', 'Title'), missingTag('language', 'Language')],
+  };
+  const ready: MediaItem['check'] = {
+    status: 'ok',
+    state: 'ready',
+    issues: [],
+  };
+
+  const cards = (el: HTMLElement) => [
+    ...el.querySelectorAll('[data-testid=problem]'),
+  ];
+  const texts = (root: ParentNode, selector: string) =>
+    [...root.querySelectorAll(selector)].map((e) => e.textContent?.trim());
+  const fileHeading = (el: HTMLElement) =>
+    [...el.querySelectorAll('h3')].find(
+      (h) => h.textContent?.trim() === 'File',
+    )!;
+
+  it('S8.1.5: order', async () => {
+    const p = await staged({ check: needsTags }, [action('a', 'Promote')]);
+    const heading = fileHeading(p.el);
+    expect(heading).toBeDefined();
+    const nodes = [
+      p.el.querySelector('app-artwork')!,
+      p.el.querySelector('h2')!,
+      p.button('Promote')!,
+      cards(p.el)[0],
+      [...p.el.querySelectorAll('dl')].find(
+        (d) => !d.closest('[data-testid=problem]'),
+      )!,
+      heading,
+    ];
+    for (let i = 1; i < nodes.length; i++) {
+      expect(
+        nodes[i - 1].compareDocumentPosition(nodes[i]) &
+          Node.DOCUMENT_POSITION_FOLLOWING,
+      ).toBeTruthy();
+    }
+  });
+
+  it('S8.1.5: missing tags', async () => {
+    const p = await staged({ check: needsTags });
+    expect(cards(p.el)).toHaveLength(1);
+    expect(cards(p.el)[0].textContent).toContain('Missing tags');
+    expect(texts(cards(p.el)[0], 'dt')).toEqual(['Title', 'Language']);
+  });
+
+  it('S8.1.5: unreadable', async () => {
+    const p = await staged({
+      check: {
+        status: 'error',
+        state: 'unreadable',
+        issues: [{ code: 'unreadable', message: 'Not an audio file' }],
+      },
+    });
+    expect(cards(p.el)).toHaveLength(1);
+    expect(cards(p.el)[0].textContent).toContain('Unreadable');
+    expect(cards(p.el)[0].textContent).toContain('Not an audio file');
+    expect(p.all('dt')).not.toContain('Album');
+  });
+
+  it('S8.1.5: ready', async () => {
+    const p = await staged({ check: ready });
+    expect(p.text()).toContain('Ready');
+    expect(cards(p.el)).toEqual([]);
+    const badge = p.el.querySelector('app-check-badge')!;
+    expect(
+      badge.compareDocumentPosition(p.el.querySelector('dl')!) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+  });
+
+  it('S8.1.5: required tags', async () => {
+    const p = await staged({
+      check: ready,
+      tags: {
+        album: 'Kind of Blue',
+        albumartist: ' ',
+        genres: ['Jazz', 'Blues'],
+        composers: [],
+        language: null,
+      },
+    });
+    const list = p.el.querySelector('dl')!;
+    expect(texts(list, 'dt')).toEqual([
+      'Album',
+      'Album artist',
+      'Genres',
+      'Composers',
+      'Language',
+    ]);
+    expect(texts(list, 'dd')).toEqual([
+      'Kind of Blue',
+      'Missing',
+      'Jazz, Blues',
+      'Missing',
+      'Missing',
+    ]);
+    expect(
+      [...list.querySelectorAll('dd')].map((d) =>
+        d.classList.contains('text-danger'),
+      ),
+    ).toEqual([false, true, false, true, true]);
+  });
+
+  it('S8.1.5: file facts', async () => {
+    const p = await staged({
+      check: ready,
+      sizeBytes: 2048,
+      origin: { source: 'https://example.com/v', jobId: 'j1' },
+    });
+    const list = fileHeading(p.el)?.nextElementSibling;
+    expect(list).toBeTruthy();
+    expect(texts(list!, 'dt')).toEqual([
+      'File name',
+      'Format',
+      'Length',
+      'Quality',
+      'Size',
+      'Source',
+      'Job',
+    ]);
+    expect(texts(list!, 'dd')[4]).toBe('2.0 KB');
   });
 });

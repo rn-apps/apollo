@@ -180,6 +180,7 @@ export class InboxMediaAdapter implements MediaAdapter {
           artworkUrl: inboxArtworkUrl(path, file.hasArtwork),
           audioUrl: inboxAudioUrl(path),
           duration: file.length ?? null,
+          sizeBytes: file.filesize,
           quality: {
             format: file.format ?? '',
             bitrateKbps:

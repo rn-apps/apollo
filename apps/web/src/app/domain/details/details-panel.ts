@@ -6,6 +6,7 @@ import {
   input,
   output,
 } from '@angular/core';
+import { NgTemplateOutlet } from '@angular/common';
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { hasProblemType, problemMessage } from '@rn-forge/ng/core';
 import {
@@ -40,6 +41,7 @@ type Shown =
   imports: [
     Artwork,
     CheckBadge,
+    NgTemplateOutlet,
     RnfButton,
     RnfStateBlock,
     RnfStateHeading,
@@ -110,59 +112,86 @@ type Shown =
             }
           </div>
         }
+        @if (shown.details.problems) {
+          <ng-container [ngTemplateOutlet]="verdict" />
+        }
         @if (visibleFacts().length > 0) {
           <dl class="text-xs">
-            @for (fact of visibleFacts(); track fact.key) {
-              <div
-                class="grid grid-cols-[5rem_1fr] gap-2 border-b border-border py-1.5">
-                <dt class="text-subtle">{{ fact.label }}</dt>
-                <dd class="min-w-0 break-words">{{ fact.value }}</dd>
-              </div>
-            }
+            <ng-container
+              [ngTemplateOutlet]="rows"
+              [ngTemplateOutletContext]="{ $implicit: visibleFacts() }" />
           </dl>
         }
-        @for (problem of shown.details.problems; track $index) {
-          <section
-            data-testid="problem"
-            class="flex flex-col gap-2 rounded border border-border p-2 text-xs">
-            <h3>
-              <rnf-status-badge [tone]="problem.tone" [label]="problem.title" />
-            </h3>
-            @for (group of problem.groups; track $index) {
-              <div>
-                @if (group.title) {
-                  <h4 class="font-semibold">{{ group.title }}</h4>
-                }
-                <dl>
-                  @for (fact of group.facts; track fact.key) {
-                    <div class="grid grid-cols-[5rem_1fr] gap-2 py-0.5">
-                      <dt class="text-subtle">{{ fact.label }}</dt>
-                      <dd class="min-w-0 break-words">{{ fact.value }}</dd>
-                    </div>
+        @if (shown.details.section; as section) {
+          <h3 class="font-semibold">{{ section.title }}</h3>
+          <dl class="text-xs">
+            <ng-container
+              [ngTemplateOutlet]="rows"
+              [ngTemplateOutletContext]="{ $implicit: section.facts }" />
+          </dl>
+        }
+        @if (!shown.details.problems) {
+          <ng-container [ngTemplateOutlet]="verdict" />
+        }
+        <ng-template #rows let-facts>
+          @for (fact of facts; track fact.key) {
+            <div
+              class="grid grid-cols-[5rem_1fr] gap-2 border-b border-border py-1.5">
+              <dt class="text-subtle">{{ fact.label }}</dt>
+              <dd
+                class="min-w-0 break-words"
+                [class.text-danger]="fact.missing">
+                {{ fact.value }}
+              </dd>
+            </div>
+          }
+        </ng-template>
+        <ng-template #verdict>
+          @for (problem of shown.details.problems; track $index) {
+            <section
+              data-testid="problem"
+              class="flex flex-col gap-2 rounded border border-border p-2 text-xs">
+              <h3>
+                <rnf-status-badge
+                  [tone]="problem.tone"
+                  [label]="problem.title" />
+              </h3>
+              @for (group of problem.groups; track $index) {
+                <div>
+                  @if (group.title) {
+                    <h4 class="font-semibold">{{ group.title }}</h4>
                   }
-                </dl>
-              </div>
-            }
-            @if (problem.hint; as hint) {
-              <p class="text-muted">{{ hint }}</p>
-            }
-          </section>
-        }
-        @if (shown.details.check; as check) {
-          <div>
-            <app-check-badge
-              [status]="check.status"
-              [state]="check.state ?? null"
-              [missing]="missing()" />
-            @if (issues().length > 0) {
-              <ul>
-                @for (issue of issues(); track $index) {
-                  <li>{{ issue.message }}</li>
-                }
-              </ul>
-            }
-          </div>
-        }
+                  <dl>
+                    @for (fact of group.facts; track fact.key) {
+                      <div class="grid grid-cols-[5rem_1fr] gap-2 py-0.5">
+                        <dt class="text-subtle">{{ fact.label }}</dt>
+                        <dd class="min-w-0 break-words">{{ fact.value }}</dd>
+                      </div>
+                    }
+                  </dl>
+                </div>
+              }
+              @if (problem.hint; as hint) {
+                <p class="text-muted">{{ hint }}</p>
+              }
+            </section>
+          }
+          @if (shown.details.check; as check) {
+            <div>
+              <app-check-badge
+                [status]="check.status"
+                [state]="check.state ?? null"
+                [missing]="missing()" />
+              @if (issues().length > 0) {
+                <ul>
+                  @for (issue of issues(); track $index) {
+                    <li>{{ issue.message }}</li>
+                  }
+                </ul>
+              }
+            </div>
+          }
+        </ng-template>
       }
     </section>
   `,
