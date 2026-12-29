@@ -76,6 +76,11 @@ export const appRoutes: Route[] = [
       import('./features/settings/settings-page').then((m) => m.SettingsPage),
   },
   {
+    path: 'apple',
+    loadComponent: () =>
+      import('./features/apple/apple-page').then((m) => m.ApplePage),
+  },
+  {
     path: 'settings/annotations',
     loadComponent: () =>
       import('./features/settings/annotations-page').then(
@@ -115,7 +120,7 @@ export const appRoutes: Route[] = [
         (m) => m.PlaylistsPage,
       ),
   },
-  ...['playlists/:id', 'history', 'apple'].map((path): Route => ({
+  ...['playlists/:id', 'history'].map((path): Route => ({
     path,
     loadComponent: placeholder,
   })),

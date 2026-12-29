@@ -107,7 +107,7 @@ lazy-loaded from `features/<screen>`.
 | `/inbox` | staged media, download, parse tags and promote |
 | `/jobs`, `/jobs/:id` | job list and detail |
 | `/history` | audit batches and undo |
-| `/apple` | Apple Music import, export and statistics |
+| `/apple` | Apple Music status, imports, reconcile and statistics |
 | `/maintenance` | storage, logs, configuration, cache rebuild |
 | `/settings`, `/settings/annotations` | settings, orphan relink |
 

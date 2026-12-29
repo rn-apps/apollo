@@ -13,7 +13,7 @@
 | [F13.2 — Smart playlists](F13.2-smart-playlists.md) | New | release-1 | 1 New |
 | [F13.3 — Reorder](F13.3-reorder.md) | New | release-1 | 1 New |
 | [F13.4 — Export](F13.4-export.md) | New | release-1 | 1 New |
-| [F13.5 — Apple stats import](F13.5-apple-stats-import.md) | Active | release-1 | 1 New · 1 Closed |
+| [F13.5 — Apple stats import](F13.5-apple-stats-import.md) | Active | release-1 | 2 Closed |
 | [F13.6 — Playlist import job](F13.6-playlist-import-job.md) | New | release-1 | 1 New |
 | [F13.7 — Push to Music.app](F13.7-push-to-apple.md) | New | release-1 | 1 New |
 

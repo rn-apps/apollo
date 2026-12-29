@@ -68,7 +68,7 @@ it('S8.1.3: inbox shown', () => {
 
 it('S2.5.6: hidden (model)', () => {
   const unbuilt = NAV_ITEMS.filter((item) => item.unbuilt).map((i) => i.href);
-  expect(unbuilt).toEqual(['/history', '/apple']);
+  expect(unbuilt).toEqual(['/history']);
   expect(BUILT_SECTIONS.map((section) => section.title)).toEqual([
     null,
     'Library',

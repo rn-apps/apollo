@@ -152,7 +152,6 @@ export const NAV_SECTIONS: NavSection[] = [
         href: '/apple',
         label: 'Apple Music',
         icon: [...ICONS.apple],
-        unbuilt: true,
       },
       {
         href: '/maintenance',
