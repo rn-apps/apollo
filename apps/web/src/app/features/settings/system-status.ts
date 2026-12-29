@@ -17,7 +17,7 @@ import { refreshCreate } from '../../api/client';
 import { MISSING, RelativePipe } from '../../core/format';
 import type { StatusFrame } from '../../core/live/frames';
 import { LiveState } from '../../core/live/live-state';
-import { SettingsCard } from './settings-card';
+import { PageCard } from '../../shell/page-card';
 
 const HEALTH = {
   ok: { label: 'OK', tone: 'success' },
@@ -55,7 +55,7 @@ const onOff = (value: boolean | null) => {
     RnfStateBlock,
     RnfStateHeading,
     RnfStatusBadge,
-    SettingsCard,
+    PageCard,
   ],
   selector: 'app-system-status',
   template: `
@@ -84,7 +84,7 @@ const onOff = (value: boolean | null) => {
         </rnf-state-block>
       }
       @if (status(); as s) {
-        <app-settings-card heading="Status">
+        <app-page-card heading="Status">
           <dl class="grid gap-x-6 gap-y-4 px-4 pb-4 text-sm sm:grid-cols-3">
             <div class="col-span-full">
               <dt class="text-xs text-muted">Library root</dt>
@@ -130,8 +130,8 @@ const onOff = (value: boolean | null) => {
               Checked {{ c.detectedAt | relative }}
             </p>
           }
-        </app-settings-card>
-        <app-settings-card heading="Tools">
+        </app-page-card>
+        <app-page-card heading="Tools">
           <table class="apollo-table">
             <thead>
               <tr>
@@ -154,8 +154,8 @@ const onOff = (value: boolean | null) => {
               }
             </tbody>
           </table>
-        </app-settings-card>
-        <app-settings-card heading="Capabilities">
+        </app-page-card>
+        <app-page-card heading="Capabilities">
           <table class="apollo-table">
             <thead>
               <tr>
@@ -180,7 +180,7 @@ const onOff = (value: boolean | null) => {
               }
             </tbody>
           </table>
-        </app-settings-card>
+        </app-page-card>
       } @else {
         <p data-testid="status-waiting" class="text-muted">
           Waiting for the API

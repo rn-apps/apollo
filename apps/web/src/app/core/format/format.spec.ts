@@ -2,6 +2,7 @@ import {
   bytes,
   counted,
   duration,
+  elapsed,
   MISSING,
   quality,
   relative,
@@ -82,5 +83,14 @@ describe('format', () => {
     expect(counted(1, 'track')).toBe('1 track');
     expect(counted(2, 'track')).toBe('2 tracks');
     expect(counted(12338, 'track')).toBe('12,338 tracks');
+  });
+
+  it('S2.9.4: elapsed', () => {
+    expect(elapsed(0.4)).toBe('under 1 s');
+    expect(elapsed(42)).toBe('42 s');
+    expect(elapsed(125)).toBe('2 min');
+    expect(elapsed(3900)).toBe('1 h 5 min');
+    expect(elapsed(7200)).toBe('2 h');
+    expect(elapsed(NaN)).toBe(MISSING);
   });
 });

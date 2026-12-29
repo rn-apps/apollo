@@ -8,7 +8,7 @@ import { RnfStateBlock, RnfStateHeading } from '@rn-forge/ng-tailwind';
 import { problemMessage } from '@rn-forge/ng/core';
 import { settingsGet, type SettingsOut } from '../../api/client';
 import { MISSING } from '../../core/format';
-import { SettingsCard } from './settings-card';
+import { PageCard } from '../../shell/page-card';
 
 const PATHS = [
   ['config', 'Beets configuration'],
@@ -51,7 +51,7 @@ const rows = (s: SettingsOut) =>
 /** The settings apollo resolved at start, read-only. */
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RnfStateBlock, RnfStateHeading, SettingsCard],
+  imports: [RnfStateBlock, RnfStateHeading, PageCard],
   selector: 'app-settings-list',
   host: { class: 'block' },
   template: `
@@ -64,7 +64,7 @@ const rows = (s: SettingsOut) =>
         </rnf-state-block>
       }
       @if (settings(); as s) {
-        <app-settings-card heading="Configuration">
+        <app-page-card heading="Configuration">
           <p class="px-4 pb-3 text-sm text-muted">
             Change these in
             <code>.env</code>
@@ -88,8 +88,8 @@ const rows = (s: SettingsOut) =>
               }
             </tbody>
           </table>
-        </app-settings-card>
-        <app-settings-card heading="Folders and files">
+        </app-page-card>
+        <app-page-card heading="Folders and files">
           <p class="px-4 pb-3 text-sm text-muted">
             These sit in the state folder.
           </p>
@@ -109,10 +109,10 @@ const rows = (s: SettingsOut) =>
               }
             </tbody>
           </table>
-        </app-settings-card>
-        <app-settings-card heading="File path template">
+        </app-page-card>
+        <app-page-card heading="File path template">
           <p class="px-4 pb-4 font-mono break-all">{{ s.pathTemplate }}</p>
-        </app-settings-card>
+        </app-page-card>
       }
     </section>
   `,

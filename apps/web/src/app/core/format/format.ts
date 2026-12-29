@@ -32,6 +32,17 @@ export function duration(seconds: Num): string {
   return h > 0 ? `${h}:${pad(m)}:${pad(s % 60)}` : `${m}:${pad(s % 60)}`;
 }
 
+/** Formats how long something took, in its largest units, floored. */
+export function elapsed(seconds: Num): string {
+  if (!valid(seconds)) return MISSING;
+  if (seconds < 1) return 'under 1 s';
+  if (seconds < 60) return `${Math.floor(seconds)} s`;
+  if (seconds < 3600) return `${Math.floor(seconds / 60)} min`;
+  const h = Math.floor(seconds / 3600);
+  const m = Math.floor((seconds % 3600) / 60);
+  return m > 0 ? `${h} h ${m} min` : `${h} h`;
+}
+
 /** Formats seconds precisely as `m:ss.cc` (centiseconds floored). */
 export function time(seconds: Num): string {
   if (!valid(seconds)) return MISSING;

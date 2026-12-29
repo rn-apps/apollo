@@ -126,6 +126,26 @@ describe('job progress', () => {
     expect(cancelButtons(cel).length).toBe(0);
   });
 
+  it('S2.9.4: headless', () => {
+    const fixture = create(
+      frame('j1', 'scan', 'failed', { error: 'disk full' }),
+      'full',
+    );
+    const el = fixture.nativeElement as HTMLElement;
+    const spans = () =>
+      [...el.querySelectorAll('[data-testid=job-progress] > span')].map((s) =>
+        s.textContent?.trim(),
+      );
+    expect(spans()).toEqual(['scan', 'disk full']);
+    fixture.componentRef.setInput('headless', true);
+    fixture.detectChanges();
+    expect(spans()).toEqual([]);
+    expect(el.textContent).not.toContain('disk full');
+    expect(el.querySelector('rnf-status-badge')?.textContent).toContain(
+      'failed',
+    );
+  });
+
   it('S12.5.3: link', () => {
     const fixture = create(frame('j1', 'scan', 'running'), 'row');
     const el = fixture.nativeElement as HTMLElement;

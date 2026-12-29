@@ -207,9 +207,7 @@ describe('settings list', () => {
     expect(
       [...el(fixture).querySelectorAll('h3')].map((h) => h.textContent?.trim()),
     ).toEqual(['Configuration', 'Folders and files', 'File path template']);
-    expect(el(fixture).querySelectorAll('app-settings-card h3')).toHaveLength(
-      3,
-    );
+    expect(el(fixture).querySelectorAll('app-page-card h3')).toHaveLength(3);
   });
 
   it('S12.3.3: tables (settings)', async () => {
@@ -218,7 +216,7 @@ describe('settings list', () => {
     expect(tables).toHaveLength(2);
     for (const table of tables) {
       expect(table.classList).toContain('apollo-table');
-      expect(table.closest('app-settings-card')).not.toBeNull();
+      expect(table.closest('app-page-card')).not.toBeNull();
     }
   });
 });

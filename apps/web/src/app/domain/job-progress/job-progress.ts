@@ -1,4 +1,5 @@
 import {
+  booleanAttribute,
   ChangeDetectionStrategy,
   Component,
   computed,
@@ -53,7 +54,8 @@ const TONES = {
       "
       [attr.data-variant]="variant()"
       [attr.data-state]="current().state">
-      @if (link(); as to) {
+      @if (bare()) {
+      } @else if (link(); as to) {
         <a
           data-testid="job-link"
           class="hover:underline focus-visible:underline"
@@ -95,6 +97,12 @@ export class JobProgress {
   /** Where the job's type links to; null shows it as text. */
   readonly link = input<string | null>(null);
 
+  /** The host page shows the job's type and error itself (`full` only). */
+  readonly headless = input(false, { transform: booleanAttribute });
+
+  protected readonly bare = computed(
+    () => this.headless() && this.variant() === 'full',
+  );
   protected readonly current = computed<JobSnapshot>(
     () => this.live.lastFrames().get(this.job().id) ?? this.job(),
   );
@@ -104,7 +112,7 @@ export class JobProgress {
   );
   protected readonly message = computed(() => {
     const job = this.current();
-    return job.state === 'failed'
+    return job.state === 'failed' && !this.bare()
       ? (job.error ?? job.progressNote)
       : job.progressNote;
   });

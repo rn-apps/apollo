@@ -229,7 +229,7 @@ describe('system status', () => {
     const fixture = await mount();
     const el = fixture.nativeElement as HTMLElement;
     expect(
-      [...el.querySelectorAll('app-settings-card h3')].map((h) =>
+      [...el.querySelectorAll('app-page-card h3')].map((h) =>
         h.textContent?.trim(),
       ),
     ).toEqual(['Status', 'Tools', 'Capabilities']);
@@ -243,7 +243,7 @@ describe('system status', () => {
     expect(tables).toHaveLength(2);
     for (const table of tables) {
       expect(table.classList).toContain('apollo-table');
-      expect(table.closest('app-settings-card')).not.toBeNull();
+      expect(table.closest('app-page-card')).not.toBeNull();
     }
   });
 

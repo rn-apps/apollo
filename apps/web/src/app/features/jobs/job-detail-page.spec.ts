@@ -106,7 +106,8 @@ describe('job detail page', () => {
     expect(
       el().querySelector('app-job-progress[data-variant=full]'),
     ).toBeTruthy();
-    expect(q('job-result')?.textContent).toContain('"added": 3');
+    expect(q('job-result')?.textContent).toContain('Added');
+    expect(q('job-result')?.textContent).toContain('3');
     const lines = [...el().querySelectorAll('[data-testid=job-log-line]')].map(
       (l) => l.textContent ?? '',
     );
@@ -177,5 +178,139 @@ describe('job detail page', () => {
     await settle();
     expect(q('job-error')?.textContent?.trim()).toBe('job nope not found');
     expect(el().querySelector('app-job-progress')).toBeNull();
+  });
+
+  const card = (heading: string) =>
+    [...el().querySelectorAll('app-page-card')].find(
+      (c) => c.querySelector('h2')?.textContent?.trim() === heading,
+    ) as HTMLElement | undefined;
+  const headings = () =>
+    [...el().querySelectorAll('app-page-card h2')].map((h) =>
+      h.textContent?.trim(),
+    );
+  const meta = () => q('job-meta')?.textContent?.replace(/\s+/g, ' ').trim();
+  const emit = async (job: JobDetail, extra: Partial<JobFrame>) => {
+    fake.lastFrames.set(new Map([[job.id, asFrame(job, extra)]]));
+    await settle();
+  };
+  const show = async (extra: Partial<JobDetail> = {}) => {
+    const job = detail('j1', extra);
+    (await open('j1')).flush(job);
+    await settle();
+    return job;
+  };
+  const times = {
+    startedAt: '2026-01-01T00:00:00Z',
+    finishedAt: '2026-01-01T00:02:05Z',
+  };
+
+  it('S2.9.4: hero', async () => {
+    const job = await show({
+      state: 'running',
+      startedAt: times.startedAt,
+    });
+    expect(meta()).toBe('Created 2026-01-01');
+    await emit(job, { state: 'succeeded', ...times });
+    expect(meta()).toBe('Created 2026-01-01 · took 2 min');
+    expect(el().querySelector('h1')?.textContent?.trim()).toBe('scan');
+    const below = el().querySelector('app-page-hero')?.nextElementSibling;
+    expect(below?.querySelector('app-job-progress')).toBeTruthy();
+    expect(
+      [...(below?.querySelectorAll('*') ?? [])].some(
+        (e) => e.textContent?.trim() === 'scan',
+      ),
+    ).toBe(false);
+  });
+
+  it('S2.9.4: cards', async () => {
+    await show({ result: { added: 1 } });
+    expect(headings()).toEqual(['Progress', 'Result', 'Log']);
+  });
+
+  it('S2.9.4: progress', async () => {
+    const job = await show({
+      state: 'running',
+      progress: 10,
+      progressNote: '1 of 10',
+    });
+    const progress = () => card('Progress');
+    expect(progress()?.querySelector('rnf-status-badge')).toBeTruthy();
+    expect(progress()?.querySelector('rnf-progress-bar')).toBeTruthy();
+    expect(progress()?.textContent).toContain('1 of 10');
+    expect(progress()?.querySelector('button')?.textContent?.trim()).toBe(
+      'Cancel',
+    );
+    await emit(job, { progress: 60, progressNote: '6 of 10' });
+    expect(progress()?.querySelector('progress')?.getAttribute('value')).toBe(
+      '60',
+    );
+    expect(progress()?.textContent).toContain('6 of 10');
+  });
+
+  it('S2.9.4: result', async () => {
+    await show({ result: { added: 12338, failed: [{ id: 1 }] } });
+    expect(q('job-result')?.textContent).toContain('Added');
+    expect(q('job-result')?.textContent).toContain('12,338');
+    expect(q('job-result')?.querySelector('pre')?.textContent).toBe(
+      JSON.stringify([{ id: 1 }], null, 2),
+    );
+
+    (await open('j2')).flush(detail('j2', { result: null }));
+    await settle();
+    expect(card('Log')).toBeTruthy();
+    expect(card('Result')).toBeUndefined();
+
+    (await open('j3')).flush(detail('j3', { result: {} }));
+    await settle();
+    expect(card('Log')).toBeTruthy();
+    expect(card('Result')).toBeUndefined();
+  });
+
+  it('S2.9.4: error', async () => {
+    const once = () => el().textContent?.split('disk full').length;
+    const expectFailure = () => {
+      expect(once()).toBe(2);
+      expect(q('job-failure')).toBe(card('Error'));
+      expect(q('job-failure')?.textContent).toContain('disk full');
+      expect(q('job-failure')?.classList).toContain('border-danger');
+    };
+    await show({ state: 'failed', error: 'disk full' });
+    expectFailure();
+
+    const running = detail('j2', { state: 'running' });
+    (await open('j2')).flush(running);
+    await settle();
+    expect(q('job-failure')).toBeNull();
+    await emit(running, { state: 'failed', error: 'disk full' });
+    expectFailure();
+  });
+
+  it('S2.9.4: log', async () => {
+    await show({
+      log: [
+        { ts: '2026-01-01T00:00:01Z', level: 'info', message: 'first' },
+        { ts: '2026-01-01T00:00:02Z', level: 'ERROR', message: 'second' },
+      ],
+    });
+    const rows = [...el().querySelectorAll('[data-testid=job-log-line]')];
+    const cells = rows.map((r) =>
+      [...r.querySelectorAll('td')].map((c) => c.textContent?.trim()),
+    );
+    expect(cells).toHaveLength(2);
+    expect(cells[0][0]).toMatch(/^\d{2}:\d{2}:\d{2}$/);
+    expect(cells[0].slice(1)).toEqual(['info', 'first']);
+    expect(cells[1].slice(1)).toEqual(['ERROR', 'second']);
+    expect(rows[1].querySelectorAll('td')[1].classList).toContain(
+      'text-danger',
+    );
+    expect(rows[0].querySelectorAll('td')[1].classList).not.toContain(
+      'text-danger',
+    );
+
+    (await open('j2')).flush(detail('j2'));
+    await settle();
+    expect(
+      card('Log')?.querySelector('[data-testid=job-log-empty]')?.textContent,
+    ).toContain('No log lines');
   });
 });
