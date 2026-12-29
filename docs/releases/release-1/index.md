@@ -49,7 +49,7 @@ release is cut.
 | [F3.4 — Toolbar, selection chip and tabs](../../specs/epics/E1-E10/E3-ngkit-primitives/F3.4-toolbar-and-selection.md) | E3 | Closed |
 | [F3.5 — Virtual data grid](../../specs/epics/E1-E10/E3-ngkit-primitives/F3.5-data-grid.md) | E3 | Closed |
 | [F3.6 — Command palette](../../specs/epics/E1-E10/E3-ngkit-primitives/F3.6-command-palette.md) | E3 | Closed |
-| [F3.7 — File drop zone](../../specs/epics/E1-E10/E3-ngkit-primitives/F3.7-file-drop.md) | E3 | New |
+| [F3.7 — File drop zone](../../specs/epics/E1-E10/E3-ngkit-primitives/F3.7-file-drop.md) | E3 | Closed |
 | [F4.1 — Media editor side panel](../../specs/epics/E1-E10/E4-shared-domain-components/F4.1-media-editor.md) | E4 | Closed |
 | [F4.2 — Track workspace](../../specs/epics/E1-E10/E4-shared-domain-components/F4.2-track-workspace.md) | E4 | Active |
 | [F4.3 — Dry-run flow](../../specs/epics/E1-E10/E4-shared-domain-components/F4.3-dry-run-flow.md) | E4 | Closed |
