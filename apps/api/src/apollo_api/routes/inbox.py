@@ -3,9 +3,19 @@
 from __future__ import annotations
 
 import asyncio
+import hashlib
 from typing import Annotated, Final
 
-from fastapi import APIRouter, Depends, Query, Request, Response
+from fastapi import (
+    APIRouter,
+    Depends,
+    File,
+    Form,
+    Query,
+    Request,
+    Response,
+    UploadFile,
+)
 from fastapi.responses import FileResponse
 from rn_forge.sqlalchemy.jobs import JobWorker
 from rn_forge.web import (
@@ -23,11 +33,12 @@ from apollo_api.media.artwork import ArtworkSize
 from apollo_api.platform.errors import WriteFailedError
 from apollo_api.platform.models import AuditOp
 from apollo_api.platform.settings import get_settings
-from apollo_api.routes.artwork import artwork_response
+from apollo_api.routes.artwork import artwork_response, artwork_source
 from apollo_api.routes.audio import audio_response
 from apollo_api.routes.jobs import JobSubmitted
 from apollo_api.routes.status import require_capability
 from apollo_api.validation.check import CheckState, RequiredTag
+from apollo_api.workflows.artwork import apply_inbox_artwork
 from apollo_api.workflows.audit import AuditBatch
 from apollo_api.workflows.bulk_edit import Operation, validate_operations
 from apollo_api.workflows.common_tags import CommonTagsOut, common_tags
@@ -56,6 +67,7 @@ from apollo_api.workflows.inbox_edit import (
     InboxPlanOut,
     InboxScope,
     apply_change,
+    plan_inbox_artwork,
     plan_inbox_bulk_edit,
     plan_inbox_clean,
     plan_inbox_edit,
@@ -179,6 +191,35 @@ async def get_inbox_artwork(
     return response
 
 
+@router.put("/artwork", operation_id="inboxArtworkPut")
+async def put_inbox_artwork(
+    request: Request,
+    path: str = Query(),
+    file: Annotated[UploadFile | None, File()] = None,
+    url: Annotated[str | None, Form()] = None,
+    dry_run: Annotated[bool, Form(alias="dryRun")] = True,
+    plan_token_: Annotated[str | None, Form(alias="planToken")] = None,
+) -> InboxPlanOut | InboxApplyOut:
+    """Dry-run replacing a staged file's picture, or apply it against the token."""
+    data = await artwork_source(request, file, url)
+    return await _change_artwork(
+        request, path, data, url=url, dry_run=dry_run, token_given=plan_token_
+    )
+
+
+@router.delete("/artwork", operation_id="inboxArtworkDelete")
+async def delete_inbox_artwork(
+    request: Request,
+    path: str = Query(),
+    dry_run: Annotated[bool, Query(alias="dryRun")] = True,
+    plan_token_: Annotated[str | None, Query(alias="planToken")] = None,
+) -> InboxPlanOut | InboxApplyOut:
+    """Dry-run removing a staged file's picture, or apply it against the token."""
+    return await _change_artwork(
+        request, path, None, url=None, dry_run=dry_run, token_given=plan_token_
+    )
+
+
 def _preview(change: InboxChange, affected: int, token: str) -> InboxPlanOut:
     """Return the dry run's answer for one staged file."""
     return InboxPlanOut(
@@ -196,11 +237,44 @@ async def _apply(
     """Apply one staged file's change as its own batch and read the file again."""
     async with AuditBatch(request.app.state.sessions) as batch:
         error = await apply_change(batch, op, change, settings=get_settings())
+    return await _applied(request, batch.id, error, path)
+
+
+async def _applied(
+    request: Request, batch_id: str, error: str | None, path: str
+) -> InboxApplyOut:
+    """Raise the write's failure, else read the file again."""
     if error is not None:
         raise WriteFailedError("inbox file {} could not be written", path)
     inbox: InboxFiles = request.app.state.inbox
     file = await asyncio.to_thread(inbox.get, path)
-    return InboxApplyOut(batch_id=batch.id, file=file)
+    return InboxApplyOut(batch_id=batch_id, file=file)
+
+
+async def _change_artwork(
+    request: Request,
+    path: str,
+    data: bytes | None,
+    *,
+    url: str | None,
+    dry_run: bool,
+    token_given: str | None,
+) -> InboxPlanOut | InboxApplyOut:
+    """Dry-run or apply one staged file's picture change."""
+    inbox: InboxFiles = request.app.state.inbox
+    change = await asyncio.to_thread(plan_inbox_artwork, inbox, path, data, url)
+    digest = None if data is None else hashlib.sha256(data).hexdigest()
+    token = plan_token(
+        "inbox.artwork",
+        {"path": path, "digest": digest, "url": url},
+        [change.state],
+    )
+    if dry_run:
+        return _preview(change, 1 if change.item else 0, token)
+    require_plan_token(token, token_given)
+    async with AuditBatch(request.app.state.sessions) as batch:
+        error = await apply_inbox_artwork(batch, change, data, settings=get_settings())
+    return await _applied(request, batch.id, error, path)
 
 
 @router.post("/edit", operation_id="inboxEdit")

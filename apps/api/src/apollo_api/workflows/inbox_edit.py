@@ -14,6 +14,7 @@ from rn_forge.web import DomainConflict, NotFound, WireModel
 
 from apollo_api.index.fields import FIELD_DESCRIPTORS
 from apollo_api.index.mutations import write_file_tags
+from apollo_api.media.artwork import describe_artwork, read_artwork
 from apollo_api.media.clean import inspect_tags
 from apollo_api.platform.models import AuditOp
 from apollo_api.platform.settings import Settings
@@ -211,6 +212,22 @@ def plan_inbox_clean(inbox: InboxFiles, path: str) -> InboxChange:
     """Plan a native tag clean of one staged file."""
     file, absolute, state = _open(inbox, path)
     before, after = clean_changes(inspect_tags(absolute))
+    return InboxChange(_item(file, before, after), absolute, state)
+
+
+def plan_inbox_artwork(
+    inbox: InboxFiles, path: str, data: bytes | None, url: str | None
+) -> InboxChange:
+    """Plan a picture change of one staged file; `data` of None removes it."""
+    file, absolute, state = _open(inbox, path)
+    artwork = read_artwork(absolute)
+    current = None if artwork is None else artwork.data
+    before: dict[str, TagValue] = {"artwork": describe_artwork(current)}
+    after: dict[str, TagValue] = {}
+    if current != data:
+        after["artwork"] = describe_artwork(data)
+        if url:
+            after["artwork_url"] = url
     return InboxChange(_item(file, before, after), absolute, state)
 
 

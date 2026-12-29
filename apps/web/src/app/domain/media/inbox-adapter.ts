@@ -1,6 +1,8 @@
 import { inject, Injectable, Signal, signal } from '@angular/core';
 import { defer, forkJoin, from, map, Observable } from 'rxjs';
 import {
+  inboxArtworkDelete,
+  inboxArtworkPut,
   inboxCleanTags,
   InboxDetailOut,
   inboxEdit,
@@ -35,9 +37,9 @@ import {
 import { toInboxPlan } from './plan';
 
 /** The operations with no inbox route. */
-const PENDING: MediaOp[] = ['artwork', 'trim', 'replace', 'check'];
+const PENDING: MediaOp[] = ['trim', 'replace', 'check'];
 
-// The tag routes need no server capability.
+// The tag and artwork routes need no server capability.
 const CAPABILITIES: Capabilities = {
   ...(Object.fromEntries(
     PENDING.map((op) => [
@@ -53,6 +55,7 @@ const CAPABILITIES: Capabilities = {
   ) as Capabilities),
   tags: { available: true },
   clean: { available: true },
+  artwork: { available: true },
 };
 
 /** A mutation route's answer: the plan on a dry run, else the batch. */
@@ -110,8 +113,7 @@ export class InboxMediaAdapter implements MediaAdapter {
   private readonly caps = signal(CAPABILITIES).asReadonly();
 
   readonly artworkFromUrl = signal<Capability>({
-    available: false,
-    reason: NOT_AVAILABLE_YET,
+    available: true,
   }).asReadonly();
 
   setArtwork(t: MediaTarget, s: ArtworkSource, dryRun: true): Observable<Plan>;
@@ -121,8 +123,31 @@ export class InboxMediaAdapter implements MediaAdapter {
     dryRun: false,
     token: string,
   ): Observable<ApplyResult>;
-  setArtwork(): Observable<Plan | ApplyResult> {
-    return unavailable();
+  setArtwork(
+    target: MediaTarget,
+    source: ArtworkSource,
+    dryRun: boolean,
+    token?: string,
+  ): Observable<Plan | ApplyResult> {
+    const path = pathOf(target);
+    return defer(() =>
+      from(
+        source === null
+          ? inboxArtworkDelete({
+              query: dryRun
+                ? { path, dryRun }
+                : { path, dryRun, planToken: token },
+              throwOnError: true,
+            })
+          : inboxArtworkPut({
+              query: { path },
+              body: dryRun
+                ? { ...source, dryRun }
+                : { ...source, dryRun, planToken: token },
+              throwOnError: true,
+            }),
+      ).pipe(map((res) => toOutcome(res.data, dryRun))),
+    );
   }
 
   load(target: MediaTarget): Observable<MediaItem> {

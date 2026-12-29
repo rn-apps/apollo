@@ -22,7 +22,7 @@ Jump to:
 | [E4 — Shared domain components](E1-E10/E4-shared-domain-components/index.md) | Active | 3 Active · 6 Closed | release-1 |
 | [E5 — Library browse](E1-E10/E5-library-browse/index.md) | Active | 3 Active · 3 Closed | release-1 |
 | [E6 — Tag editing](E1-E10/E6-tag-editing/index.md) | Active | 6 Closed | release-1 |
-| [E7 — Artwork and annotations](E1-E10/E7-artwork-and-annotations/index.md) | Active | 4 Active · 2 New · 1 Closed | release-1 |
+| [E7 — Artwork and annotations](E1-E10/E7-artwork-and-annotations/index.md) | Active | 5 Active · 1 New · 1 Closed | release-1 |
 | [E8 — Inbox and intake](E1-E10/E8-inbox-and-intake/index.md) | Active | 5 Active | release-1 |
 | [E9 — Downloads and proposals](E1-E10/E9-downloads-and-proposals/index.md) | Active | 3 Active · 2 New | release-1 |
 | [E11 — Checks and relocation](E11-E20/E11-checks-and-relocation/index.md) | Active | 3 Active · 2 New | release-1 |
@@ -49,7 +49,7 @@ Jump to:
 | [E4 — Shared domain components](E1-E10/E4-shared-domain-components/index.md) | Active | 3 Active · 6 Closed | release-1 |
 | [E5 — Library browse](E1-E10/E5-library-browse/index.md) | Active | 3 Active · 3 Closed | release-1 |
 | [E6 — Tag editing](E1-E10/E6-tag-editing/index.md) | Active | 6 Closed | release-1 |
-| [E7 — Artwork and annotations](E1-E10/E7-artwork-and-annotations/index.md) | Active | 4 Active · 2 New · 1 Closed | release-1 |
+| [E7 — Artwork and annotations](E1-E10/E7-artwork-and-annotations/index.md) | Active | 5 Active · 1 New · 1 Closed | release-1 |
 | [E8 — Inbox and intake](E1-E10/E8-inbox-and-intake/index.md) | Active | 5 Active | release-1 |
 | [E9 — Downloads and proposals](E1-E10/E9-downloads-and-proposals/index.md) | Active | 3 Active · 2 New | release-1 |
 | [E10 — Trim and replace](E1-E10/E10-trim-and-replace/index.md) | New | 2 New | release-1 |

@@ -11,12 +11,13 @@ from beets.library import Library
 
 from apollo_api.index.actor import LibraryActor
 from apollo_api.index.mutations import write_item_artwork
-from apollo_api.media.artwork import describe_artwork, read_artwork
+from apollo_api.media.artwork import describe_artwork, read_artwork, write_artwork
 from apollo_api.media.trash import keep
 from apollo_api.platform.errors import FileMissingError
 from apollo_api.platform.models import AuditOp
 from apollo_api.platform.settings import Settings
 from apollo_api.workflows.audit import AuditBatch
+from apollo_api.workflows.inbox_edit import InboxChange
 from apollo_api.workflows.plans import PlanItemOut, TagValue, TargetState
 
 
@@ -27,6 +28,14 @@ def _current(path: Path) -> bytes | None:
 
 def _with_url(tags: dict[str, TagValue], url: str | None) -> dict[str, TagValue]:
     return tags if url is None else {**tags, "artwork_url": url}
+
+
+async def _keep_current(path: Path, batch_id: str, *, trash: Path) -> str | None:
+    """Back up the file's picture, if it has one, and return where it went."""
+    current = await asyncio.to_thread(_current, path)
+    if current is None:
+        return None
+    return str(await asyncio.to_thread(keep, current, batch_id, path.stem, trash=trash))
 
 
 def plan_item_artwork(
@@ -65,14 +74,7 @@ async def apply_item_artwork(
 ) -> str | None:
     """Keep the current picture, then write the new one; return the step's error."""
     path = Path(item.path)
-    current = await asyncio.to_thread(_current, path)
-    backup: str | None = None
-    if current is not None:
-        backup = str(
-            await asyncio.to_thread(
-                keep, current, batch.id, path.stem, trash=settings.trash_path
-            )
-        )
+    backup = await _keep_current(path, batch.id, trash=settings.trash_path)
     async with batch.step(
         AuditOp.TAG_WRITE,
         item_id=item.id,
@@ -83,4 +85,29 @@ async def apply_item_artwork(
         backup_path=backup,
     ) as step:
         await library.run(partial(write_item_artwork, item_id=item.id, data=data))
+    return step.error
+
+
+async def apply_inbox_artwork(
+    batch: AuditBatch,
+    change: InboxChange,
+    data: bytes | None,
+    *,
+    settings: Settings,
+) -> str | None:
+    """Keep a staged file's picture, then write the new one; return the step's error."""
+    item = change.item
+    if item is None:
+        return None
+    path = str(change.path)
+    backup = await _keep_current(change.path, batch.id, trash=settings.trash_path)
+    async with batch.step(
+        AuditOp.TAG_WRITE,
+        path_before=path,
+        path_after=path,
+        tags_before=item.before,
+        tags_after=item.after,
+        backup_path=backup,
+    ) as step:
+        await asyncio.to_thread(write_artwork, change.path, data)
     return step.error

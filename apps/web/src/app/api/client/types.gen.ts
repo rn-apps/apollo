@@ -383,6 +383,28 @@ export type BodyArtworkPut = {
 };
 
 /**
+ * Body_inboxArtworkPut
+ */
+export type BodyInboxArtworkPut = {
+    /**
+     * Dryrun
+     */
+    dryRun?: boolean;
+    /**
+     * File
+     */
+    file?: Blob | File | null;
+    /**
+     * Plantoken
+     */
+    planToken?: string | null;
+    /**
+     * Url
+     */
+    url?: string | null;
+};
+
+/**
  * BulkEditIn
  *
  * A list of tag operations over a selection; a dry run unless `dry_run` is false.
@@ -4287,6 +4309,98 @@ export type InboxListResponses = {
 
 export type InboxListResponse = InboxListResponses[keyof InboxListResponses];
 
+export type InboxArtworkDeleteData = {
+    body?: never;
+    path?: never;
+    query: {
+        /**
+         * Path
+         */
+        path: string;
+        /**
+         * Dryrun
+         */
+        dryRun?: boolean;
+        /**
+         * Plantoken
+         */
+        planToken?: string | null;
+    };
+    url: '/v1/inbox/artwork';
+};
+
+export type InboxArtworkDeleteErrors = {
+    /**
+     * Bad Request
+     */
+    400: ProblemDetail;
+    /**
+     * Unauthorized
+     */
+    401: ProblemDetail;
+    /**
+     * Forbidden
+     */
+    403: ProblemDetail;
+    /**
+     * Not Found
+     */
+    404: ProblemDetail;
+    /**
+     * Conflict
+     */
+    409: ProblemDetail;
+    /**
+     * Precondition Failed
+     */
+    412: ProblemDetail;
+    /**
+     * Content Too Large
+     */
+    413: ProblemDetail;
+    /**
+     * Unsupported Media Type
+     */
+    415: ProblemDetail;
+    /**
+     * Unprocessable Content
+     */
+    422: ProblemDetail;
+    /**
+     * Precondition Required
+     */
+    428: ProblemDetail;
+    /**
+     * Too Many Requests
+     */
+    429: ProblemDetail;
+    /**
+     * Internal Server Error
+     */
+    500: ProblemDetail;
+    /**
+     * Bad Gateway
+     */
+    502: ProblemDetail;
+    /**
+     * Service Unavailable
+     */
+    503: ProblemDetail;
+};
+
+export type InboxArtworkDeleteError = InboxArtworkDeleteErrors[keyof InboxArtworkDeleteErrors];
+
+export type InboxArtworkDeleteResponses = {
+    /**
+     * Response Inboxartworkdelete
+     *
+     * Successful Response
+     */
+    200: InboxPlanOut | InboxApplyOut;
+};
+
+export type InboxArtworkDeleteResponse = InboxArtworkDeleteResponses[keyof InboxArtworkDeleteResponses];
+
 export type InboxArtworkData = {
     body?: never;
     path?: never;
@@ -4370,6 +4484,90 @@ export type InboxArtworkResponses = {
      */
     200: unknown;
 };
+
+export type InboxArtworkPutData = {
+    body?: BodyInboxArtworkPut;
+    path?: never;
+    query: {
+        /**
+         * Path
+         */
+        path: string;
+    };
+    url: '/v1/inbox/artwork';
+};
+
+export type InboxArtworkPutErrors = {
+    /**
+     * Bad Request
+     */
+    400: ProblemDetail;
+    /**
+     * Unauthorized
+     */
+    401: ProblemDetail;
+    /**
+     * Forbidden
+     */
+    403: ProblemDetail;
+    /**
+     * Not Found
+     */
+    404: ProblemDetail;
+    /**
+     * Conflict
+     */
+    409: ProblemDetail;
+    /**
+     * Precondition Failed
+     */
+    412: ProblemDetail;
+    /**
+     * Content Too Large
+     */
+    413: ProblemDetail;
+    /**
+     * Unsupported Media Type
+     */
+    415: ProblemDetail;
+    /**
+     * Unprocessable Content
+     */
+    422: ProblemDetail;
+    /**
+     * Precondition Required
+     */
+    428: ProblemDetail;
+    /**
+     * Too Many Requests
+     */
+    429: ProblemDetail;
+    /**
+     * Internal Server Error
+     */
+    500: ProblemDetail;
+    /**
+     * Bad Gateway
+     */
+    502: ProblemDetail;
+    /**
+     * Service Unavailable
+     */
+    503: ProblemDetail;
+};
+
+export type InboxArtworkPutError = InboxArtworkPutErrors[keyof InboxArtworkPutErrors];
+
+export type InboxArtworkPutResponses = {
+    /**
+     * Response Inboxartworkput
+     *
+     * Successful Response
+     */
+    200: InboxPlanOut | InboxApplyOut;
+};
+
+export type InboxArtworkPutResponse = InboxArtworkPutResponses[keyof InboxArtworkPutResponses];
 
 export type InboxAudioData = {
     body?: never;

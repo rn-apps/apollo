@@ -193,7 +193,8 @@ describe('inbox adapter', () => {
       'tags',
       'trim',
     ]);
-    for (const op of ['artwork', 'check', 'trim'] as const) {
+    expect(caps.artwork).toEqual({ available: true });
+    for (const op of ['check', 'trim'] as const) {
       expect(caps[op], op).toEqual({
         available: false,
         reason: 'Not available yet',
@@ -290,6 +291,67 @@ describe('inbox adapter', () => {
     });
     apply.flush({ batchId: 'b2' });
     expect(await applied).toEqual({ batchId: 'b2' });
+    http.verify();
+  });
+
+  it('S7.3.1: inbox tab', async () => {
+    const { http, adapter } = await create();
+    expect(adapter.capabilities(target)().artwork).toEqual({ available: true });
+    expect(adapter.artworkFromUrl()).toEqual({ available: true });
+    const route = (r: { url: string }) =>
+      r.url.split('?')[0].endsWith('/v1/inbox/artwork');
+    const query = (url: string) =>
+      Object.fromEntries(new URL(url, 'http://x').searchParams);
+
+    const file = new File(['x'], 'cover.png', { type: 'image/png' });
+    for (const source of [{ file }, { url: 'https://example.com/a.png' }]) {
+      const [key, value] = Object.entries(source)[0];
+      for (const token of [undefined, 'tok']) {
+        const sent = firstValueFrom<unknown>(
+          token === undefined
+            ? adapter.setArtwork(target, source, true)
+            : adapter.setArtwork(target, source, false, token),
+        );
+        await tick();
+        const put = http.expectOne(route);
+        expect(put.request.method).toBe('PUT');
+        expect(query(put.request.urlWithParams)).toEqual({ path: PATH });
+        const body = put.request.body as FormData;
+        expect(body.get(key)).toBe(value);
+        expect(body.get('dryRun')).toBe(String(token === undefined));
+        expect(body.get('planToken')).toBe(token ?? null);
+        put.flush(token === undefined ? planOut : { batchId: 'b3' });
+        expect(await sent).toEqual(
+          token === undefined ? plan : { batchId: 'b3' },
+        );
+      }
+    }
+
+    const preview = firstValueFrom(adapter.setArtwork(target, null, true));
+    await tick();
+    const dry = http.expectOne(route);
+    expect(dry.request.method).toBe('DELETE');
+    expect(dry.request.urlWithParams).not.toContain('#');
+    expect(query(dry.request.urlWithParams)).toEqual({
+      path: PATH,
+      dryRun: 'true',
+    });
+    dry.flush(planOut);
+    expect(await preview).toEqual(plan);
+
+    const applied = firstValueFrom(
+      adapter.setArtwork(target, null, false, 'tok'),
+    );
+    await tick();
+    const apply = http.expectOne(route);
+    expect(apply.request.method).toBe('DELETE');
+    expect(query(apply.request.urlWithParams)).toEqual({
+      path: PATH,
+      dryRun: 'false',
+      planToken: 'tok',
+    });
+    apply.flush({ batchId: 'b4' });
+    expect(await applied).toEqual({ batchId: 'b4' });
     http.verify();
   });
 
