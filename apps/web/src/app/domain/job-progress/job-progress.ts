@@ -73,6 +73,8 @@ export const JOB_TONES = {
           [tone]="tone()" />
       }
       <rnf-progress-bar
+        [class.w-16]="variant() === 'bar'"
+        [class.flex-none]="variant() === 'bar'"
         [size]="variant() === 'full' ? 'md' : 'sm'"
         [value]="current().progress"
         [max]="100"

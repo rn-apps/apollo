@@ -69,7 +69,10 @@ describe('job progress', () => {
 
   afterEach(() => http.verify());
 
-  const create = (job: JobFrame, variant: 'full' | 'row' | 'compact') => {
+  const create = (
+    job: JobFrame,
+    variant: 'full' | 'row' | 'compact' | 'bar',
+  ) => {
     const fixture = TestBed.createComponent(JobProgress);
     fixture.componentRef.setInput('job', job);
     fixture.componentRef.setInput('variant', variant);
@@ -190,5 +193,15 @@ describe('job progress', () => {
     );
     expect(cut?.classList).toContain('truncate');
     expect(cut?.textContent?.trim()).toBe(note);
+  });
+
+  it('S12.5.5: bar has a width', () => {
+    const fixture = create(frame('j1', 'scan', 'running'), 'bar');
+    const bar = (fixture.nativeElement as HTMLElement).querySelector(
+      'rnf-progress-bar',
+    );
+    // In a flex row the bar has no width of its own.
+    expect(bar?.classList).toContain('w-16');
+    expect(bar?.classList).toContain('flex-none');
   });
 });
