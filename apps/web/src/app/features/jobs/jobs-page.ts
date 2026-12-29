@@ -95,6 +95,7 @@ export const JOBS_PAGE_SIZE = 50;
         <rnf-grid-column id="job" header="Job" width="1fr">
           <ng-template [rnfGridCell]="list" let-row>
             <app-job-progress
+              class="min-w-0"
               variant="row"
               [job]="row"
               [link]="'/jobs/' + row.id" />
