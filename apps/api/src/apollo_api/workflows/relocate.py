@@ -15,6 +15,7 @@ from rn_forge.commons import AppLogger
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
+from apollo_api.apple.library_xml import path_key
 from apollo_api.apple.models import AppleStat
 from apollo_api.apple.music import MusicApp
 from apollo_api.index.actor import LibraryActor
@@ -137,7 +138,9 @@ async def apply_move(
     if settings.apple_relocation_verified:
         async with sessions() as session:
             persistent_id = await session.scalar(
-                select(AppleStat.persistent_id).where(AppleStat.path == source)
+                select(AppleStat.persistent_id).where(
+                    AppleStat.path == path_key(source)
+                )
             )
     updated: bool | None = None
     async with batch.step(

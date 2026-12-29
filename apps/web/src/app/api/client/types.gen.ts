@@ -239,6 +239,86 @@ export type AppleOut = {
 };
 
 /**
+ * AppleStatOut
+ *
+ * One file's statistics.
+ */
+export type AppleStatOut = {
+    /**
+     * Lastplayed
+     */
+    lastPlayed: string | null;
+    /**
+     * Loved
+     */
+    loved: boolean;
+    /**
+     * Path
+     */
+    path: string;
+    /**
+     * Playcount
+     */
+    playCount: number;
+    /**
+     * Rating
+     */
+    rating: number | null;
+    /**
+     * Skipcount
+     */
+    skipCount: number;
+    /**
+     * Title
+     */
+    title: string;
+};
+
+/**
+ * AppleStatusOut
+ *
+ * The export, the last import and Music.app.
+ */
+export type AppleStatusOut = {
+    /**
+     * Icloudsynclibrary
+     */
+    icloudSyncLibrary: boolean | null;
+    /**
+     * Musicrunning
+     */
+    musicRunning: boolean;
+    /**
+     * Relocationmode
+     */
+    relocationMode: 'set-location' | 'export-reimport';
+    /**
+     * Relocationverified
+     */
+    relocationVerified: boolean;
+    /**
+     * Statsimportedat
+     */
+    statsImportedAt: string | null;
+    /**
+     * Statssourcepath
+     */
+    statsSourcePath: string | null;
+    /**
+     * Statstrackcount
+     */
+    statsTrackCount: number;
+    /**
+     * Xmlavailable
+     */
+    xmlAvailable: boolean;
+    /**
+     * Xmlpath
+     */
+    xmlPath: string | null;
+};
+
+/**
  * AppleTrackOut
  *
  * One track's imported listening statistics.
@@ -950,6 +1030,18 @@ export type HealthReport = {
         [key: string]: CheckResult;
     };
     status: CheckStatus;
+};
+
+/**
+ * ImportStats
+ *
+ * A request to import statistics, optionally from a given export.
+ */
+export type ImportStats = {
+    /**
+     * Xmlpath
+     */
+    xmlPath?: string | null;
 };
 
 /**
@@ -1776,6 +1868,24 @@ export type PageAlbumOut = {
 };
 
 /**
+ * Page[AppleStatOut]
+ */
+export type PageAppleStatOut = {
+    /**
+     * Items
+     */
+    items: Array<AppleStatOut>;
+    /**
+     * Nextpagetoken
+     */
+    nextPageToken: string | null;
+    /**
+     * Totalsize
+     */
+    totalSize?: number | null;
+};
+
+/**
  * Page[ErrorOut]
  */
 export type PageErrorOut = {
@@ -2532,6 +2642,38 @@ export type RecheckIn = {
      * Staleonly
      */
     staleOnly?: boolean;
+};
+
+/**
+ * ReconcileOut
+ *
+ * The files only one of apollo and the export knows.
+ */
+export type ReconcileOut = {
+    /**
+     * Matched
+     */
+    matched: number;
+    /**
+     * Missingfromapollo
+     */
+    missingFromApollo: Array<string>;
+    /**
+     * Missingfromapollocount
+     */
+    missingFromApolloCount: number;
+    /**
+     * Missingfrommusic
+     */
+    missingFromMusic: Array<string>;
+    /**
+     * Missingfrommusiccount
+     */
+    missingFromMusicCount: number;
+    /**
+     * Sourcepath
+     */
+    sourcePath: string;
 };
 
 /**
@@ -4464,6 +4606,339 @@ export type AnnotationsDeleteResponses = {
 };
 
 export type AnnotationsDeleteResponse = AnnotationsDeleteResponses[keyof AnnotationsDeleteResponses];
+
+export type AppleImportStatsData = {
+    body: ImportStats;
+    path?: never;
+    query?: never;
+    url: '/v1/apple/import-stats';
+};
+
+export type AppleImportStatsErrors = {
+    /**
+     * Bad Request
+     */
+    400: ProblemDetail;
+    /**
+     * Unauthorized
+     */
+    401: ProblemDetail;
+    /**
+     * Forbidden
+     */
+    403: ProblemDetail;
+    /**
+     * Not Found
+     */
+    404: ProblemDetail;
+    /**
+     * Conflict
+     */
+    409: ProblemDetail;
+    /**
+     * Precondition Failed
+     */
+    412: ProblemDetail;
+    /**
+     * Content Too Large
+     */
+    413: ProblemDetail;
+    /**
+     * Unsupported Media Type
+     */
+    415: ProblemDetail;
+    /**
+     * Unprocessable Content
+     */
+    422: ProblemDetail;
+    /**
+     * Precondition Required
+     */
+    428: ProblemDetail;
+    /**
+     * Too Many Requests
+     */
+    429: ProblemDetail;
+    /**
+     * Internal Server Error
+     */
+    500: ProblemDetail;
+    /**
+     * Bad Gateway
+     */
+    502: ProblemDetail;
+    /**
+     * Service Unavailable
+     */
+    503: ProblemDetail;
+};
+
+export type AppleImportStatsError = AppleImportStatsErrors[keyof AppleImportStatsErrors];
+
+export type AppleImportStatsResponses = {
+    /**
+     * Successful Response
+     */
+    202: JobSubmitted;
+};
+
+export type AppleImportStatsResponse = AppleImportStatsResponses[keyof AppleImportStatsResponses];
+
+export type AppleReconcileGetData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/v1/apple/reconcile';
+};
+
+export type AppleReconcileGetErrors = {
+    /**
+     * Bad Request
+     */
+    400: ProblemDetail;
+    /**
+     * Unauthorized
+     */
+    401: ProblemDetail;
+    /**
+     * Forbidden
+     */
+    403: ProblemDetail;
+    /**
+     * Not Found
+     */
+    404: ProblemDetail;
+    /**
+     * Conflict
+     */
+    409: ProblemDetail;
+    /**
+     * Precondition Failed
+     */
+    412: ProblemDetail;
+    /**
+     * Content Too Large
+     */
+    413: ProblemDetail;
+    /**
+     * Unsupported Media Type
+     */
+    415: ProblemDetail;
+    /**
+     * Unprocessable Content
+     */
+    422: ProblemDetail;
+    /**
+     * Precondition Required
+     */
+    428: ProblemDetail;
+    /**
+     * Too Many Requests
+     */
+    429: ProblemDetail;
+    /**
+     * Internal Server Error
+     */
+    500: ProblemDetail;
+    /**
+     * Bad Gateway
+     */
+    502: ProblemDetail;
+    /**
+     * Service Unavailable
+     */
+    503: ProblemDetail;
+};
+
+export type AppleReconcileGetError = AppleReconcileGetErrors[keyof AppleReconcileGetErrors];
+
+export type AppleReconcileGetResponses = {
+    /**
+     * Successful Response
+     */
+    200: ReconcileOut;
+};
+
+export type AppleReconcileGetResponse = AppleReconcileGetResponses[keyof AppleReconcileGetResponses];
+
+export type AppleStatsListData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * View
+         */
+        view?: 'played' | 'loved';
+        /**
+         * Sort
+         */
+        sort?: 'playCount' | 'rating' | 'skipCount' | 'lastPlayed';
+        /**
+         * Descending
+         */
+        descending?: boolean;
+        /**
+         * Pagesize
+         *
+         * Requested page size. Above 500 it is clamped to 500.
+         */
+        pageSize?: number | null;
+        /**
+         * Pagetoken
+         *
+         * The previous page's `nextPageToken`. Absent for the first page.
+         */
+        pageToken?: string | null;
+    };
+    url: '/v1/apple/stats';
+};
+
+export type AppleStatsListErrors = {
+    /**
+     * Bad Request
+     */
+    400: ProblemDetail;
+    /**
+     * Unauthorized
+     */
+    401: ProblemDetail;
+    /**
+     * Forbidden
+     */
+    403: ProblemDetail;
+    /**
+     * Not Found
+     */
+    404: ProblemDetail;
+    /**
+     * Conflict
+     */
+    409: ProblemDetail;
+    /**
+     * Precondition Failed
+     */
+    412: ProblemDetail;
+    /**
+     * Content Too Large
+     */
+    413: ProblemDetail;
+    /**
+     * Unsupported Media Type
+     */
+    415: ProblemDetail;
+    /**
+     * Unprocessable Content
+     */
+    422: ProblemDetail;
+    /**
+     * Precondition Required
+     */
+    428: ProblemDetail;
+    /**
+     * Too Many Requests
+     */
+    429: ProblemDetail;
+    /**
+     * Internal Server Error
+     */
+    500: ProblemDetail;
+    /**
+     * Bad Gateway
+     */
+    502: ProblemDetail;
+    /**
+     * Service Unavailable
+     */
+    503: ProblemDetail;
+};
+
+export type AppleStatsListError = AppleStatsListErrors[keyof AppleStatsListErrors];
+
+export type AppleStatsListResponses = {
+    /**
+     * Successful Response
+     */
+    200: PageAppleStatOut;
+};
+
+export type AppleStatsListResponse = AppleStatsListResponses[keyof AppleStatsListResponses];
+
+export type AppleStatusGetData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/v1/apple/status';
+};
+
+export type AppleStatusGetErrors = {
+    /**
+     * Bad Request
+     */
+    400: ProblemDetail;
+    /**
+     * Unauthorized
+     */
+    401: ProblemDetail;
+    /**
+     * Forbidden
+     */
+    403: ProblemDetail;
+    /**
+     * Not Found
+     */
+    404: ProblemDetail;
+    /**
+     * Conflict
+     */
+    409: ProblemDetail;
+    /**
+     * Precondition Failed
+     */
+    412: ProblemDetail;
+    /**
+     * Content Too Large
+     */
+    413: ProblemDetail;
+    /**
+     * Unsupported Media Type
+     */
+    415: ProblemDetail;
+    /**
+     * Unprocessable Content
+     */
+    422: ProblemDetail;
+    /**
+     * Precondition Required
+     */
+    428: ProblemDetail;
+    /**
+     * Too Many Requests
+     */
+    429: ProblemDetail;
+    /**
+     * Internal Server Error
+     */
+    500: ProblemDetail;
+    /**
+     * Bad Gateway
+     */
+    502: ProblemDetail;
+    /**
+     * Service Unavailable
+     */
+    503: ProblemDetail;
+};
+
+export type AppleStatusGetError = AppleStatusGetErrors[keyof AppleStatusGetErrors];
+
+export type AppleStatusGetResponses = {
+    /**
+     * Successful Response
+     */
+    200: AppleStatusOut;
+};
+
+export type AppleStatusGetResponse = AppleStatusGetResponses[keyof AppleStatusGetResponses];
 
 export type UndoCreateData = {
     body: UndoIn;

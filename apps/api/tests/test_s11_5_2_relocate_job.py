@@ -14,6 +14,7 @@ from rn_forge.commons.runtime.commands import CommandResult
 from rn_forge.commons.testing import FakeRunner
 
 from apollo_api.app import create_app
+from apollo_api.apple.library_xml import path_key
 from apollo_api.apple.models import AppleStat
 from apollo_api.platform.models import AuditOp, AuditState
 from apollo_api.platform.settings import get_settings
@@ -86,7 +87,7 @@ def _add_stats(client: TestClient, app: Any, stats: dict[Path, str]) -> None:
             for path, persistent_id in stats.items():
                 session.add(
                     AppleStat(
-                        path=str(path),
+                        path=path_key(path),
                         persistent_id=persistent_id,
                         source_path="Library.xml",
                     )
