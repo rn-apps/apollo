@@ -106,6 +106,20 @@ def test_s11_1_1_2_sanitised(fixture_library: Build) -> None:
         assert row.failed_checks == []
 
 
+def test_s11_1_1_2_disc_folder(fixture_library: Build) -> None:
+    root = fixture_library([_spec("One"), _spec("Two")])
+    for title, disc in (("One", 1), ("Two", 10)):
+        source = _file(root, title)
+        _complete(source, disc=disc)
+        folder = source.parent / f"Disc {disc}"
+        folder.mkdir()
+        source.rename(folder / source.name)
+    with TestClient(create_app()) as client:
+        _index(client.app, root)
+        for track_id in _ids(client).values():
+            assert client.get(f"/v1/tracks/{track_id}/check").json()["ok"] is True
+
+
 def test_s11_1_1_2_unicode_form() -> None:
     composed = path_fields(Path("/m/Rock/Beyonc\u00e9/X/One.mp3"), Path("/m"))
     decomposed = path_fields(Path("/m/Rock/Beyonce\u0301/X/One.mp3"), Path("/m"))

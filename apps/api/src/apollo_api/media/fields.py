@@ -5,6 +5,7 @@ from __future__ import annotations
 import mediafile
 from beets.dbcore import types
 from beets.library import Item
+from beets.library.fields import TYPE_BY_FIELD
 
 _registered = False
 
@@ -30,6 +31,8 @@ def register_fields() -> None:
         **dict.fromkeys(_INTEGER_FIELDS, types.INTEGER),
         "labels": types.MULTI_VALUE_DSV,
     }
+    # beets pads `$disc` to two digits; the library's folders are `Disc 1`.
+    TYPE_BY_FIELD["disc"] = types.INTEGER
     mediafile.MediaFile.add_field(  # pyright: ignore[reportUnknownMemberType]
         "legacy_id",
         mediafile.MediaField(

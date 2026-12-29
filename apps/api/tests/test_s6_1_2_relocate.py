@@ -176,12 +176,12 @@ def test_s6_1_2_6_disc_directory(
         track_id, _ = _setup(client, app, root)
         item = _plan(client, track_id, {"disc": 2})["items"][0]
         assert item["relocation"]["to"] == str(
-            root.resolve() / "Rock/A/X/Disc 02/One.mp3"
+            root.resolve() / "Rock/A/X/Disc 2/One.mp3"
         )
         assert _commit(client, track_id, {"disc": 2}).status_code == 200
         item = _plan(client, track_id, {"album": "Y"})["items"][0]
         assert item["relocation"]["to"] == str(
-            root.resolve() / "Rock/A/Y/Disc 02/One.mp3"
+            root.resolve() / "Rock/A/Y/Disc 2/One.mp3"
         )
 
 

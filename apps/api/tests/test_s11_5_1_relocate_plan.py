@@ -73,7 +73,7 @@ def test_s11_5_1_1_moves(fixture_library: Fixture) -> None:
             },
             ids[folder / "Disc.mp3"]: {
                 "from": str(folder / "Disc.mp3"),
-                "to": str(base / "X/Disc 02/Disc.mp3"),
+                "to": str(base / "X/Disc 2/Disc.mp3"),
             },
         }
         assert plan["affected"] == 2

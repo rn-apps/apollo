@@ -120,7 +120,7 @@ def test_s8_4_1_3_sanitised(fixture_library: Build) -> None:
             return os.fsdecode(track.destination(relative_to_libdir=True))
 
         expected = app.state.library.submit(indexed).result()
-    assert "/Disc 02/" in expected
+    assert "/Disc 2/" in expected
     assert item["destination"] == expected
 
 
