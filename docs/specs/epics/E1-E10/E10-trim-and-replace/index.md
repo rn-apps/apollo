@@ -8,8 +8,8 @@
 
 | Feature | State | Iteration | Stories |
 | -- | -- | -- | -- |
-| [F10.1 — Trim](F10.1-trim.md) | New | release-1 | — |
-| [F10.2 — Replace](F10.2-replace.md) | New | release-1 | — |
+| [F10.1 — Trim](F10.1-trim.md) | New | release-1 | 2 New |
+| [F10.2 — Replace](F10.2-replace.md) | New | release-1 | 2 New |
 
 <!-- END derived features -->
 
@@ -24,8 +24,3 @@ Builds on: [E1](../E1-backend-foundation/index.md),
 [ADR-0009](../../../../adr/ADR-0009.md),
 [ADR-0018](../../../../adr/ADR-0018.md),
 [ADR-0020](../../../../adr/ADR-0020.md).
-
-## Open questions
-
-- The media editor already shows the Trim and Replace tabs, disabled with a
-  reason, for library tracks. F10.1 and F10.2 enable them.
