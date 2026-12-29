@@ -37,6 +37,7 @@ ROUTE_ONLY: Final = frozenset(
         JobType.BULK_EDIT,
         JobType.INBOX_PROMOTE,
         JobType.INTAKE,
+        JobType.RELOCATE,
         JobType.TRIM,
         JobType.UNDO,
     }

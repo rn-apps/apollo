@@ -1,22 +1,37 @@
-"""The relocation plan: where each selected file would move, and why some cannot."""
+"""Relocation: where each selected file would move, why some cannot, and one move."""
 
 from __future__ import annotations
 
+import asyncio
 import os
 from collections.abc import Sequence
 from dataclasses import dataclass
+from functools import partial
 from pathlib import Path
 from typing import Final
 
 from beets.library import Item, Library
+from rn_forge.commons import AppLogger
+from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
+from apollo_api.apple.models import AppleStat
+from apollo_api.apple.music import MusicApp
+from apollo_api.index.actor import LibraryActor
 from apollo_api.index.fields import FIELD_DESCRIPTORS
+from apollo_api.index.mutations import move_item
+from apollo_api.platform.errors import MusicAppError
+from apollo_api.platform.models import AuditOp
+from apollo_api.platform.settings import Settings
+from apollo_api.workflows.audit import AuditBatch
 from apollo_api.workflows.plans import (
     PlanItemOut,
     RefusalOut,
     Relocation,
     TargetState,
 )
+
+_LOG = AppLogger.get_logger("apollo.relocate")
 
 MAX_PATH_BYTES: Final = 1000
 # `disc` only adds a folder, so a track without one is complete.
@@ -99,3 +114,57 @@ def plan_relocation(lib: Library, items: Sequence[Item], root: Path) -> Relocati
             TargetState(item_id, str(source), status.st_mtime_ns, str(destination))
         )
     return plan
+
+
+async def apply_move(
+    batch: AuditBatch,
+    item: PlanItemOut,
+    *,
+    sessions: async_sessionmaker[AsyncSession],
+    library: LibraryActor,
+    settings: Settings,
+    music: MusicApp,
+) -> tuple[str | None, bool | None]:
+    """Move one planned file as an audited step, then tell Music.app where it went.
+
+    Return why the move failed, or None, and whether Music.app took the new
+    location, or None when it was not asked.
+    """
+    assert item.relocation is not None
+    source = item.relocation.source
+    destination = Path(item.relocation.destination)
+    persistent_id: str | None = None
+    if settings.apple_relocation_verified:
+        async with sessions() as session:
+            persistent_id = await session.scalar(
+                select(AppleStat.persistent_id).where(AppleStat.path == source)
+            )
+    updated: bool | None = None
+    async with batch.step(
+        AuditOp.FILE_MOVE,
+        item_id=item.id,
+        path_before=source,
+        path_after=str(destination),
+        tags_after={"music_persistent_id": persistent_id} if persistent_id else None,
+    ) as step:
+        await library.run(
+            partial(
+                move_item,
+                item_id=item.id,
+                destination=destination,
+                root=settings.library_root,
+            )
+        )
+        if persistent_id:
+            try:
+                await asyncio.to_thread(music.set_location, persistent_id, destination)
+                updated = True
+            except MusicAppError as exc:
+                _LOG.warning(
+                    "Music.app location not set | track={} | path={} | reason={}",
+                    item.id,
+                    destination,
+                    str(exc),
+                )
+                updated = False
+    return step.error, updated

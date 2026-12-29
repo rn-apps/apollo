@@ -30,6 +30,16 @@ _REMOVE: Final = """on run argv
     end timeout
 end run"""
 
+_MOVE: Final = """on run argv
+    set theID to item 1 of argv
+    set theFile to POSIX file (item 2 of argv)
+    with timeout of 60 seconds
+        tell application "Music"
+            set location of (first track of library playlist 1 whose persistent ID is theID) to theFile
+        end tell
+    end timeout
+end run"""
+
 _NOT_ADDED: Final = "Music.app did not add the file"
 
 
@@ -51,9 +61,13 @@ class MusicApp:
         """Delete the library track with this id; one already gone is not an error."""
         self._run(_REMOVE, persistent_id)
 
-    def _run(self, script: str, argument: str) -> str:
-        """Run `script` with its one argument and return its output."""
-        result = self._runner.run(("osascript", "-e", script, argument))
+    def set_location(self, persistent_id: str, path: Path) -> None:
+        """Point the library track with this id at the file at `path`."""
+        self._run(_MOVE, persistent_id, str(path))
+
+    def _run(self, script: str, *arguments: str) -> str:
+        """Run `script` with its arguments and return its output."""
+        result = self._runner.run(("osascript", "-e", script, *arguments))
         if not result.ok:
             lines = [s for line in result.stderr.splitlines() if (s := line.strip())]
             raise MusicAppError("{}", lines[-1] if lines else _NOT_ADDED)

@@ -59,7 +59,7 @@ startup runs at once. No job silently re-runs on a reload.
 declares whether it mutates the library, which decides snapshot invalidation
 ([Actor and caches](actor-and-caches.md#snapshots)). `download` runs yt-dlp as a
 subprocess, one URL per job, and cancel terminates it. A `scan` also checks the
-files that changed.
+files that changed, and `relocate` rechecks the tracks it moved.
 
 | Type | Handler module | Mutates library |
 | -- | -- | -- |

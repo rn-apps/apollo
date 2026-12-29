@@ -80,7 +80,7 @@ an optional `.env`. pykit has no environment-based settings loader.
 | `APOLLO_MUSIC_XML_PATH` | unset | A Music.app XML export to read instead of triggering a fresh one. |
 | `APOLLO_DEFAULT_PAGE_SIZE` | 100 | Page size when a list request omits it. |
 | `APOLLO_BIND_HOST` | `127.0.0.1` | Interface the server binds. |
-| `APOLLO_APPLE_RELOCATION_VERIFIED` | false | Gates Music.app location updates. |
+| `APOLLO_APPLE_RELOCATION_VERIFIED` | false | Gates Music.app location updates on relocation and its undo. |
 | `APOLLO_JOB_HISTORY_LIMIT` | 500 | Finished jobs kept; older rows are pruned. |
 
 `APOLLO_JOBS_AUTOSTART` is gone: leftover work waits for Resume instead

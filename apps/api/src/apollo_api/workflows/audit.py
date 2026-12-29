@@ -29,6 +29,7 @@ from apollo_api.index.scan import add_item
 from apollo_api.media.artwork import read_artwork, write_artwork
 from apollo_api.media.files import move_out, restore_into
 from apollo_api.media.trash import keep, put
+from apollo_api.platform.errors import MusicAppError
 from apollo_api.platform.models import (
     AuditEntry,
     AuditOp,
@@ -267,6 +268,20 @@ async def _undo_file_move(entry: AuditEntry, ctx: UndoContext, step: AuditStep) 
             root=ctx.settings.library_root,
         )
     )
+    persistent_id = (entry.tags_after or {}).get("music_persistent_id")
+    gate = ctx.settings.apple_relocation_verified
+    if gate and persistent_id and ctx.music:
+        try:
+            await asyncio.to_thread(
+                ctx.music.set_location, str(persistent_id), Path(entry.path_before)
+            )
+        except MusicAppError as exc:
+            _LOG.warning(
+                "Music.app location not restored | track={} | path={} | reason={}",
+                entry.item_id,
+                entry.path_before,
+                str(exc),
+            )
 
 
 class UndoRefusedError(Exception):
