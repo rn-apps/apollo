@@ -1,8 +1,17 @@
+import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import { provideRnfToasts } from '@rn-forge/ng-tailwind';
+import { LiveState } from '../core/live/live-state';
 import { BUILT_SECTIONS } from './navigation';
 import { Shell } from './shell';
+
+const live = {
+  status: signal(null),
+  jobs: signal(new Map()),
+  connection: signal('open'),
+  lastFrames: signal(new Map()),
+};
 
 const render = (width: number) => {
   Object.defineProperty(window, 'innerWidth', {
@@ -21,6 +30,7 @@ describe('shell', () => {
       providers: [
         provideRouter([]),
         provideRnfToasts({ closeLabel: 'Dismiss' }),
+        { provide: LiveState, useValue: live },
       ],
     }),
   );
@@ -53,6 +63,7 @@ describe('shell', () => {
       providers: [
         provideRouter([]),
         provideRnfToasts({ closeLabel: 'Dismiss' }),
+        { provide: LiveState, useValue: live },
       ],
     });
     el = render(1000);
@@ -71,6 +82,7 @@ describe('shell', () => {
       providers: [
         provideRouter([]),
         provideRnfToasts({ closeLabel: 'Dismiss' }),
+        { provide: LiveState, useValue: live },
       ],
     });
     el = render(700);
@@ -103,6 +115,7 @@ describe('shell', () => {
       providers: [
         provideRouter([{ path: '**', children: [] }]),
         provideRnfToasts({ closeLabel: 'Dismiss' }),
+        { provide: LiveState, useValue: live },
       ],
     });
     await TestBed.inject(Router).navigateByUrl('/jobs/x');
@@ -118,6 +131,7 @@ describe('shell', () => {
       providers: [
         provideRouter([{ path: '**', children: [] }]),
         provideRnfToasts({ closeLabel: 'Dismiss' }),
+        { provide: LiveState, useValue: live },
       ],
     });
     await TestBed.inject(Router).navigateByUrl('/jobs/x');
@@ -162,6 +176,7 @@ describe('shell', () => {
         providers: [
           provideRouter([]),
           provideRnfToasts({ closeLabel: 'Dismiss' }),
+          { provide: LiveState, useValue: live },
         ],
       });
       const el = render(width);

@@ -30,7 +30,7 @@
           [routerLink]="item.href"
           [attr.title]="compact() ? item.label : null"
           [attr.aria-current]="active(item.href) ? 'page' : null"
-          class="flex items-center gap-2.5 rounded-[7px] text-[13px] font-medium no-underline focus-visible:outline-2 focus-visible:outline-offset-1"
+          class="relative flex items-center gap-2.5 rounded-[7px] text-[13px] font-medium no-underline focus-visible:outline-2 focus-visible:outline-offset-1"
           [class]="
             (compact() ? 'size-10 justify-center ' : 'px-2.5 py-[7px] ') +
             (active(item.href)
@@ -51,6 +51,15 @@
           <span class="min-w-0 truncate" [class.sr-only]="compact()">
             {{ item.label }}
           </span>
+          @if (item.href === '/errors' && errors() > 0) {
+            <span
+              data-testid="nav-errors"
+              class="rounded-full bg-danger px-1.5 text-[10px] font-bold text-(--rnf-on-accent)"
+              [class]="compact() ? 'absolute right-0 top-0' : 'ml-auto'">
+              {{ errors() }}
+              <span class="sr-only">open errors</span>
+            </span>
+          }
         </a>
       }
     </nav>

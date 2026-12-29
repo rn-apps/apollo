@@ -10,6 +10,7 @@ export interface UrlState {
   artist: WritableSignal<string | null>;
   state: WritableSignal<string | null>;
   missing: WritableSignal<string | null>;
+  rule: WritableSignal<string | null>;
 }
 
 /** The URL-backed list state; call in an injection context. The URL is authoritative. */
@@ -23,5 +24,6 @@ export function urlState(): UrlState {
     artist: linkedQueryParam('artist'),
     state: linkedQueryParam('state'),
     missing: linkedQueryParam('missing'),
+    rule: linkedQueryParam('rule'),
   };
 }

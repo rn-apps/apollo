@@ -118,7 +118,7 @@ const DOTS = {
           @if (errors(); as count) {
             <a
               data-testid="card-errors"
-              routerLink="/settings"
+              routerLink="/errors"
               class="hover:underline"
               (click)="close()"
               >{{ count | number }} {{ count === 1 ? 'error' : 'errors' }}</a

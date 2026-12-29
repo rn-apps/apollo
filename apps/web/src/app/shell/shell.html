@@ -38,7 +38,7 @@
         <a
           [routerLink]="item.href"
           [attr.aria-current]="active(item.href) ? 'page' : null"
-          class="flex flex-col items-center gap-0.5 px-2 text-xs no-underline"
+          class="relative flex flex-col items-center gap-0.5 px-2 text-xs no-underline"
           [class]="active(item.href) ? 'text-accent' : 'text-muted'">
           <svg
             viewBox="0 0 24 24"
@@ -52,6 +52,14 @@
             }
           </svg>
           {{ item.label }}
+          @if (item.href === '/settings' && errors() > 0) {
+            <span
+              data-testid="nav-errors"
+              class="absolute -top-1 right-0 rounded-full bg-danger px-1.5 text-[10px] font-bold text-(--rnf-on-accent)">
+              {{ errors() }}
+              <span class="sr-only">open errors</span>
+            </span>
+          }
         </a>
       }
     </nav>

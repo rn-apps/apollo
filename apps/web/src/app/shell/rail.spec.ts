@@ -1,18 +1,32 @@
-import { Component } from '@angular/core';
+import { Component, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
+import type { JobFrame, StatusFrame } from '../core/live/frames';
+import { LiveState } from '../core/live/live-state';
 import { NAV_ITEMS } from './navigation';
 import { Rail } from './rail';
+import { StatusCell } from './status-cell';
 
 @Component({ template: '' })
 class Dummy {}
 
+const fake = {
+  status: signal<StatusFrame | null>(null),
+  jobs: signal<ReadonlyMap<string, JobFrame>>(new Map()),
+  connection: signal<'open' | 'reconnecting' | 'closed'>('open'),
+  lastFrames: signal<ReadonlyMap<string, JobFrame>>(new Map()),
+};
+
 describe('rail', () => {
-  beforeEach(() =>
+  beforeEach(() => {
+    fake.status.set(null);
     TestBed.configureTestingModule({
-      providers: [provideRouter([{ path: '**', component: Dummy }])],
-    }),
-  );
+      providers: [
+        provideRouter([{ path: '**', component: Dummy }]),
+        { provide: LiveState, useValue: fake },
+      ],
+    });
+  });
 
   it('S2.5.2: every nav item is an anchor', () => {
     const fixture = TestBed.createComponent(Rail);
@@ -95,5 +109,31 @@ describe('rail', () => {
         ),
       ).toBeNull();
     }
+  });
+
+  it('S11.2.2: navigation', async () => {
+    fake.status.set({ worker: { state: 'running', held: 0 }, errors: 2 });
+    for (const compact of [false, true]) {
+      const fixture = TestBed.createComponent(Rail);
+      fixture.componentRef.setInput('compact', compact);
+      fixture.detectChanges();
+      const badge = (fixture.nativeElement as HTMLElement).querySelector(
+        'a[href="/errors"] [data-testid="nav-errors"]',
+      );
+      expect(badge?.textContent?.replace(/\s+/g, ' ').trim()).toBe(
+        '2 open errors',
+      );
+    }
+
+    const card = TestBed.createComponent(StatusCell);
+    card.detectChanges();
+    (card.nativeElement as HTMLElement).querySelector('button')!.click();
+    card.detectChanges();
+    await card.whenStable();
+    expect(
+      document.body
+        .querySelector('[data-testid="card-errors"]')
+        ?.getAttribute('href'),
+    ).toBe('/errors');
   });
 });

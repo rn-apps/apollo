@@ -1,6 +1,7 @@
 import { Route } from '@angular/router';
 import { inboxEditorProviders } from './domain/media-editor/inbox-editor-providers';
 import { trackEditorProviders } from './domain/media-editor/track-editor-providers';
+import { provideCheckedDetails } from './features/errors/errors-details';
 import { FACETS } from './features/facets/facets';
 
 const placeholder = () =>
@@ -58,6 +59,12 @@ export const appRoutes: Route[] = [
       import('./features/inbox/promote-page').then((m) => m.PromotePage),
   },
   {
+    path: 'errors',
+    providers: [...trackEditorProviders(), provideCheckedDetails()],
+    loadComponent: () =>
+      import('./features/errors/errors-page').then((m) => m.ErrorsPage),
+  },
+  {
     path: 'settings',
     loadComponent: () =>
       import('./features/settings/settings-page').then((m) => m.SettingsPage),
@@ -83,7 +90,6 @@ export const appRoutes: Route[] = [
   ...[
     'playlists',
     'playlists/:id',
-    'errors',
     'history',
     'apple',
     'maintenance',

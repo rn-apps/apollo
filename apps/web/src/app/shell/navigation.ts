@@ -136,7 +136,6 @@ export const NAV_SECTIONS: NavSection[] = [
         href: '/errors',
         label: 'Errors',
         icon: [...ICONS.errors],
-        unbuilt: true,
       },
       {
         href: '/inbox',

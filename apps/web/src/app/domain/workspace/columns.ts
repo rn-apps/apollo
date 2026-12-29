@@ -11,7 +11,8 @@ export type CellKind =
   | 'bitrate'
   | 'path'
   | 'artwork'
-  | 'check';
+  | 'check'
+  | 'findings';
 
 /** One column of a set; `id` is the field key in `MediaRow.values` and the sort key. */
 export interface WorkspaceColumn {
@@ -28,7 +29,7 @@ export interface WorkspaceColumn {
 }
 
 /** The column sets this story defines; the others arrive with their screens. */
-export type ColumnSetName = 'library' | 'inbox' | 'album';
+export type ColumnSetName = 'library' | 'inbox' | 'album' | 'errors';
 
 const col = (
   id: string,
@@ -102,6 +103,13 @@ export const COLUMN_SETS: Readonly<
     text('artist', 'Artist', '1fr', false),
     col('length', 'Length', 'duration', '72px', true, 'end'),
   ],
+  errors: [
+    fixed(title('2fr')),
+    text('album', 'Album', '1fr'),
+    text('format', 'Format', '80px'),
+    col('path', 'Path', 'path', '2fr', true, 'start'),
+    fixed(col('findings', 'Failures', 'findings', '2fr', false, 'start')),
+  ],
 };
 
 const order = (label: string, term: string | null = null): SortOrder => ({
@@ -115,19 +123,22 @@ const BY_ARTIST = order('Artist', 'artist+');
 const BY_ALBUM = order('Album', 'album+');
 const BY_LONGEST = order('Longest first', 'length-');
 
+const LIBRARY_ORDERS: readonly SortOrder[] = [
+  BY_DEFAULT,
+  BY_TITLE,
+  BY_ARTIST,
+  BY_ALBUM,
+  order('Newest first', 'year-'),
+  order('Oldest first', 'year+'),
+  BY_LONGEST,
+];
+
 /** The orders a phone's sort menu offers for each set. */
 export const SORT_ORDERS: Readonly<
   Record<ColumnSetName, readonly SortOrder[]>
 > = {
-  library: [
-    BY_DEFAULT,
-    BY_TITLE,
-    BY_ARTIST,
-    BY_ALBUM,
-    order('Newest first', 'year-'),
-    order('Oldest first', 'year+'),
-    BY_LONGEST,
-  ],
+  library: LIBRARY_ORDERS,
+  errors: LIBRARY_ORDERS,
   album: [BY_DEFAULT, BY_TITLE, BY_ARTIST, BY_LONGEST],
   inbox: [BY_DEFAULT, BY_TITLE, BY_ALBUM, BY_LONGEST],
 };

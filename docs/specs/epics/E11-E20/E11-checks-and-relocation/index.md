@@ -10,7 +10,7 @@
 | Feature | State | Iteration | Stories |
 | -- | -- | -- | -- |
 | [F11.1 — Track checks cache](F11.1-track-checks-cache.md) | Active | release-1 | 1 Closed |
-| [F11.2 — Errors page](F11.2-errors-page.md) | Active | release-1 | 1 New · 1 Closed |
+| [F11.2 — Errors page](F11.2-errors-page.md) | Active | release-1 | 2 Closed |
 | [F11.3 — Recheck](F11.3-recheck.md) | New | release-1 | 1 New |
 | [F11.4 — Update tags from path](F11.4-update-tags-from-path.md) | New | release-1 | 1 New |
 | [F11.5 — Relocate plan and apply](F11.5-relocate-plan-apply.md) | Active | release-1 | 2 New · 1 Closed |

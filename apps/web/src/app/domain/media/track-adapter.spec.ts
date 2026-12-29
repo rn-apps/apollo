@@ -104,9 +104,10 @@ describe('track adapter', () => {
     expect(loaded?.quality.bitrateKbps).toBe(320);
     const caps = adapter.capabilities(target)();
     expect(Object.keys(caps)).toHaveLength(6);
-    for (const op of ['trim', 'replace', 'check'] as const) {
+    for (const op of ['trim', 'replace'] as const) {
       expect(caps[op]).toEqual({ available: false, reason: NOT_AVAILABLE_YET });
     }
+    expect(caps.check).toEqual({ available: true });
     expect(caps.tags).toEqual({ available: false, reason: WAITING_FOR_API });
     expect(caps.clean).toEqual({ available: false, reason: WAITING_FOR_API });
     expect(caps.artwork).toEqual({

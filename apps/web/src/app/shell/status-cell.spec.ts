@@ -277,7 +277,7 @@ describe('status cell', () => {
     expect(text(row('card-tracks'))).toBe('12,338 tracks');
     expect(href('card-tracks')).toBe('/library');
     expect(text(row('card-errors'))).toBe('2 errors');
-    expect(href('card-errors')).toBe('/settings');
+    expect(href('card-errors')).toBe('/errors');
     expect(text(row('card-version'))).toBe('apollo 1.2.3');
     expect(dialog()!.querySelector('app-beets-credit a')).not.toBeNull();
 

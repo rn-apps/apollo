@@ -13,6 +13,7 @@ import {
   RnfCommandPaletteTrigger,
   RnfToastStack,
 } from '@rn-forge/ng-tailwind';
+import { LiveState } from '../core/live/live-state';
 import { Viewport } from '../core/viewport';
 import { BottomBar } from './bottom-bar';
 import { navigationCommands, navigationIcon } from './commands';
@@ -41,6 +42,9 @@ export class Shell {
   protected readonly commandIcon = navigationIcon;
   protected readonly layout = inject(Viewport).layout;
   private readonly url = currentUrl();
+  private readonly live = inject(LiveState);
+  /** How many tracks fail a check; the tab bar badges them on Settings. */
+  protected readonly errors = computed(() => this.live.status()?.errors ?? 0);
   protected readonly tabs = computed(() => {
     const items = BUILT_SECTIONS.flatMap((section) => section.items);
     return TAB_HREFS.map((href) =>

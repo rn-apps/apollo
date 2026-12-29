@@ -6,6 +6,7 @@ import {
   artworkPut,
   cleanTagsCreate,
   PlanOut,
+  tracksCheck,
   tracksGet,
   tracksPatch,
 } from '../../api/client';
@@ -18,6 +19,7 @@ import {
 } from './adapter-common';
 import { trackArtworkUrl } from './artwork';
 import { artworkUrlCapability, mediaCapabilities } from './capabilities';
+import { toCheck } from './check-issues';
 import { TrackFields } from './fields';
 import {
   ApplyResult,
@@ -39,7 +41,7 @@ import { toPlan } from './plan';
 export { NOT_AVAILABLE_YET };
 
 /** The operations with no track route yet. */
-const PENDING: MediaOp[] = ['trim', 'replace', 'check'];
+const PENDING: MediaOp[] = ['trim', 'replace'];
 
 const notATrack = <T>(): Observable<T> =>
   throwError(() => new Error('Songs opens library tracks only'));
@@ -54,7 +56,9 @@ export class TrackMediaAdapter implements MediaAdapter {
   private readonly fields = inject(TrackFields);
   private readonly live = inject(LiveState);
   private readonly caps = computed<Capabilities>(() => {
-    const { tags, clean, artwork } = mediaCapabilities(this.live.status());
+    const { tags, clean, artwork, check } = mediaCapabilities(
+      this.live.status(),
+    );
     return {
       ...(Object.fromEntries(
         PENDING.map((op) => [
@@ -65,6 +69,7 @@ export class TrackMediaAdapter implements MediaAdapter {
       tags,
       clean,
       artwork,
+      check,
     };
   });
 
@@ -138,6 +143,13 @@ export class TrackMediaAdapter implements MediaAdapter {
         };
       }),
     );
+  }
+
+  check(target: MediaTarget): Observable<MediaItem['check']> {
+    if (target.kind !== 'track') return notATrack();
+    return from(
+      tracksCheck({ path: { track_id: target.id }, throwOnError: true }),
+    ).pipe(map((res) => toCheck(res.data)));
   }
 
   capabilities(target: MediaTarget): Signal<Capabilities> {

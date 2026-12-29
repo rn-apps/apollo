@@ -41,7 +41,9 @@ import {
   concat,
   defer,
   firstValueFrom,
+  map,
   of,
+  startWith,
   Subject,
   switchMap,
 } from 'rxjs';
@@ -88,6 +90,13 @@ export interface AlbumSave {
   albumId: string;
   jobId: string;
   trackId: number;
+}
+
+/** A check being loaded, loaded or failed. */
+interface CheckLoad {
+  check?: MediaItem['check'];
+  loading?: true;
+  failed?: true;
 }
 
 /** What the media editor panel is opened with. */
@@ -227,13 +236,14 @@ const SAVE_INVALIDATES: Record<MediaTarget['kind'], readonly ApolloKey[]> = {
           <div class="flex min-w-0 flex-col gap-1">
             <p>{{ head.artist }}</p>
             @if (item(); as item) {
+              @let shown = check() ?? item.check;
               <div class="flex flex-wrap items-center gap-2">
                 <rnf-status-badge
                   tone="neutral"
                   [label]="item.quality | quality" />
                 <app-check-badge
-                  [status]="item.check.status"
-                  [state]="item.check.state ?? null"
+                  [status]="shown.status"
+                  [state]="shown.state ?? null"
                   [missing]="missing()" />
                 @if (item.audioUrl !== null) {
                   @let previewLabel =
@@ -328,12 +338,18 @@ const SAVE_INVALIDATES: Record<MediaTarget['kind'], readonly ApolloKey[]> = {
               }
             </div>
             <div rnfTabPanel value="checks">
-              @if (item(); as item) {
-                @if (item.check.issues.length === 0) {
+              @if (checked()?.loading) {
+                <p>Checking…</p>
+              } @else if (checked()?.failed) {
+                <rnf-state-block tone="danger" live="assertive">
+                  <h3 rnfStateHeading>Could not check the file</h3>
+                </rnf-state-block>
+              } @else if (check(); as check) {
+                @if (check.issues.length === 0) {
                   <p>No check issues</p>
                 } @else {
                   <ul>
-                    @for (issue of item.check.issues; track $index) {
+                    @for (issue of check.issues; track $index) {
                       <li>{{ issue.message }}</li>
                     }
                   </ul>
@@ -519,6 +535,35 @@ export class MediaEditorPanel {
     { initialValue: null },
   );
 
+  private readonly checking = computed(() => this.tab() === 'checks');
+
+  /** The check loaded for the Checks tab; null where the item's own stands. */
+  protected readonly checked = toSignal(
+    toObservable(
+      computed(() => ({
+        target: this.target(),
+        n: this.reload(),
+        on: this.checking(),
+      })),
+    ).pipe(
+      switchMap(({ target: t, on }) => {
+        if (!on || t.kind === 'album' || t.kind === 'artist') return of(null);
+        const adapter = this.data.adapters[t.kind];
+        if (!adapter.check) return of(null);
+        return adapter.check(t).pipe(
+          map((check): CheckLoad => ({ check })),
+          catchError(() => of<CheckLoad>({ failed: true })),
+          startWith<CheckLoad>({ loading: true }),
+        );
+      }),
+    ),
+    { initialValue: null },
+  );
+
+  protected readonly check = computed(
+    () => this.checked()?.check ?? this.item()?.check,
+  );
+
   /** What the header shows. */
   protected readonly head = computed(() => {
     const artist = this.artist();
@@ -587,13 +632,12 @@ export class MediaEditorPanel {
   }
 
   protected readonly missing = computed(() => {
-    const item = this.item();
-    return item ? missingTags(item.check) : [];
+    const check = this.check();
+    return check ? missingTags(check) : [];
   });
 
   protected readonly pathMismatch = computed(
-    () =>
-      this.item()?.check.issues.some((i) => i.code === PATH_MISMATCH) ?? false,
+    () => this.check()?.issues.some((i) => i.code === PATH_MISMATCH) ?? false,
   );
 
   /** The reason a clean or tags-from-path action is disabled, or null. */

@@ -1,8 +1,9 @@
-import { Component } from '@angular/core';
+import { Component, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import { provideCommandRegistry } from '@rn-forge/ng/core';
 import { provideRnfToasts } from '@rn-forge/ng-tailwind';
+import { LiveState } from '../core/live/live-state';
 import { navigationCommands } from './commands';
 import { NAV_ITEMS } from './navigation';
 import { Shell } from './shell';
@@ -17,6 +18,15 @@ describe('command palette', () => {
         provideRouter([{ path: 'jobs', component: Blank }]),
         provideCommandRegistry({}),
         provideRnfToasts({ closeLabel: 'Dismiss' }),
+        {
+          provide: LiveState,
+          useValue: {
+            status: signal(null),
+            jobs: signal(new Map()),
+            connection: signal('open'),
+            lastFrames: signal(new Map()),
+          },
+        },
       ],
     });
     const fixture = TestBed.createComponent(Shell);

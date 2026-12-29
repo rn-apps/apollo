@@ -379,6 +379,13 @@ export const PLAY_ALL_LIMIT = 500;
                         {{ artist }}
                       </div>
                     }
+                    @if (phone() && row.findings) {
+                      <div class="flex flex-wrap gap-1">
+                        @for (finding of row.findings; track $index) {
+                          <rnf-status-badge tone="danger" [label]="finding" />
+                        }
+                      </div>
+                    }
                   </div>
                   @if (filled(row.values['format']); as format) {
                     <rnf-status-badge
@@ -399,6 +406,12 @@ export const PLAY_ALL_LIMIT = 500;
                   [limit]="2"
                   [choosable]="true"
                   (choose)="url.missing.set($event)" />
+              } @else if (col.cell === 'findings' && row.findings) {
+                <div class="flex min-w-0 flex-wrap gap-1">
+                  @for (finding of row.findings; track $index) {
+                    <rnf-status-badge tone="danger" [label]="finding" />
+                  }
+                </div>
               } @else if (value === null || value === undefined) {
                 {{ missing }}
               } @else {

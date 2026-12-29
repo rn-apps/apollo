@@ -8,6 +8,8 @@ export interface MediaRow {
   /** A staged file's check state, and the required tags it lacks. */
   state?: MediaItem['check']['state'];
   missing?: readonly MissingTag[];
+  /** What fails a library track's checks, in words. */
+  findings?: readonly string[];
 }
 
 /** A route's own exact-value filters, by parameter name. */

@@ -87,16 +87,18 @@ describe('columns', () => {
     const artist = { label: 'Artist', term: 'artist+' };
     const album = { label: 'Album', term: 'album+' };
     const longest = { label: 'Longest first', term: 'length-' };
+    const library = [
+      none,
+      title,
+      artist,
+      album,
+      { label: 'Newest first', term: 'year-' },
+      { label: 'Oldest first', term: 'year+' },
+      longest,
+    ];
     expect(SORT_ORDERS).toEqual({
-      library: [
-        none,
-        title,
-        artist,
-        album,
-        { label: 'Newest first', term: 'year-' },
-        { label: 'Oldest first', term: 'year+' },
-        longest,
-      ],
+      library,
+      errors: library,
       album: [none, title, artist, longest],
       inbox: [none, title, album, longest],
     });

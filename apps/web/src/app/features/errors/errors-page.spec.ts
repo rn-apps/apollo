@@ -1,0 +1,293 @@
+import { TestbedHarnessEnvironment } from '@angular/cdk/testing/testbed';
+import { provideHttpClient } from '@angular/common/http';
+import {
+  HttpTestingController,
+  provideHttpClientTesting,
+} from '@angular/common/http/testing';
+import { ApplicationInitStatus, signal } from '@angular/core';
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { provideRouter, Router } from '@angular/router';
+import { RouterTestingHarness } from '@angular/router/testing';
+import {
+  provideCommandRegistry,
+  provideRnForgeCoreConfig,
+} from '@rn-forge/ng/core';
+import { provideRnfToasts } from '@rn-forge/ng-tailwind';
+import { GridHarness } from '@rn-forge/ng-tailwind/testing';
+import type {
+  ErrorOut,
+  ErrorSummaryOut,
+  TrackCheckOut,
+} from '../../api/client';
+import { provideApiClient } from '../../core/api-client';
+import type { StatusFrame } from '../../core/live/frames';
+import { LiveState } from '../../core/live/live-state';
+import { trackEditorProviders } from '../../domain/media-editor/track-editor-providers';
+import { provideCheckedDetails } from './errors-details';
+import { ErrorsPage } from './errors-page';
+
+const check = (extra: Partial<TrackCheckOut> = {}): TrackCheckOut => ({
+  ok: false,
+  failedChecks: ['tag_check'],
+  error: null,
+  missing: [],
+  inconsistent: {},
+  leftovers: [],
+  expectedPath: null,
+  ...extra,
+});
+
+const e1: ErrorOut = {
+  track: { id: 1, path: '/m/1.flac', title: 'One', album: 'First' },
+  check: check({
+    missing: ['genres', 'language'],
+    inconsistent: { album: ['First', 'Frist'] },
+  }),
+  rules: ['missing-tags', 'path-mismatch'],
+};
+const e2: ErrorOut = {
+  track: { id: 2, path: '/m/2.flac', title: 'Two' },
+  check: check({ failedChecks: ['file_missing'] }),
+  rules: ['file-missing'],
+};
+const e3: ErrorOut = {
+  track: { id: 3, path: '/m/3.flac', title: 'Three' },
+  check: check({ failedChecks: ['tag_check', 'audio_probe'] }),
+  rules: ['unreadable', 'audio'],
+};
+
+const summary: ErrorSummaryOut = {
+  total: 3,
+  checked: 1200,
+  stale: 2,
+  checkedAt: new Date(Date.now() - 2 * 3600 * 1000).toISOString(),
+  rules: {
+    'missing-tags': 1,
+    'path-mismatch': 1,
+    unreadable: 1,
+    'file-missing': 1,
+    audio: 1,
+  },
+};
+
+const isList = (r: { method: string; url: string }) =>
+  r.method === 'GET' && /\/v1\/errors(\?|$)/.test(r.url);
+const isSummary = (r: { url: string }) => r.url.endsWith('/v1/errors/summary');
+
+const live = {
+  status: signal<StatusFrame | null>({
+    worker: { state: 'running', held: 0 },
+    capabilities: { library_mutation: { available: true, reason: null } },
+  }),
+  lastFrames: signal(new Map()),
+  jobs: signal(new Map()),
+};
+
+describe('errors page', () => {
+  let http: HttpTestingController;
+  const width = window.innerWidth;
+
+  const setWidth = (value: number) => {
+    Object.defineProperty(window, 'innerWidth', {
+      configurable: true,
+      value,
+    });
+    window.dispatchEvent(new Event('resize'));
+  };
+
+  beforeAll(() => {
+    HTMLElement.prototype.scrollTo ??= () => undefined;
+  });
+
+  beforeEach(async () => {
+    localStorage.clear();
+    setWidth(1280);
+    TestBed.configureTestingModule({
+      providers: [
+        provideRouter([
+          {
+            path: 'errors',
+            component: ErrorsPage,
+            providers: [...trackEditorProviders(), provideCheckedDetails()],
+          },
+        ]),
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        ...provideApiClient(),
+        provideCommandRegistry({}),
+        provideRnfToasts({ closeLabel: 'Dismiss' }),
+        provideRnForgeCoreConfig({ appName: 'apollo' }),
+        { provide: LiveState, useValue: live },
+      ],
+    });
+    await TestBed.inject(ApplicationInitStatus).donePromise;
+    http = TestBed.inject(HttpTestingController);
+  });
+
+  afterEach(() => setWidth(width));
+
+  const settle = async (fixture: ComponentFixture<unknown>) => {
+    for (let i = 0; i < 4; i++) {
+      fixture.detectChanges();
+      await fixture.whenStable();
+    }
+    await new Promise((r) => setTimeout(r));
+    fixture.detectChanges();
+  };
+
+  const page = (items: ErrorOut[]) => ({
+    items,
+    nextPageToken: null,
+    totalSize: items.length,
+  });
+
+  const open = async (items = [e1, e2, e3], body = summary) => {
+    const harness = await RouterTestingHarness.create();
+    const el = harness.fixture.nativeElement as HTMLElement;
+    el.style.cssText = 'height: 400px; display: block';
+    await harness.navigateByUrl('/errors', ErrorsPage);
+    await settle(harness.fixture);
+    http.expectOne(isSummary).flush(body);
+    http.expectOne(isList).flush(page(items));
+    await settle(harness.fixture);
+    const grid = await TestbedHarnessEnvironment.harnessForFixture(
+      harness.fixture,
+      GridHarness,
+    );
+    return { harness, el, grid };
+  };
+
+  /** Answers every pending track, check and field request. */
+  const answerTrack = async (harness: RouterTestingHarness) => {
+    await new Promise((r) => setTimeout(r, 200));
+    await settle(harness.fixture);
+    for (const req of http.match((r) => r.url.endsWith('/v1/tracks/1'))) {
+      req.flush(e1.track);
+    }
+    for (const req of http.match((r) => r.url.endsWith('/v1/tracks/1/check'))) {
+      req.flush(e1.check);
+    }
+    for (const req of http.match((r) => r.url.includes('/v1/fields'))) {
+      req.flush({ items: [] });
+    }
+    await settle(harness.fixture);
+  };
+
+  const issues = (root: Element) =>
+    Array.from(root.querySelectorAll('li')).map((li) => li.textContent?.trim());
+
+  const expected = [
+    'Missing Genre',
+    'Missing Language',
+    'Path disagrees: Album',
+  ];
+
+  const text = (el: Element | null) =>
+    el?.textContent?.replace(/\s+/g, ' ').trim();
+
+  it('S11.2.2: list', async () => {
+    const { el, grid } = await open();
+    expect(el.querySelector('h1')?.textContent?.trim()).toBe('Errors');
+    expect((await grid.getHeaders()).map((h) => h.trim())).toEqual([
+      'Title',
+      'Album',
+      'Format',
+      'Path',
+      'Failures',
+    ]);
+    const rows = await grid.getRows();
+    const failures = await Promise.all(
+      rows.map(async (row) => (await row.getCellTexts())[4]),
+    );
+    expect(failures[0]).toContain('Missing genres, language');
+    expect(failures[0]).toContain('Path mismatch album');
+    expect(failures[1]).toContain('File missing');
+    expect(failures[2]).toContain('Tags unreadable');
+    expect(failures[2]).toContain('Audio cannot be decoded');
+  });
+
+  it('S11.2.2: summary', async () => {
+    const { harness, el } = await open();
+    expect(text(el.querySelector('[data-testid=errors-summary]'))).toBe(
+      '3 failing · 1,200 checked · 2 stale · last validated 2 h ago',
+    );
+    const segments = () =>
+      Array.from(el.querySelectorAll('rnf-segmented-control label'));
+    expect(segments().map(text)).toEqual([
+      'All 3',
+      'Missing tags 1',
+      'Path mismatch 1',
+      'Unreadable 1',
+      'File missing 1',
+      'Audio 1',
+    ]);
+
+    segments()[2].querySelector('input')!.click();
+    await settle(harness.fixture);
+    const narrowed = http.expectOne(isList);
+    expect(
+      new URL(narrowed.request.urlWithParams, 'http://x').searchParams.get(
+        'rule',
+      ),
+    ).toBe('path-mismatch');
+    expect(TestBed.inject(Router).url).toContain('rule=path-mismatch');
+    narrowed.flush(page([]));
+    await settle(harness.fixture);
+    expect(text(el.querySelector('[data-testid=workspace-empty]'))).toBe(
+      'No tracks match',
+    );
+    expect(el.querySelector('[data-testid=workspace-empty-hint]')).toBeNull();
+
+    segments()[0].querySelector('input')!.click();
+    await settle(harness.fixture);
+    http.expectOne(isList).flush(page([e1]));
+    await settle(harness.fixture);
+    expect(TestBed.inject(Router).url).not.toContain('rule=');
+  });
+
+  it('S11.2.2: empty', async () => {
+    const { el } = await open([], {
+      total: 0,
+      checked: 0,
+      stale: 0,
+      checkedAt: null,
+      rules: {},
+    });
+    expect(text(el.querySelector('[data-testid=workspace-empty]'))).toBe(
+      'No blocking errors',
+    );
+    expect(text(el.querySelector('[data-testid=workspace-empty-hint]'))).toBe(
+      'Indexed tracks pass tag, file, and audio checks.',
+    );
+    expect(text(el.querySelector('[data-testid=errors-summary]'))).toBe(
+      'Not yet checked. No validation sweep has run — start a scan to populate results.',
+    );
+  });
+
+  it('S11.2.2: panel', async () => {
+    const { harness, el, grid } = await open();
+    await (await grid.getRows())[0].clickCell(1);
+    await settle(harness.fixture);
+    await answerTrack(harness);
+    expect(issues(el.querySelector('app-details-panel')!)).toEqual(expected);
+  });
+
+  it('S11.2.2: checks tab', async () => {
+    const { harness, grid } = await open();
+    await (await grid.getRows())[0].doubleClickCell(1);
+    await settle(harness.fixture);
+    await answerTrack(harness);
+    const drawer = document.body.querySelector('app-media-editor-panel')!;
+    const tab = Array.from(
+      drawer.querySelectorAll<HTMLButtonElement>('[role=tab]'),
+    ).find((b) => b.textContent?.trim() === 'Checks')!;
+    expect(tab.getAttribute('aria-disabled')).not.toBe('true');
+    expect(tab.disabled).toBe(false);
+    tab.click();
+    await settle(harness.fixture);
+    expect(drawer.textContent).toContain('Checking…');
+    await answerTrack(harness);
+    expect(issues(drawer)).toEqual(expected);
+    expect(drawer.textContent).toContain('Check errors');
+  });
+});

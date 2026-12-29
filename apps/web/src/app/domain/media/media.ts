@@ -147,6 +147,8 @@ export interface ArtworkAdapter<T extends EditorTarget> {
 export interface MediaAdapter extends ArtworkAdapter<MediaTarget> {
   load(target: MediaTarget): Observable<MediaItem>;
   capabilities(target: MediaTarget): Signal<Capabilities>;
+  /** The target's check result, where `load` does not carry it. */
+  check?(target: MediaTarget): Observable<MediaItem['check']>;
   /** The quality of a replacement candidate. */
   probe(target: MediaTarget, source: ReplaceSource): Observable<MediaQuality>;
   saveTags(
