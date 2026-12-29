@@ -8,20 +8,29 @@ from typing import Annotated, Literal
 from fastapi import APIRouter, Query, Request
 from pydantic import field_validator
 from rn_forge.commons.fs.documents import JsonUtils
-from rn_forge.web import NotFound, ValidationFailed, WireModel
+from rn_forge.web import DomainConflict, NotFound, ValidationFailed, WireModel
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from apollo_api.index.annotations import annotation_key
 from apollo_api.platform.errors import WriteFailedError
+from apollo_api.platform.settings import get_settings
 from apollo_api.workflows.annotation_rows import (
     GROUP_TYPES,
+    KEY_COLUMNS,
     Kind,
     Row,
+    display_name,
     label,
     load_row,
     ref,
 )
-from apollo_api.workflows.annotations import change_row
+from apollo_api.workflows.annotations import (
+    OrphanOut,
+    Strategy,
+    change_row,
+    orphans,
+    plan_relink,
+)
 from apollo_api.workflows.audit import AuditBatch
 from apollo_api.workflows.models import AlbumAnnotation, ArtistAnnotation
 from apollo_api.workflows.plans import (
@@ -130,6 +139,39 @@ class AnnotationApplyOut(WireModel):
     batch_id: str
 
 
+class OrphansOut(WireModel):
+    """Every annotation that matches nothing in the library."""
+
+    items: list[OrphanOut]
+
+
+class RelinkIn(WireModel):
+    """Which annotation to move where; a dry run unless `dry_run` is false."""
+
+    kind: Kind
+    from_key: str
+    to_key: str
+    strategy: Strategy | None = None
+    dry_run: bool = True
+    plan_token: str | None = None
+
+
+def _item(kind: Kind, current: Row | None, after: Row | None) -> PlanItemOut:
+    """List the editable fields that turning `current` into `after` changes."""
+    defaults = _ARTIST_DEFAULTS if kind == "artist" else _ALBUM_DEFAULTS
+    old: dict[str, TagValue] = {**defaults, **(current or {})}
+    new: dict[str, TagValue] = {**defaults, **(after or {})}
+    changed = [name for name in defaults if old[name] != new[name]]
+    row = after if current is None else current
+    assert row is not None
+    return PlanItemOut(
+        id=0,
+        path=label(kind, row),
+        before={name: old[name] for name in changed},
+        after={name: new[name] for name in changed},
+    )
+
+
 def _plan(
     op: str,
     kind: Kind,
@@ -139,24 +181,8 @@ def _plan(
     after: Row | None,
 ) -> PlanOut:
     """Plan turning `current` into `after`, listing only the changed editable fields."""
-    defaults = _ARTIST_DEFAULTS if kind == "artist" else _ALBUM_DEFAULTS
-    old: dict[str, TagValue] = {**defaults, **(current or {})}
-    new: dict[str, TagValue] = {**defaults, **(after or {})}
-    changed = [name for name in defaults if old[name] != new[name]]
-    row = after if after is not None else current
-    assert row is not None
-    items = (
-        [
-            PlanItemOut(
-                id=0,
-                path=label(kind, row),
-                before={name: old[name] for name in changed},
-                after={name: new[name] for name in changed},
-            )
-        ]
-        if changed or after is None
-        else []
-    )
+    item = _item(kind, current, after)
+    items = [item] if item.after or after is None else []
     state = TargetState(
         0, ref(kind, key), 0, JsonUtils.serialize(current, sort_keys=True)
     )
@@ -182,6 +208,71 @@ async def _apply(
             error = await change_row(
                 batch, sessions=sessions, kind=kind, before=before, after=after
             )
+    if error is not None:
+        raise WriteFailedError("the annotation could not be written")
+    return AnnotationApplyOut(batch_id=batch.id)
+
+
+@router.get("/orphans", operation_id="annotationsOrphans")
+async def list_orphans(request: Request) -> OrphansOut:
+    """List the annotations that match nothing, with the closest current names."""
+    found = await orphans(
+        request.app.state.sessions, request.app.state.library, get_settings()
+    )
+    return OrphansOut(items=found)
+
+
+@router.post("/relink", operation_id="annotationsRelink")
+async def relink_annotation(
+    request: Request, body: RelinkIn
+) -> PlanOut | AnnotationApplyOut:
+    """Dry-run moving an annotation onto a current name, or apply the plan."""
+    sessions: async_sessionmaker[AsyncSession] = request.app.state.sessions
+    kind = body.kind
+    relink = await plan_relink(
+        sessions,
+        request.app.state.library,
+        get_settings(),
+        kind=kind,
+        from_key=annotation_key(body.from_key),
+        to_key=annotation_key(body.to_key),
+        strategy=body.strategy,
+    )
+    items: list[PlanItemOut] = []
+    for before, after in relink.changes:
+        item = _item(kind, before, after)
+        column = KEY_COLUMNS[kind]
+        if after is not None and after[column] != before[column]:
+            item.before["name"] = display_name(kind, before)
+            item.after["name"] = display_name(kind, after)
+        items.append(item)
+    source = relink.source
+    state = TargetState(
+        0,
+        ref(kind, str(source[KEY_COLUMNS[kind]])),
+        0,
+        JsonUtils.serialize([source, relink.target], sort_keys=True),
+    )
+    plan = PlanOut(
+        items=items,
+        refusals=relink.refusals,
+        affected=len(items),
+        truncated=False,
+        plan_token=plan_token("annotations.relink", body.model_dump(), [state]),
+    )
+    if body.dry_run:
+        return plan
+    require_plan_token(plan.plan_token, body.plan_token)
+    if plan.refusals:
+        raise DomainConflict("{}", plan.refusals[0].message)
+    error: str | None = None
+    async with AuditBatch(sessions) as batch:
+        for before, after in relink.changes:
+            error = await change_row(
+                batch, sessions=sessions, kind=kind, before=before, after=after
+            )
+            if error is not None:
+                break
     if error is not None:
         raise WriteFailedError("the annotation could not be written")
     return AnnotationApplyOut(batch_id=batch.id)

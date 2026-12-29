@@ -1567,6 +1567,8 @@ export type JobSubmitted = {
  */
 export type JobType = 'scan' | 'relocate' | 'bulk_edit' | 'download' | 'replace' | 'apple_sync' | 'intake' | 'artwork' | 'check' | 'apple_stats' | 'trim' | 'undo' | 'inbox_promote';
 
+export type Kind = 'artist' | 'album';
+
 export type Operation = ({
     op: 'set';
 } & SetOp) | ({
@@ -1578,6 +1580,45 @@ export type Operation = ({
 } & RemoveOp) | ({
     op: 'replace';
 } & ReplaceOp);
+
+/**
+ * OrphanOut
+ *
+ * An annotation that matches nothing in the library.
+ */
+export type OrphanOut = {
+    /**
+     * Annotation
+     */
+    annotation: {
+        [key: string]: TagValue;
+    };
+    /**
+     * Key
+     */
+    key: string;
+    kind: Kind;
+    /**
+     * Name
+     */
+    name: string;
+    /**
+     * Suggestions
+     */
+    suggestions: Array<SuggestionOut>;
+};
+
+/**
+ * OrphansOut
+ *
+ * Every annotation that matches nothing in the library.
+ */
+export type OrphansOut = {
+    /**
+     * Items
+     */
+    items: Array<OrphanOut>;
+};
 
 /**
  * Page[AlbumOut]
@@ -2361,6 +2402,32 @@ export type RefusalOut = {
 };
 
 /**
+ * RelinkIn
+ *
+ * Which annotation to move where; a dry run unless `dry_run` is false.
+ */
+export type RelinkIn = {
+    /**
+     * Dryrun
+     */
+    dryRun?: boolean;
+    /**
+     * Fromkey
+     */
+    fromKey: string;
+    kind: Kind;
+    /**
+     * Plantoken
+     */
+    planToken?: string | null;
+    strategy?: Strategy | null;
+    /**
+     * Tokey
+     */
+    toKey: string;
+};
+
+/**
  * RelocateApplyIn
  *
  * The previewed scope and the token its plan returned.
@@ -2649,6 +2716,32 @@ export type StatusOut = {
      */
     version: string;
     worker: WorkerOut;
+};
+
+export type Strategy = 'keep_target' | 'keep_source' | 'merge';
+
+/**
+ * SuggestionOut
+ *
+ * A current name close to an orphan's.
+ */
+export type SuggestionOut = {
+    /**
+     * Annotated
+     */
+    annotated: boolean;
+    /**
+     * Key
+     */
+    key: string;
+    /**
+     * Name
+     */
+    name: string;
+    /**
+     * Score
+     */
+    score: number;
 };
 
 export type TagValue = string | number | boolean | Array<string> | null;
@@ -3919,6 +4012,162 @@ export type AnnotationsArtistSaveResponses = {
 };
 
 export type AnnotationsArtistSaveResponse = AnnotationsArtistSaveResponses[keyof AnnotationsArtistSaveResponses];
+
+export type AnnotationsOrphansData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/v1/annotations/orphans';
+};
+
+export type AnnotationsOrphansErrors = {
+    /**
+     * Bad Request
+     */
+    400: ProblemDetail;
+    /**
+     * Unauthorized
+     */
+    401: ProblemDetail;
+    /**
+     * Forbidden
+     */
+    403: ProblemDetail;
+    /**
+     * Not Found
+     */
+    404: ProblemDetail;
+    /**
+     * Conflict
+     */
+    409: ProblemDetail;
+    /**
+     * Precondition Failed
+     */
+    412: ProblemDetail;
+    /**
+     * Content Too Large
+     */
+    413: ProblemDetail;
+    /**
+     * Unsupported Media Type
+     */
+    415: ProblemDetail;
+    /**
+     * Unprocessable Content
+     */
+    422: ProblemDetail;
+    /**
+     * Precondition Required
+     */
+    428: ProblemDetail;
+    /**
+     * Too Many Requests
+     */
+    429: ProblemDetail;
+    /**
+     * Internal Server Error
+     */
+    500: ProblemDetail;
+    /**
+     * Bad Gateway
+     */
+    502: ProblemDetail;
+    /**
+     * Service Unavailable
+     */
+    503: ProblemDetail;
+};
+
+export type AnnotationsOrphansError = AnnotationsOrphansErrors[keyof AnnotationsOrphansErrors];
+
+export type AnnotationsOrphansResponses = {
+    /**
+     * Successful Response
+     */
+    200: OrphansOut;
+};
+
+export type AnnotationsOrphansResponse = AnnotationsOrphansResponses[keyof AnnotationsOrphansResponses];
+
+export type AnnotationsRelinkData = {
+    body: RelinkIn;
+    path?: never;
+    query?: never;
+    url: '/v1/annotations/relink';
+};
+
+export type AnnotationsRelinkErrors = {
+    /**
+     * Bad Request
+     */
+    400: ProblemDetail;
+    /**
+     * Unauthorized
+     */
+    401: ProblemDetail;
+    /**
+     * Forbidden
+     */
+    403: ProblemDetail;
+    /**
+     * Not Found
+     */
+    404: ProblemDetail;
+    /**
+     * Conflict
+     */
+    409: ProblemDetail;
+    /**
+     * Precondition Failed
+     */
+    412: ProblemDetail;
+    /**
+     * Content Too Large
+     */
+    413: ProblemDetail;
+    /**
+     * Unsupported Media Type
+     */
+    415: ProblemDetail;
+    /**
+     * Unprocessable Content
+     */
+    422: ProblemDetail;
+    /**
+     * Precondition Required
+     */
+    428: ProblemDetail;
+    /**
+     * Too Many Requests
+     */
+    429: ProblemDetail;
+    /**
+     * Internal Server Error
+     */
+    500: ProblemDetail;
+    /**
+     * Bad Gateway
+     */
+    502: ProblemDetail;
+    /**
+     * Service Unavailable
+     */
+    503: ProblemDetail;
+};
+
+export type AnnotationsRelinkError = AnnotationsRelinkErrors[keyof AnnotationsRelinkErrors];
+
+export type AnnotationsRelinkResponses = {
+    /**
+     * Response Annotationsrelink
+     *
+     * Successful Response
+     */
+    200: PlanOut | AnnotationApplyOut;
+};
+
+export type AnnotationsRelinkResponse = AnnotationsRelinkResponses[keyof AnnotationsRelinkResponses];
 
 export type AnnotationsDeleteData = {
     body?: never;

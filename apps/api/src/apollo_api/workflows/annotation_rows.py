@@ -32,11 +32,16 @@ def ref(kind: Kind, key: str) -> str:
     return f"annotation:{kind}:{key}"
 
 
+def display_name(kind: Kind, row: Row) -> str:
+    """Return the name of the artist or album an annotation is about."""
+    if kind == "artist":
+        return str(row["display_name"])
+    return f"{row['albumartist']} — {row['album']}"
+
+
 def label(kind: Kind, row: Row) -> str:
     """Return how a plan names an annotation."""
-    if kind == "artist":
-        return f"Artist: {row['display_name']}"
-    return f"Album: {row['albumartist']} — {row['album']}"
+    return f"{kind.title()}: {display_name(kind, row)}"
 
 
 async def load_row(
@@ -45,13 +50,24 @@ async def load_row(
     """Return the annotation's row, or None."""
     async with sessions() as session:
         found = await session.get(_MODELS[kind], key)
-        if found is None:
-            return None
-        row: Row = {
-            column.key: getattr(found, column.key)
-            for column in _MODELS[kind].__table__.columns
-            if column.key != "updated_at"
-        }
+        return None if found is None else _row(found)
+
+
+async def load_rows(
+    sessions: async_sessionmaker[AsyncSession], kind: Kind
+) -> list[Row]:
+    """Return the row of every annotation of the kind."""
+    async with sessions() as session:
+        found = (await session.execute(select(_MODELS[kind]))).scalars()
+        return [_row(model) for model in found]
+
+
+def _row(found: ArtistAnnotation | AlbumAnnotation) -> Row:
+    row: Row = {
+        column.key: getattr(found, column.key)
+        for column in found.__table__.columns
+        if column.key != "updated_at"
+    }
     if isinstance(artist_type := row.get("artist_type"), ArtistType):
         row["artist_type"] = artist_type.value
     return row
