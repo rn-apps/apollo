@@ -169,6 +169,10 @@ function fakeAlbums() {
           : of(items[id]);
       }),
     capabilities,
+    artworkFromUrl: signal({ available: true }),
+    setArtwork: vi.fn((_t: unknown, _s: unknown, dryRun: boolean) =>
+      of(dryRun ? plan : { jobId: 'j1' }),
+    ) as unknown as AlbumAdapter['setArtwork'],
     bulk: {
       common: () => Promise.resolve(common),
       apply,

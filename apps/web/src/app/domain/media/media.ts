@@ -123,8 +123,23 @@ export interface TrimRange {
 
 export type ReplaceSource = { path: string } | { url: string };
 
+/** New artwork from a file or a URL; null removes it. */
+export type ArtworkSource = { file: File } | { url: string } | null;
+
+export interface ArtworkAdapter<T extends EditorTarget> {
+  /** Whether artwork may be fetched from a URL, and why not. */
+  readonly artworkFromUrl: Signal<Capability>;
+  setArtwork(target: T, source: ArtworkSource, dryRun: true): Observable<Plan>;
+  setArtwork(
+    target: T,
+    source: ArtworkSource,
+    dryRun: false,
+    token: string,
+  ): Observable<ApplyResult>;
+}
+
 /** Everything the editor does to one target goes through its adapter. */
-export interface MediaAdapter {
+export interface MediaAdapter extends ArtworkAdapter<MediaTarget> {
   load(target: MediaTarget): Observable<MediaItem>;
   capabilities(target: MediaTarget): Signal<Capabilities>;
   /** The quality of a replacement candidate. */

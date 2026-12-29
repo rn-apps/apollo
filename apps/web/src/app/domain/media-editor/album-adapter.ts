@@ -4,6 +4,7 @@ import {
   Injectable,
   InjectionToken,
   Signal,
+  signal,
 } from '@angular/core';
 import { defer, from, Observable } from 'rxjs';
 import {
@@ -17,7 +18,16 @@ import { BulkAdapter } from '../bulk-edit/bulk';
 import { TrackBulkAdapter } from '../bulk-edit/track-bulk-adapter';
 import { trackArtworkUrl } from '../media/artwork';
 import { mediaCapabilities } from '../media/capabilities';
-import { Capabilities, MediaTarget } from '../media/media';
+import { NOT_AVAILABLE_YET, unavailable } from '../media/adapter-common';
+import {
+  ApplyResult,
+  ArtworkAdapter,
+  ArtworkSource,
+  Capabilities,
+  Capability,
+  MediaTarget,
+  Plan,
+} from '../media/media';
 
 /** One album as the editor shows it. */
 export interface AlbumItem {
@@ -32,7 +42,10 @@ export interface AlbumItem {
 }
 
 /** Everything the editor does to an album goes through its adapter. */
-export interface AlbumAdapter {
+export interface AlbumAdapter extends ArtworkAdapter<{
+  kind: 'album';
+  id: string;
+}> {
   load(id: string): Observable<AlbumItem>;
   readonly capabilities: Signal<Capabilities>;
   readonly bulk: BulkAdapter;
@@ -69,6 +82,26 @@ export class ApiAlbumAdapter implements AlbumAdapter {
       reason: 'Tags are cleaned one track at a time',
     },
   }));
+
+  readonly artworkFromUrl = signal<Capability>({
+    available: false,
+    reason: NOT_AVAILABLE_YET,
+  }).asReadonly();
+
+  setArtwork(
+    t: { kind: 'album'; id: string },
+    s: ArtworkSource,
+    dryRun: true,
+  ): Observable<Plan>;
+  setArtwork(
+    t: { kind: 'album'; id: string },
+    s: ArtworkSource,
+    dryRun: false,
+    token: string,
+  ): Observable<ApplyResult>;
+  setArtwork(): Observable<Plan | ApplyResult> {
+    return unavailable();
+  }
 
   load(id: string): Observable<AlbumItem> {
     return defer(() => from(this.fetch(id)));

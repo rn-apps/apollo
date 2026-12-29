@@ -17,7 +17,9 @@ import { inboxArtworkUrl } from './artwork';
 import { TrackFields } from './fields';
 import {
   ApplyResult,
+  ArtworkSource,
   Capabilities,
+  Capability,
   FieldDescriptor,
   MediaAdapter,
   MediaItem,
@@ -106,6 +108,22 @@ function toCheck(
 export class InboxMediaAdapter implements MediaAdapter {
   private readonly fields = inject(TrackFields);
   private readonly caps = signal(CAPABILITIES).asReadonly();
+
+  readonly artworkFromUrl = signal<Capability>({
+    available: false,
+    reason: NOT_AVAILABLE_YET,
+  }).asReadonly();
+
+  setArtwork(t: MediaTarget, s: ArtworkSource, dryRun: true): Observable<Plan>;
+  setArtwork(
+    t: MediaTarget,
+    s: ArtworkSource,
+    dryRun: false,
+    token: string,
+  ): Observable<ApplyResult>;
+  setArtwork(): Observable<Plan | ApplyResult> {
+    return unavailable();
+  }
 
   load(target: MediaTarget): Observable<MediaItem> {
     const path = pathOf(target);

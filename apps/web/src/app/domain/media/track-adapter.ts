@@ -1,4 +1,4 @@
-import { computed, inject, Injectable, Signal } from '@angular/core';
+import { computed, inject, Injectable, Signal, signal } from '@angular/core';
 import { defer, forkJoin, from, map, Observable, throwError } from 'rxjs';
 import {
   ApplyOut,
@@ -19,7 +19,9 @@ import { mediaCapabilities } from './capabilities';
 import { TrackFields } from './fields';
 import {
   ApplyResult,
+  ArtworkSource,
   Capabilities,
+  Capability,
   MediaAdapter,
   MediaItem,
   MediaOp,
@@ -62,6 +64,22 @@ export class TrackMediaAdapter implements MediaAdapter {
       clean,
     };
   });
+
+  readonly artworkFromUrl = signal<Capability>({
+    available: false,
+    reason: NOT_AVAILABLE_YET,
+  }).asReadonly();
+
+  setArtwork(t: MediaTarget, s: ArtworkSource, dryRun: true): Observable<Plan>;
+  setArtwork(
+    t: MediaTarget,
+    s: ArtworkSource,
+    dryRun: false,
+    token: string,
+  ): Observable<ApplyResult>;
+  setArtwork(): Observable<Plan | ApplyResult> {
+    return unavailable();
+  }
 
   load(target: MediaTarget): Observable<MediaItem> {
     if (target.kind !== 'track') return notATrack();

@@ -51,10 +51,11 @@ import type { ApolloKey } from '../../core/live/invalidation-keys';
 import { Viewport } from '../../core/viewport';
 import { BulkOperation } from '../bulk-edit/bulk';
 import { DryRunFlow, DryRunRequest } from '../dry-run/dry-run-flow';
-import { Artwork } from '../media/artwork';
+import { Artwork, inboxArtworkUrl, trackArtworkUrl } from '../media/artwork';
 import { CheckBadge, missingTags } from '../media/check-badge';
 import {
   ApplyResult,
+  ArtworkSource,
   Capabilities,
   EditorTarget,
   MediaAdapter,
@@ -72,6 +73,7 @@ import { PlayIcon } from '../player/play-icon';
 import { Player } from '../player/player';
 import { AlbumAdapter } from './album-adapter';
 import { AlbumForm } from './album-form';
+import { ArtworkPicker } from './artwork-picker';
 import { MediaReplaceForm } from './replace-form';
 import { MediaTagsForm } from './tags-form';
 import { MediaTrimForm } from './trim-form';
@@ -133,6 +135,7 @@ const SAVE_INVALIDATES: Record<MediaTarget['kind'], readonly ApolloKey[]> = {
   imports: [
     AlbumForm,
     Artwork,
+    ArtworkPicker,
     CheckBadge,
     MediaReplaceForm,
     MediaTagsForm,
@@ -249,7 +252,16 @@ const SAVE_INVALIDATES: Record<MediaTarget['kind'], readonly ApolloKey[]> = {
               (jobEnded)="jobEnded($event)" />
           }
         </div>
-        <div rnfTabPanel value="artwork"></div>
+        <div rnfTabPanel value="artwork">
+          @if (tab() === 'artwork' && head()) {
+            <app-artwork-picker
+              [url]="pickerUrl()"
+              [fromUrl]="artworkAdapter().artworkFromUrl()"
+              [removable]="!isAlbum()"
+              [disabled]="dirty() || saving()"
+              (picked)="setArtwork($event)" />
+          }
+        </div>
         @if (!isAlbum()) {
           <div rnfTabPanel value="trim">
             @if (item(); as item) {
@@ -455,6 +467,22 @@ export class MediaEditorPanel {
 
   /** What the header shows. */
   protected readonly head = computed(() => this.item() ?? this.album());
+
+  /**
+   * The open target's picture; its endpoint even where it has none, so that an
+   * Undo asks again. Null for an album with no tracks.
+   */
+  protected readonly pickerUrl = computed(() => {
+    const head = this.head();
+    if (head === null) return null;
+    if (head.artworkUrl !== null) return head.artworkUrl;
+    const target =
+      'tracks' in head ? (head.tracks[0] ?? null) : (head.target ?? null);
+    if (target === null) return null;
+    return target.kind === 'inbox'
+      ? inboxArtworkUrl(target.path, undefined)
+      : trackArtworkUrl(target.id, undefined);
+  });
 
   /** Whether the player is playing the open item. */
   protected readonly previewing = computed(
@@ -672,6 +700,46 @@ export class MediaEditorPanel {
     );
   }
 
+  protected setArtwork(source: ArtworkSource): Promise<void> {
+    const title = source === null ? 'Remove artwork' : 'Replace artwork';
+    if (this.isAlbum()) return this.setAlbumArtwork(title, source);
+    const target = this.single();
+    const adapter = this.data.adapters[target.kind];
+    return this.apply(
+      title,
+      () => firstValueFrom(adapter.setArtwork(target, source, true)),
+      (token) =>
+        firstValueFrom(adapter.setArtwork(target, source, false, token)),
+    );
+  }
+
+  private setAlbumArtwork(title: string, source: ArtworkSource): Promise<void> {
+    const album = this.album();
+    if (album === null) return Promise.resolve();
+    const adapter = this.albumAdapter();
+    const [first] = album.tracks as Extract<MediaTarget, { kind: 'track' }>[];
+    return this.run(
+      {
+        title,
+        preview: () =>
+          firstValueFrom(adapter.setArtwork(album.target, source, true)),
+        apply: (token) =>
+          firstValueFrom(
+            adapter.setArtwork(album.target, source, false, token),
+          ),
+      },
+      (result) => {
+        if ('jobId' in result) {
+          this.data.albumSaved.next({
+            albumId: album.target.id,
+            jobId: result.jobId,
+            trackId: first.id,
+          });
+        }
+      },
+    );
+  }
+
   private apply(
     title: string,
     preview: () => Promise<Plan>,
@@ -715,6 +783,10 @@ export class MediaEditorPanel {
   protected albumAdapter(): AlbumAdapter {
     if (this.data.albums === null) throw new Error('No album adapter');
     return this.data.albums;
+  }
+
+  protected artworkAdapter(): AlbumAdapter | MediaAdapter {
+    return this.isAlbum() ? this.albumAdapter() : this.adapter();
   }
 
   /** The target of everything only a track or inbox file has. */

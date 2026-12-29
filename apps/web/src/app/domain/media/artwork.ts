@@ -5,6 +5,8 @@ import {
   input,
   linkedSignal,
 } from '@angular/core';
+import { injectInvalidation } from '@rn-forge/ng/core';
+import type { ApolloKey } from '../../core/live/invalidation-keys';
 import type { TagValue } from './media';
 
 /** A track's artwork URL, without a size; null only when the track is known to have none. */
@@ -35,7 +37,9 @@ export function inboxArtworkUrl(
       <img
         [src]="src"
         alt=""
-        class="h-full w-full object-cover"
+        class="h-full w-full"
+        [class.object-cover]="fit() === 'cover'"
+        [class.object-contain]="fit() === 'contain'"
         (error)="failed.set(true)" />
     } @empty {
       <span
@@ -50,13 +54,24 @@ export class Artwork {
   readonly url = input.required<string | null>();
   /** The thumbnail to ask for. */
   readonly size = input.required<64 | 256 | 512>();
+  readonly fit = input<'cover' | 'contain'>('cover');
+  private readonly invalidation = injectInvalidation<ApolloKey>();
+  /** The URL does not change when the picture does, so a write adds a version. */
+  private readonly version = computed(
+    () =>
+      this.invalidation.version('tracks') + this.invalidation.version('inbox'),
+  );
   protected readonly failed = linkedSignal({
-    source: this.url,
+    source: () => `${this.url()} ${this.version()}`,
     computation: () => false,
   });
   protected readonly sources = computed(() => {
     const url = this.url();
     if (url === null || this.failed()) return [];
-    return [`${url}${url.includes('?') ? '&' : '?'}size=${this.size()}`];
+    const version = this.version();
+    const query = `${url.includes('?') ? '&' : '?'}size=${this.size()}`;
+    return [`${url}${query}${version > 0 ? `&v=${version}` : ''}`];
   });
+  /** Whether ♫ shows instead of a picture. */
+  readonly empty = computed(() => this.sources().length === 0);
 }

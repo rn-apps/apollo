@@ -2,7 +2,9 @@ import { computed, signal, Signal } from '@angular/core';
 import { Observable, of, throwError } from 'rxjs';
 import {
   ApplyResult,
+  ArtworkSource,
   Capabilities,
+  Capability,
   FieldDescriptor,
   MediaAdapter,
   MediaItem,
@@ -23,6 +25,8 @@ export interface FakeMediaOptions {
   pathTags?: TagValues;
   /** What `probe` answers; default a 900 kbps, 96 kHz FLAC. */
   probe?: Observable<MediaQuality>;
+  /** Whether artwork may come from a URL; default available. */
+  artworkFromUrl?: Capability;
 }
 
 export interface FakeMediaAdapter extends MediaAdapter {
@@ -283,8 +287,41 @@ export function createFakeMediaAdapter(
     );
   }
 
+  function setArtwork(
+    target: MediaTarget,
+    source: ArtworkSource,
+    dryRun: true,
+  ): Observable<Plan>;
+  function setArtwork(
+    target: MediaTarget,
+    source: ArtworkSource,
+    dryRun: false,
+    token: string,
+  ): Observable<ApplyResult>;
+  function setArtwork(
+    target: MediaTarget,
+    source: ArtworkSource,
+    dryRun: boolean,
+    token?: string,
+  ): Observable<Plan | ApplyResult> {
+    record('setArtwork', target, source, dryRun, ...(dryRun ? [] : [token]));
+    return of(
+      dryRun
+        ? onePlan(
+            target,
+            { artwork: 'old' },
+            { artwork: source === null ? null : 'new' },
+          )
+        : { batchId: `batch-${++batchCount}` },
+    );
+  }
+
   return {
     calls,
+    artworkFromUrl: signal<Capability>(
+      options.artworkFromUrl ?? { available: true },
+    ).asReadonly(),
+    setArtwork,
     setCapabilities(capabilities) {
       caps.update((c) => ({ ...c, ...capabilities }));
     },
