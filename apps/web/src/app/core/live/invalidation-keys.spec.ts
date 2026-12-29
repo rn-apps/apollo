@@ -42,4 +42,8 @@ describe('job invalidation table', () => {
   it('S11.1.1: check refreshes tracks', () => {
     expect(JOB_INVALIDATES.check).toEqual(['errors', 'tracks', 'albums']);
   });
+
+  it('S11.3.2: list follows (bulk edit)', () => {
+    expect(JOB_INVALIDATES.bulk_edit).toContain('errors');
+  });
 });

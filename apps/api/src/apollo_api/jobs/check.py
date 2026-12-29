@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Iterable
 from typing import Any, cast
 
 from rn_forge.commons import AppLogger
@@ -12,7 +13,7 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 from apollo_api.index.actor import LibraryActor
 from apollo_api.jobs.library import scan
 from apollo_api.platform.settings import get_settings
-from apollo_api.workflows.checks import check_tracks
+from apollo_api.workflows.checks import check_tracks, recheck
 
 _LOG = AppLogger.get_logger("apollo.check")
 
@@ -28,6 +29,17 @@ async def _check(
         runner=cast(CommandRunner, ctx.resources["runner"]),
         settings=get_settings(),
         ctx=ctx,
+    )
+
+
+async def recheck_after(ctx: JobContext, ids: Iterable[int]) -> None:
+    """Recheck the tracks a job touched, without progress or cancellation."""
+    await recheck(
+        ids,
+        sessions=cast(async_sessionmaker[AsyncSession], ctx.resources["sessions"]),
+        library=cast(LibraryActor, ctx.resources["library"]),
+        runner=cast(CommandRunner, ctx.resources["runner"]),
+        settings=get_settings(),
     )
 
 

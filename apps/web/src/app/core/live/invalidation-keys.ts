@@ -8,7 +8,7 @@ export type ApolloKey =
 export const JOB_INVALIDATES = {
   scan: ['tracks', 'albums', 'facets', 'errors'],
   relocate: ['tracks', 'albums', 'facets', 'audit'],
-  bulk_edit: ['tracks', 'albums', 'facets', 'audit'],
+  bulk_edit: ['tracks', 'albums', 'facets', 'audit', 'errors'],
   download: ['inbox'],
   replace: ['tracks', 'albums', 'inbox', 'audit'],
   apple_sync: ['playlists'],

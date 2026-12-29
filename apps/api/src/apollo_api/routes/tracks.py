@@ -64,7 +64,7 @@ from apollo_api.workflows.bulk_edit import (
     plan_bulk_edit,
     validate_operations,
 )
-from apollo_api.workflows.checks import check_one
+from apollo_api.workflows.checks import check_one, recheck
 from apollo_api.workflows.clean_tags import CleanTagsIn, apply_clean, plan_clean
 from apollo_api.workflows.common_tags import CommonTagsOut, common_tags
 from apollo_api.workflows.edit_apply import apply_item
@@ -351,6 +351,16 @@ async def delete_track_artwork(
     )
 
 
+async def _recheck(request: Request, track_id: int) -> None:
+    await recheck(
+        [track_id],
+        sessions=request.app.state.sessions,
+        library=request.app.state.library,
+        runner=request.app.state.runner,
+        settings=get_settings(),
+    )
+
+
 @router.patch(
     "/{track_id:int}",
     operation_id="tracksPatch",
@@ -400,6 +410,8 @@ async def patch_track(
                     library=library,
                     settings=get_settings(),
                 )
+    if plan.item:
+        await _recheck(request, track_id)
     invalidate_all()
     if error is not None:
         raise WriteFailedError("track {} could not be written", track_id)
@@ -457,6 +469,8 @@ async def create_clean_tags(
                         settings=get_settings(),
                     )
                 )
+    if plan.item:
+        await _recheck(request, track_id)
     invalidate_all()
     if batch.failed:
         raise WriteFailedError("track {} could not be written", track_id)

@@ -713,4 +713,115 @@ describe('errors page', () => {
       live.status.set(status);
     }
   });
+
+  const languageField = {
+    name: 'language',
+    label: 'Language',
+    kind: 'text',
+    group: 'classification',
+  };
+
+  const drawer = () =>
+    document.body.querySelector<HTMLElement>('app-media-editor-panel')!;
+
+  const field = (label: string) =>
+    Array.from(drawer().querySelectorAll('rnf-field'))
+      .find((f) => f.querySelector('label')?.textContent?.trim() === label)!
+      .querySelector('input')!;
+
+  const type = async (
+    harness: RouterTestingHarness,
+    input: HTMLInputElement,
+    value: string,
+  ) => {
+    input.value = value;
+    input.dispatchEvent(new Event('input'));
+    await settle(harness.fixture);
+  };
+
+  /** Answers every pending track, check and field request for one item. */
+  const answerItem = async (harness: RouterTestingHarness, item: ErrorOut) => {
+    await new Promise((r) => setTimeout(r, 200));
+    await settle(harness.fixture);
+    const id = item.track.id;
+    for (const req of http.match((r) => r.url.endsWith(`/v1/tracks/${id}`))) {
+      req.flush(item.track);
+    }
+    for (const req of http.match((r) =>
+      r.url.endsWith(`/v1/tracks/${id}/check`),
+    )) {
+      req.flush(item.check);
+    }
+    for (const req of http.match((r) => r.url.includes('/v1/fields'))) {
+      req.flush({ items: [languageField] });
+    }
+    await settle(harness.fixture);
+  };
+
+  const errorsVersion = () =>
+    TestBed.runInInjectionContext(() =>
+      injectInvalidation<ApolloKey>(),
+    ).version('errors');
+
+  /** Opens row 0 in the drawer, sets its language and applies the save. */
+  const edit = async (label: string) => {
+    const opened = await open();
+    const { harness, grid } = opened;
+    await (await grid.getRows())[0].doubleClickCell(1);
+    await settle(harness.fixture);
+    await answerItem(harness, e1);
+    await type(harness, field('Language'), 'eng');
+    const before = errorsVersion();
+    button(drawer(), label).click();
+    await settle(harness.fixture);
+    const patch = (r: { method: string; url: string }) =>
+      r.method === 'PATCH' && r.url.endsWith('/v1/tracks/1');
+    http.expectOne(patch).flush({
+      planToken: 'tok',
+      items: [
+        {
+          id: 1,
+          path: '/m/1.flac',
+          before: {},
+          after: { language: 'eng' },
+          relocation: null,
+        },
+      ],
+      affected: 1,
+      refusals: [],
+      truncated: false,
+    });
+    await settle(harness.fixture);
+    dialogButton('Apply').click();
+    await settle(harness.fixture);
+    http.expectOne(patch).flush({ batchId: 'b1', track: e1.track });
+    await settle(harness.fixture);
+    return { ...opened, before };
+  };
+
+  it('S11.3.2: list follows', async () => {
+    const { harness, grid, before } = await edit('Save');
+    http.expectOne(isSummary).flush(summary);
+    http.expectOne(isList).flush(page([e2, e3]));
+    await settle(harness.fixture);
+    expect(await grid.getRows()).toHaveLength(2);
+    expect(errorsVersion()).toBeGreaterThan(before);
+  });
+
+  it('S11.3.2: save and next', async () => {
+    const { harness, before } = await edit('Save and next');
+    for (const req of http.match(isSummary)) req.flush(summary);
+    for (const req of http.match(isList)) req.flush(page([e2, e3]));
+    await settle(harness.fixture);
+    await answerItem(harness, e2);
+    expect(drawer().querySelector('h2')?.textContent?.trim()).toBe('Two');
+    expect(errorsVersion()).toBeGreaterThan(before);
+
+    button(drawer(), 'Next').click();
+    await settle(harness.fixture);
+    await answerItem(harness, e3);
+    const next = button(drawer(), 'Save and next');
+    expect(next.getAttribute('aria-disabled')).toBe('true');
+    expect(reason(next)).toContain('This is the last item');
+  });
 });

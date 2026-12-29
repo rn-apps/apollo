@@ -7,12 +7,12 @@ from typing import Any, cast
 
 from beets.library import Library
 from pydantic import TypeAdapter
-from rn_forge.commons.runtime.commands import CommandRunner
 from rn_forge.sqlalchemy.jobs import JobContext
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from apollo_api.apple.music import MusicApp
 from apollo_api.index.actor import LibraryActor
+from apollo_api.jobs.check import recheck_after
 from apollo_api.jobs.notes import progress_note
 from apollo_api.platform.settings import get_settings
 from apollo_api.workflows.annotations import follow_renames
@@ -23,7 +23,6 @@ from apollo_api.workflows.bulk_edit import (
     plan_bulk_edit,
     plan_item_changes,
 )
-from apollo_api.workflows.checks import check_tracks
 from apollo_api.workflows.edit_apply import apply_item
 from apollo_api.workflows.plans import PlanItemOut, TagValue
 from apollo_api.workflows.relocate import apply_move, plan_relocation
@@ -55,28 +54,31 @@ async def bulk_edit(ctx: JobContext) -> dict[str, Any]:
     ]
     total = len(plan.items)
     applied: list[PlanItemOut] = []
-    async with AuditBatch(sessions, job_id=ctx.job_id) as batch:
-        for done, item in enumerate(plan.items, start=1):
-            await ctx.checkpoint()
-            error = await apply_item(
+    try:
+        async with AuditBatch(sessions, job_id=ctx.job_id) as batch:
+            for done, item in enumerate(plan.items, start=1):
+                await ctx.checkpoint()
+                error = await apply_item(
+                    batch,
+                    item,
+                    sessions=sessions,
+                    library=library,
+                    settings=get_settings(),
+                )
+                if error is None:
+                    applied.append(item)
+                else:
+                    failed.append({"id": item.id, "reason": error})
+                await ctx.progress(done, total, progress_note(done, total))
+            await follow_renames(
                 batch,
-                item,
+                applied,
                 sessions=sessions,
                 library=library,
                 settings=get_settings(),
             )
-            if error is None:
-                applied.append(item)
-            else:
-                failed.append({"id": item.id, "reason": error})
-            await ctx.progress(done, total, progress_note(done, total))
-        await follow_renames(
-            batch,
-            applied,
-            sessions=sessions,
-            library=library,
-            settings=get_settings(),
-        )
+    finally:
+        await recheck_after(ctx, [item.id for item in plan.items])
     return {"batchId": batch.id, "changed": len(applied), "failed": failed}
 
 
@@ -97,38 +99,33 @@ async def relocate(ctx: JobContext) -> dict[str, Any]:
     total = len(plan.items)
     moved: list[PlanItemOut] = []
     outcomes: list[bool | None] = []
-    async with AuditBatch(sessions, job_id=ctx.job_id) as batch:
-        for done, item in enumerate(plan.items, start=1):
-            await ctx.checkpoint()
-            error, updated = await apply_move(
+    try:
+        async with AuditBatch(sessions, job_id=ctx.job_id) as batch:
+            for done, item in enumerate(plan.items, start=1):
+                await ctx.checkpoint()
+                error, updated = await apply_move(
+                    batch,
+                    item,
+                    sessions=sessions,
+                    library=library,
+                    settings=settings,
+                    music=music,
+                )
+                if error is None:
+                    moved.append(item)
+                else:
+                    failed.append({"id": item.id, "reason": error})
+                outcomes.append(updated)
+                await ctx.progress(done, total, progress_note(done, total))
+            await follow_renames(
                 batch,
-                item,
+                moved,
                 sessions=sessions,
                 library=library,
                 settings=settings,
-                music=music,
             )
-            if error is None:
-                moved.append(item)
-            else:
-                failed.append({"id": item.id, "reason": error})
-            outcomes.append(updated)
-            await ctx.progress(done, total, progress_note(done, total))
-        await follow_renames(
-            batch,
-            moved,
-            sessions=sessions,
-            library=library,
-            settings=settings,
-        )
-    await check_tracks(
-        [item.id for item in moved],
-        stale_only=False,
-        sessions=sessions,
-        library=library,
-        runner=cast(CommandRunner, ctx.resources["runner"]),
-        settings=settings,
-    )
+    finally:
+        await recheck_after(ctx, [item.id for item in plan.items])
     return {
         "batchId": batch.id,
         "changed": len(moved),

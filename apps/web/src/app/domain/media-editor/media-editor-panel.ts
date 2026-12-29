@@ -176,7 +176,7 @@ const ALBUM_ID_FIELDS = ['album', 'albumartist'];
 
 /** What a save changes that no job reports, by the kind of its target. */
 const SAVE_INVALIDATES: Record<MediaTarget['kind'], readonly ApolloKey[]> = {
-  track: ['tracks', 'albums', 'facets', 'audit'],
+  track: ['tracks', 'albums', 'facets', 'audit', 'errors'],
   inbox: ['inbox', 'audit'],
 };
 

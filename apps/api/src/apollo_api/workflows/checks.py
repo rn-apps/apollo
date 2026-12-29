@@ -4,14 +4,14 @@ from __future__ import annotations
 
 import asyncio
 import os
-from collections.abc import Sequence
+from collections.abc import Iterable, Sequence
 from datetime import datetime
 from functools import partial
 from pathlib import Path
 from typing import Final, NamedTuple
 
 from beets.library import Library
-from rn_forge.commons import Succeeded, Task, TaskPool
+from rn_forge.commons import AppLogger, Succeeded, Task, TaskPool
 from rn_forge.commons.runtime.commands import CommandRunner
 from rn_forge.sqlalchemy.jobs import JobContext
 from rn_forge.web import WireModel
@@ -35,6 +35,7 @@ from apollo_api.workflows.scope import items_by_id
 
 BATCH: Final = 50
 WORKERS: Final = 8
+_LOG = AppLogger.get_logger("apollo.checks")
 
 
 class _Target(NamedTuple):
@@ -173,6 +174,31 @@ async def check_tracks(
     if ids is None:
         await _drop_orphans(sessions, library)
     return written
+
+
+async def recheck(
+    ids: Iterable[int],
+    *,
+    sessions: async_sessionmaker[AsyncSession],
+    library: LibraryActor,
+    runner: CommandRunner,
+    settings: Settings,
+) -> None:
+    """Check the tracks a change touched and save the results; never raise."""
+    wanted = sorted(set(ids))
+    if not wanted:
+        return
+    try:
+        await check_tracks(
+            wanted,
+            stale_only=False,
+            sessions=sessions,
+            library=library,
+            runner=runner,
+            settings=settings,
+        )
+    except Exception as exc:  # noqa: BLE001  # the change already stands
+        _LOG.warning("recheck failed | tracks={} | error={}", len(wanted), str(exc))
 
 
 async def check_one(
