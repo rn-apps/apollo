@@ -21,6 +21,17 @@ from apollo_api.validation.check import (
 )
 
 type CheckName = Literal["tag_check", "file_missing", "audio_probe"]
+type Rule = Literal[
+    "missing-tags", "path-mismatch", "unreadable", "file-missing", "audio"
+]
+
+RULES: Final[tuple[Rule, ...]] = (
+    "missing-tags",
+    "path-mismatch",
+    "unreadable",
+    "file-missing",
+    "audio",
+)
 
 _DISC: Final = re.compile(r"(?i)disc\s+(\d+)")
 _PROBE: Final = (
@@ -46,6 +57,20 @@ class TrackCheckOut(WireModel):
     inconsistent: dict[str, list[str]]  # field -> [expected, actual]
     leftovers: list[str]
     expected_path: str | None
+
+
+def rules_of(check: TrackCheckOut) -> list[Rule]:
+    """Return the rules a check breaks, in `RULES` order."""
+    if "file_missing" in check.failed_checks:
+        return ["file-missing"]
+    broken: dict[Rule, bool] = {
+        "missing-tags": bool(check.missing),
+        "path-mismatch": bool(check.inconsistent),
+        "unreadable": "tag_check" in check.failed_checks
+        and not (check.missing or check.inconsistent),
+        "audio": "audio_probe" in check.failed_checks,
+    }
+    return [rule for rule in RULES if broken.get(rule)]
 
 
 @dataclass(frozen=True, slots=True)

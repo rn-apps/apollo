@@ -5,6 +5,7 @@ from __future__ import annotations
 import asyncio
 import os
 from collections.abc import Sequence
+from datetime import datetime
 from functools import partial
 from pathlib import Path
 from typing import Final, NamedTuple
@@ -13,13 +14,22 @@ from beets.library import Library
 from rn_forge.commons import Succeeded, Task, TaskPool
 from rn_forge.commons.runtime.commands import CommandRunner
 from rn_forge.sqlalchemy.jobs import JobContext
-from sqlalchemy import delete, select
+from rn_forge.web import WireModel
+from sqlalchemy import delete, func, select
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from apollo_api.index.actor import LibraryActor
+from apollo_api.index.dto import TrackOut
 from apollo_api.platform.models import utcnow
 from apollo_api.platform.settings import Settings
-from apollo_api.validation.library import FileResult, TrackCheckOut, evaluate
+from apollo_api.validation.library import (
+    RULES,
+    FileResult,
+    Rule,
+    TrackCheckOut,
+    evaluate,
+    rules_of,
+)
 from apollo_api.validation.models import TrackCheck
 from apollo_api.workflows.scope import items_by_id
 
@@ -181,3 +191,60 @@ async def check_one(
         evaluate, target.path, target.destination, _root(settings), runner
     )
     return result.check
+
+
+class ErrorOut(WireModel):
+    """A failing track, its cached check and the rules it breaks."""
+
+    track: TrackOut
+    check: TrackCheckOut
+    rules: list[Rule]
+
+
+class ErrorSummaryOut(WireModel):
+    """Counts over the cached checks."""
+
+    total: int
+    rules: dict[str, int]  # every rule, 0 included
+    checked: int
+    stale: int
+    checked_at: datetime | None
+
+
+async def failing(
+    sessions: async_sessionmaker[AsyncSession],
+) -> dict[int, TrackCheckOut]:
+    """Return the cached check of every failing track, by item id."""
+    async with sessions() as session:
+        rows = await session.execute(
+            select(TrackCheck.item_id, TrackCheck.check).where(
+                func.json_array_length(TrackCheck.failed_checks) > 0
+            )
+        )
+        return {item_id: TrackCheckOut.model_validate(check) for item_id, check in rows}
+
+
+async def errors_summary(
+    sessions: async_sessionmaker[AsyncSession], tracks: int
+) -> ErrorSummaryOut:
+    """Summarise the cache against a library of `tracks` tracks."""
+    failed = await failing(sessions)
+    async with sessions() as session:
+        checked, checked_at = (
+            await session.execute(
+                select(func.count(), func.max(TrackCheck.checked_at)).select_from(
+                    TrackCheck
+                )
+            )
+        ).one()
+    rules: dict[str, int] = dict.fromkeys(RULES, 0)
+    for check in failed.values():
+        for rule in rules_of(check):
+            rules[rule] += 1
+    return ErrorSummaryOut(
+        total=len(failed),
+        rules=rules,
+        checked=checked,
+        stale=max(0, tracks - checked),
+        checked_at=checked_at,
+    )

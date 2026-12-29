@@ -91,7 +91,7 @@ release is cut.
 | [F10.1 — Trim](../../specs/epics/E1-E10/E10-trim-and-replace/F10.1-trim.md) | E10 | New |
 | [F10.2 — Replace](../../specs/epics/E1-E10/E10-trim-and-replace/F10.2-replace.md) | E10 | New |
 | [F11.1 — Track checks cache](../../specs/epics/E11-E20/E11-checks-and-relocation/F11.1-track-checks-cache.md) | E11 | Active |
-| [F11.2 — Errors page](../../specs/epics/E11-E20/E11-checks-and-relocation/F11.2-errors-page.md) | E11 | New |
+| [F11.2 — Errors page](../../specs/epics/E11-E20/E11-checks-and-relocation/F11.2-errors-page.md) | E11 | Active |
 | [F11.3 — Recheck](../../specs/epics/E11-E20/E11-checks-and-relocation/F11.3-recheck.md) | E11 | New |
 | [F11.4 — Update tags from path](../../specs/epics/E11-E20/E11-checks-and-relocation/F11.4-update-tags-from-path.md) | E11 | New |
 | [F11.5 — Relocate plan and apply](../../specs/epics/E11-E20/E11-checks-and-relocation/F11.5-relocate-plan-apply.md) | E11 | Active |

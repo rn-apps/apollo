@@ -577,6 +577,50 @@ export type DeleteOp = {
 };
 
 /**
+ * ErrorOut
+ *
+ * A failing track, its cached check and the rules it breaks.
+ */
+export type ErrorOut = {
+    check: TrackCheckOut;
+    /**
+     * Rules
+     */
+    rules: Array<Rule>;
+    track: TrackOut;
+};
+
+/**
+ * ErrorSummaryOut
+ *
+ * Counts over the cached checks.
+ */
+export type ErrorSummaryOut = {
+    /**
+     * Checked
+     */
+    checked: number;
+    /**
+     * Checkedat
+     */
+    checkedAt: string | null;
+    /**
+     * Rules
+     */
+    rules: {
+        [key: string]: number;
+    };
+    /**
+     * Stale
+     */
+    stale: number;
+    /**
+     * Total
+     */
+    total: number;
+};
+
+/**
  * FacetOut
  *
  * The counted values of one facet field.
@@ -1440,6 +1484,24 @@ export type PageAlbumOut = {
 };
 
 /**
+ * Page[ErrorOut]
+ */
+export type PageErrorOut = {
+    /**
+     * Items
+     */
+    items: Array<ErrorOut>;
+    /**
+     * Nextpagetoken
+     */
+    nextPageToken: string | null;
+    /**
+     * Totalsize
+     */
+    totalSize?: number | null;
+};
+
+/**
  * Page[JobOut]
  */
 export type PageJobOut = {
@@ -1847,6 +1909,8 @@ export type ReplaceOp = {
      */
     replace: string;
 };
+
+export type Rule = 'missing-tags' | 'path-mismatch' | 'unreadable' | 'file-missing' | 'audio';
 
 /**
  * SetOp
@@ -3425,6 +3489,185 @@ export type UndoCreateResponses = {
 };
 
 export type UndoCreateResponse = UndoCreateResponses[keyof UndoCreateResponses];
+
+export type ErrorsListData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * Pagesize
+         *
+         * Requested page size. Above 500 it is clamped to 500.
+         */
+        pageSize?: number | null;
+        /**
+         * Pagetoken
+         *
+         * The previous page's `nextPageToken`. Absent for the first page.
+         */
+        pageToken?: string | null;
+        /**
+         * Q
+         */
+        q?: string;
+        /**
+         * Sort
+         */
+        sort?: string | null;
+        /**
+         * Rule
+         */
+        rule?: Rule | null;
+    };
+    url: '/v1/errors';
+};
+
+export type ErrorsListErrors = {
+    /**
+     * Bad Request
+     */
+    400: ProblemDetail;
+    /**
+     * Unauthorized
+     */
+    401: ProblemDetail;
+    /**
+     * Forbidden
+     */
+    403: ProblemDetail;
+    /**
+     * Not Found
+     */
+    404: ProblemDetail;
+    /**
+     * Conflict
+     */
+    409: ProblemDetail;
+    /**
+     * Precondition Failed
+     */
+    412: ProblemDetail;
+    /**
+     * Content Too Large
+     */
+    413: ProblemDetail;
+    /**
+     * Unsupported Media Type
+     */
+    415: ProblemDetail;
+    /**
+     * Unprocessable Content
+     */
+    422: ProblemDetail;
+    /**
+     * Precondition Required
+     */
+    428: ProblemDetail;
+    /**
+     * Too Many Requests
+     */
+    429: ProblemDetail;
+    /**
+     * Internal Server Error
+     */
+    500: ProblemDetail;
+    /**
+     * Bad Gateway
+     */
+    502: ProblemDetail;
+    /**
+     * Service Unavailable
+     */
+    503: ProblemDetail;
+};
+
+export type ErrorsListError = ErrorsListErrors[keyof ErrorsListErrors];
+
+export type ErrorsListResponses = {
+    /**
+     * Successful Response
+     */
+    200: PageErrorOut;
+};
+
+export type ErrorsListResponse = ErrorsListResponses[keyof ErrorsListResponses];
+
+export type ErrorsSummaryData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/v1/errors/summary';
+};
+
+export type ErrorsSummaryErrors = {
+    /**
+     * Bad Request
+     */
+    400: ProblemDetail;
+    /**
+     * Unauthorized
+     */
+    401: ProblemDetail;
+    /**
+     * Forbidden
+     */
+    403: ProblemDetail;
+    /**
+     * Not Found
+     */
+    404: ProblemDetail;
+    /**
+     * Conflict
+     */
+    409: ProblemDetail;
+    /**
+     * Precondition Failed
+     */
+    412: ProblemDetail;
+    /**
+     * Content Too Large
+     */
+    413: ProblemDetail;
+    /**
+     * Unsupported Media Type
+     */
+    415: ProblemDetail;
+    /**
+     * Unprocessable Content
+     */
+    422: ProblemDetail;
+    /**
+     * Precondition Required
+     */
+    428: ProblemDetail;
+    /**
+     * Too Many Requests
+     */
+    429: ProblemDetail;
+    /**
+     * Internal Server Error
+     */
+    500: ProblemDetail;
+    /**
+     * Bad Gateway
+     */
+    502: ProblemDetail;
+    /**
+     * Service Unavailable
+     */
+    503: ProblemDetail;
+};
+
+export type ErrorsSummaryError = ErrorsSummaryErrors[keyof ErrorsSummaryErrors];
+
+export type ErrorsSummaryResponses = {
+    /**
+     * Successful Response
+     */
+    200: ErrorSummaryOut;
+};
+
+export type ErrorsSummaryResponse = ErrorsSummaryResponses[keyof ErrorsSummaryResponses];
 
 export type EventsListData = {
     body?: never;

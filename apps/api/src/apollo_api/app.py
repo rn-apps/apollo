@@ -37,6 +37,7 @@ from apollo_api.platform.settings import get_settings
 from apollo_api.routes.albums import router as albums_router
 from apollo_api.routes.annotations import router as annotations_router
 from apollo_api.routes.audit import router as audit_router
+from apollo_api.routes.errors import router as errors_router
 from apollo_api.routes.events import router as events_router
 from apollo_api.routes.facets import router as facets_router
 from apollo_api.routes.fields import router as fields_router
@@ -139,6 +140,7 @@ def create_app(
             audit_router,
             annotations_router,
             relocate_router,
+            errors_router,
         ),
         title="apollo",
         lifespan=lifespan,
