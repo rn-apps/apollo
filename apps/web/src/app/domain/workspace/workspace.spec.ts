@@ -1462,6 +1462,105 @@ describe('workspace', () => {
       );
     });
 
+    const sortButton = (within: HTMLElement) => find(within, 'Sort');
+    const sortItems = () =>
+      Array.from(
+        document.body.querySelectorAll<HTMLButtonElement>(
+          'rnf-menu [role=menuitemradio]',
+        ),
+      );
+    const openSort = async (fixture: ComponentFixture<unknown>) => {
+      sortButton(form(fixture))!.click();
+      await settle(fixture);
+    };
+    const chooseSort = async (
+      fixture: ComponentFixture<unknown>,
+      label: string,
+    ) => {
+      await openSort(fixture);
+      sortItems()
+        .find((i) => i.textContent?.trim() === label)!
+        .click();
+      await settle(fixture);
+    };
+    const checkedSorts = () =>
+      sortItems()
+        .filter((i) => i.getAttribute('aria-checked') === 'true')
+        .map((i) => i.textContent?.trim());
+
+    it('S4.2.11: menu (workspace)', async () => {
+      setWidth(390);
+      const { fixture } = await mount({}, '/library?q=miles');
+      const labels = () =>
+        Array.from(form(fixture).querySelectorAll('button')).map((b) =>
+          b.textContent?.trim(),
+        );
+      expect(labels()).toEqual(['Search', 'Sort', 'Clear']);
+      for (const width of [820, 1024]) {
+        setWidth(width);
+        await settle(fixture);
+        expect(sortButton(form(fixture))).toBeUndefined();
+      }
+    });
+
+    it('S4.2.11: url', async () => {
+      setWidth(390);
+      const source = createFakeMediaList({
+        rows: fakeMediaRows('track', 3),
+      });
+      const { fixture, harness } = await mount({ source });
+      const url = () => decodeURIComponent(TestBed.inject(Router).url);
+      const last = () => source.calls[source.calls.length - 1];
+
+      await chooseSort(fixture, 'Newest first');
+      expect(url()).toContain('sort=year-');
+      expect(last().sort).toBe('year-');
+      expect(last().pageToken).toBeNull();
+
+      await chooseSort(fixture, 'Default order');
+      expect(url()).not.toContain('sort=');
+      expect(last().sort).toBe('');
+
+      await harness.navigateByUrl('/library?sort=year-');
+      await settle(fixture);
+      await openSort(fixture);
+      expect(checkedSorts()).toEqual(['Newest first']);
+    });
+
+    it('S4.2.11: other sort', async () => {
+      setWidth(390);
+      const source = createFakeMediaList({
+        rows: fakeMediaRows('track', 3),
+      });
+      const { fixture } = await mount({ source }, '/library?sort=bitrate-');
+      expect(source.calls[0].sort).toBe('bitrate-');
+      await openSort(fixture);
+      expect(sortItems().length).toBeGreaterThan(0);
+      expect(checkedSorts()).toEqual([]);
+    });
+
+    it('S4.2.11: count fits', async () => {
+      setWidth(390);
+      const source = createFakeMediaList({
+        rows: fakeMediaRows('track', 12338),
+      });
+      const { fixture } = await mount({ source });
+      const count = () =>
+        root(fixture).querySelector<HTMLElement>(
+          '[data-testid=workspace-count]',
+        )!;
+      expect(
+        count().querySelector('[aria-hidden=true]')?.textContent?.trim(),
+      ).toBe('12,338');
+      expect(count().querySelector('.sr-only')?.textContent?.trim()).toBe(
+        '12,338 matches',
+      );
+
+      setWidth(1024);
+      await settle(fixture);
+      expect(count().textContent?.trim()).toBe('12,338 matches');
+    });
+
     it('S4.2.8: play all', async () => {
       const rows = fakeMediaRows('track', 250);
       const source = createFakeMediaList({ rows });

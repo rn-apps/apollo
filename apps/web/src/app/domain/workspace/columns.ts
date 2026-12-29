@@ -1,4 +1,5 @@
 import type { GridColumnState } from '@rn-forge/ng/data';
+import type { SortOrder } from './sort-menu';
 
 /** How a column renders its field's value. */
 export type CellKind =
@@ -101,6 +102,34 @@ export const COLUMN_SETS: Readonly<
     text('artist', 'Artist', '1fr'),
     col('length', 'Length', 'duration', '72px', true, 'end'),
   ],
+};
+
+const order = (label: string, term: string | null = null): SortOrder => ({
+  label,
+  term,
+});
+
+const BY_DEFAULT = order('Default order');
+const BY_TITLE = order('Title', 'title+');
+const BY_ARTIST = order('Artist', 'artist+');
+const BY_ALBUM = order('Album', 'album+');
+const BY_LONGEST = order('Longest first', 'length-');
+
+/** The orders a phone's sort menu offers for each set. */
+export const SORT_ORDERS: Readonly<
+  Record<ColumnSetName, readonly SortOrder[]>
+> = {
+  library: [
+    BY_DEFAULT,
+    BY_TITLE,
+    BY_ARTIST,
+    BY_ALBUM,
+    order('Newest first', 'year-'),
+    order('Oldest first', 'year+'),
+    BY_LONGEST,
+  ],
+  album: [BY_DEFAULT, BY_TITLE, BY_ARTIST, BY_LONGEST],
+  inbox: [BY_DEFAULT, BY_TITLE, BY_ALBUM, BY_LONGEST],
 };
 
 /** The column state of `set` with nothing remembered: the catalogue's visibility and widths. */

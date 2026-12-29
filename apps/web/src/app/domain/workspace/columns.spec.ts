@@ -1,4 +1,4 @@
-import { COLUMN_SETS, defaultColumnState } from './columns';
+import { COLUMN_SETS, defaultColumnState, SORT_ORDERS } from './columns';
 
 describe('columns', () => {
   it('S5.5.1: catalogue', () => {
@@ -80,5 +80,26 @@ describe('columns', () => {
     ]);
     expect(set.every((c) => c.visible)).toBe(true);
     expect(set.filter((c) => !c.hideable).map((c) => c.id)).toEqual(['title']);
+  });
+
+  it('S4.2.11: options', () => {
+    const none = { label: 'Default order', term: null };
+    const title = { label: 'Title', term: 'title+' };
+    const artist = { label: 'Artist', term: 'artist+' };
+    const album = { label: 'Album', term: 'album+' };
+    const longest = { label: 'Longest first', term: 'length-' };
+    expect(SORT_ORDERS).toEqual({
+      library: [
+        none,
+        title,
+        artist,
+        album,
+        { label: 'Newest first', term: 'year-' },
+        { label: 'Oldest first', term: 'year+' },
+        longest,
+      ],
+      album: [none, title, artist, longest],
+      inbox: [none, title, album, longest],
+    });
   });
 });

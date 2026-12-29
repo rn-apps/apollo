@@ -13,7 +13,7 @@ import {
   signal,
   untracked,
 } from '@angular/core';
-import { DOCUMENT } from '@angular/common';
+import { DecimalPipe, DOCUMENT } from '@angular/common';
 import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
 import { Router, RouterLink } from '@angular/router';
 import {
@@ -72,11 +72,12 @@ import { decodeTarget, encodeTarget } from '../media/target-codec';
 import { Player } from '../player/player';
 import { playerItem } from '../player/track-item';
 import { loadColumns, saveColumns } from './column-store';
-import { COLUMN_SETS, ColumnSetName } from './columns';
+import { COLUMN_SETS, SORT_ORDERS, ColumnSetName } from './columns';
 import { FilterPanel, FilterPanelData } from './filter-panel';
 import { ExactFilters, MediaListSource, MediaRow } from './media-list';
 import { Filters, readFilters, writeFilters } from './query-filters';
 import { fromBeetsSort, toBeetsSort } from './sort';
+import { SortMenu } from './sort-menu';
 
 /** A link the empty state offers, such as where to fill the list. */
 export interface WorkspaceEmptyLink {
@@ -134,6 +135,8 @@ export const PLAY_ALL_LIMIT = 500;
     RnfStatusBadge,
     RouterLink,
     DurationPipe,
+    DecimalPipe,
+    SortMenu,
     Artwork,
     CheckBadge,
   ],
@@ -157,6 +160,12 @@ export const PLAY_ALL_LIMIT = 500;
             (input)="draft.set($any($event.target).value)" />
         </rnf-field>
         <button type="submit" rnfButton>Search</button>
+        @if (phone()) {
+          <app-sort-menu
+            [orders]="sortOrders()"
+            [current]="sortTerm()"
+            (chosen)="url.sort.set($event)" />
+        }
         @if (url.q()) {
           <button type="button" rnfButton variant="ghost" (click)="clear()">
             Clear
@@ -237,7 +246,12 @@ export const PLAY_ALL_LIMIT = 500;
           <span
             data-testid="workspace-count"
             class="whitespace-nowrap text-sm text-muted">
-            {{ matches() }} matches
+            @if (phone()) {
+              <span aria-hidden="true">{{ matches() | number }}</span>
+              <span class="sr-only">{{ matches() | number }} matches</span>
+            } @else {
+              {{ matches() | number }} matches
+            }
           </span>
           @if (shows('play-all')) {
             <button
@@ -514,6 +528,11 @@ export class Workspace implements OnInit {
     q: this.query(),
   }));
   protected readonly sort = computed(() => fromBeetsSort(this.url.sort()));
+  protected readonly sortOrders = computed(() => SORT_ORDERS[this.columns()]);
+  /** The URL's sort as the menu's terms spell it, so `title` checks `title+`. */
+  protected readonly sortTerm = computed(
+    () => toBeetsSort(this.sort()) || null,
+  );
   protected list!: WindowedList<MediaRow, string>;
   /** The rows a running refresh asks for; 0 otherwise. */
   private refill = 0;
