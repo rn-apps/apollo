@@ -21,7 +21,13 @@ import {
   JobSnapshot,
 } from '../../domain/job-progress/job-progress';
 
-/** Takes one URL, queues its download and shows the job's progress. */
+interface UrlRow {
+  id: number;
+  url: string;
+  error: string | null;
+}
+
+/** Takes a list of URLs, queues one download each and shows the jobs' progress. */
 @Component({
   selector: 'app-download-dialog',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -41,38 +47,72 @@ import {
         Downloading audio may violate a service's terms. You are responsible for
         rights to the content.
       </p>
-      @if (job(); as job) {
-        <app-job-progress
-          variant="row"
-          [job]="job"
-          [link]="'/jobs/' + job.id"
-          (click)="followed($event)" />
-      } @else {
-        <form id="download-form" (submit)="queue($event)">
-          <rnf-field label="URL" [error]="error()">
-            <input
-              rnfControl
-              type="url"
-              class="w-full"
-              placeholder="https://…"
-              [value]="url()"
-              [readOnly]="submitting()"
-              (input)="edit($any($event.target).value)" />
-          </rnf-field>
-        </form>
-      }
+      <p>Playlist URLs download every entry, up to 200.</p>
+      <div class="max-h-[60vh] overflow-auto p-1">
+        @if (rows().length) {
+          <form id="download-form" (submit)="queue($event)">
+            @for (row of rows(); track row.id; let i = $index) {
+              <div class="flex items-center gap-2">
+                <rnf-field
+                  class="min-w-0 flex-1"
+                  [label]="'URL ' + (i + 1)"
+                  [error]="row.error">
+                  <input
+                    rnfControl
+                    type="url"
+                    class="w-full"
+                    placeholder="https://…"
+                    [value]="row.url"
+                    [readOnly]="submitting()"
+                    (input)="edit(row.id, $any($event.target).value)" />
+                </rnf-field>
+                @if (rows().length > 1) {
+                  <button
+                    type="button"
+                    rnfButton
+                    [attr.aria-label]="'Remove URL ' + (i + 1)"
+                    [disabled]="submitting()"
+                    (click)="remove(row.id)">
+                    −
+                  </button>
+                }
+              </div>
+            }
+            <button
+              type="button"
+              rnfButton
+              [disabled]="submitting()"
+              (click)="add()">
+              + Add URL
+            </button>
+          </form>
+        }
+        @if (queued().length) {
+          <ul>
+            @for (job of queued(); track job.id) {
+              <li>
+                <app-job-progress
+                  variant="row"
+                  [job]="job"
+                  [link]="'/jobs/' + job.id"
+                  (click)="followed($event)" />
+              </li>
+            }
+          </ul>
+        }
+      </div>
       <div rnfModalActions class="flex gap-2">
-        @if (job()) {
-          <button type="button" rnfButton (click)="ref.close()">Close</button>
-        } @else {
-          <button type="button" rnfButton (click)="ref.close()">Cancel</button>
+        <button type="button" rnfButton (click)="ref.close()">
+          {{ queued().length ? 'Close' : 'Cancel' }}
+        </button>
+        @if (rows().length) {
           <button
             type="submit"
             form="download-form"
             rnfButton
             variant="primary"
             [disabled]="blank() || submitting()">
-            Queue download
+            Queue downloads
           </button>
         }
       </div>
@@ -82,44 +122,74 @@ import {
 export class DownloadDialog {
   protected readonly ref = inject<DialogRef<void>>(DialogRef);
 
-  protected readonly url = signal('');
-  protected readonly blank = computed(() => this.url().trim() === '');
-  protected readonly submitting = signal(false);
-  protected readonly error = signal<string | null>(null);
-  /** The queued job as it starts; live state takes it from there. */
-  protected readonly job = signal<JobSnapshot | null>(null);
+  private nextId = 0;
 
-  protected edit(url: string): void {
-    this.url.set(url);
-    this.error.set(null);
+  protected readonly rows = signal<UrlRow[]>([this.blankRow()]);
+  protected readonly blank = computed(() =>
+    this.rows().every((row) => row.url.trim() === ''),
+  );
+  protected readonly submitting = signal(false);
+  /** The queued jobs as they start; live state takes them from there. */
+  protected readonly queued = signal<JobSnapshot[]>([]);
+
+  protected add(): void {
+    this.rows.update((rows) => [...rows, this.blankRow()]);
+  }
+
+  protected remove(id: number): void {
+    this.rows.update((rows) => rows.filter((row) => row.id !== id));
+  }
+
+  protected edit(id: number, url: string): void {
+    this.patch(id, { url, error: null });
   }
 
   protected async queue(event: Event): Promise<void> {
     event.preventDefault();
     if (this.blank() || this.submitting()) return;
     this.submitting.set(true);
-    this.error.set(null);
-    try {
-      const { data } = await jobsCreate({
-        body: { type: 'download', payload: { url: this.url().trim() } },
-        throwOnError: true,
-      });
-      this.job.set({
-        id: data.jobId,
-        type: 'download',
-        state: 'pending',
-        progress: 0,
-        progressNote: null,
-        error: null,
-      });
-    } catch (error) {
-      this.error.set(
-        problemOf<{ errors?: { detail: string }[] }>(error)?.errors?.[0]
-          ?.detail ?? problemMessage(error),
-      );
-    } finally {
-      this.submitting.set(false);
+    // One at a time, so the jobs queue in the order of the fields.
+    for (const { id, url } of this.rows()) {
+      if (url.trim() === '') continue;
+      this.patch(id, { error: null });
+      try {
+        const { data } = await jobsCreate({
+          body: { type: 'download', payload: { url: url.trim() } },
+          throwOnError: true,
+        });
+        this.queued.update((jobs) => [
+          ...jobs,
+          {
+            id: data.jobId,
+            type: 'download',
+            state: 'pending',
+            progress: 0,
+            progressNote: null,
+            error: null,
+          },
+        ]);
+        this.remove(id);
+      } catch (error) {
+        this.patch(id, {
+          error:
+            problemOf<{ errors?: { detail: string }[] }>(error)?.errors?.[0]
+              ?.detail ?? problemMessage(error),
+        });
+      }
     }
+    this.rows.update((rows) => rows.filter((row) => row.url.trim() !== ''));
+    if (!this.rows().length && !this.queued().length) this.add();
+    this.submitting.set(false);
+  }
+
+  private blankRow(): UrlRow {
+    return { id: this.nextId++, url: '', error: null };
+  }
+
+  private patch(id: number, change: Partial<UrlRow>): void {
+    this.rows.update((rows) =>
+      rows.map((row) => (row.id === id ? { ...row, ...change } : row)),
+    );
   }
 
   /** Leaving for the job's page closes the dialog. */

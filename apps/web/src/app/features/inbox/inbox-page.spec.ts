@@ -455,7 +455,7 @@ describe('inbox page', () => {
       await settle(harness.fixture);
     };
     const queue = (dialog: HTMLElement) =>
-      button(dialog, 'Queue download') as HTMLButtonElement;
+      button(dialog, 'Queue downloads') as HTMLButtonElement;
 
     let dialog = await openDownload();
     expect(dialog.querySelector('h2')?.textContent?.trim()).toBe(
@@ -464,7 +464,7 @@ describe('inbox page', () => {
     expect(dialog.textContent).toContain(
       "Downloading audio may violate a service's terms. You are responsible for rights to the content.",
     );
-    expect(dialog.querySelector('label')?.textContent?.trim()).toBe('URL');
+    expect(dialog.querySelector('label')?.textContent?.trim()).toBe('URL 1');
     const input = dialog.querySelector('input')!;
     expect(input.type).toBe('url');
     expect(input.placeholder).toBe('https://…');

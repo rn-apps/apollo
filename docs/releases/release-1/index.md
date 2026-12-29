@@ -85,7 +85,7 @@ release is cut.
 | [F8.5 — External folder onboarding](../../specs/epics/E1-E10/E8-inbox-and-intake/F8.5-external-onboarding.md) | E8 | Active |
 | [F9.1 — Single download](../../specs/epics/E1-E10/E9-downloads-and-proposals/F9.1-single-download.md) | E9 | Active |
 | [F9.2 — Playlist download](../../specs/epics/E1-E10/E9-downloads-and-proposals/F9.2-playlist-download.md) | E9 | Active |
-| [F9.3 — URL list builder](../../specs/epics/E1-E10/E9-downloads-and-proposals/F9.3-url-list-builder.md) | E9 | New |
+| [F9.3 — URL list builder](../../specs/epics/E1-E10/E9-downloads-and-proposals/F9.3-url-list-builder.md) | E9 | Active |
 | [F9.4 — Tag proposals](../../specs/epics/E1-E10/E9-downloads-and-proposals/F9.4-tag-proposals.md) | E9 | Active |
 | [F9.5 — Accept proposals](../../specs/epics/E1-E10/E9-downloads-and-proposals/F9.5-accept-proposals.md) | E9 | Active |
 | [F10.1 — Trim](../../specs/epics/E1-E10/E10-trim-and-replace/F10.1-trim.md) | E10 | Active |
