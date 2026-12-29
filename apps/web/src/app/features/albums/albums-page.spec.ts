@@ -677,6 +677,32 @@ describe('albums page', () => {
       expect(dialog()!.contains(modal)).toBe(true);
     });
 
+    it('S4.2.15: suggestions', async () => {
+      await mount();
+      await answer([album('a1')]);
+      await open();
+      const genre = input('Genre');
+      genre.dispatchEvent(new Event('focusin', { bubbles: true }));
+      genre.value = 'ro';
+      genre.dispatchEvent(new Event('input', { bubbles: true }));
+      await settle();
+      await new Promise((r) => setTimeout(r, 250));
+      http
+        .expectOne((r) => r.url.startsWith('/v1/facets/genres'))
+        .flush({
+          field: 'genres',
+          values: [{ value: 'Rock', count: 1 }],
+          truncated: false,
+        });
+      await tick();
+      await settle();
+      expect(
+        [...document.body.querySelectorAll('[role=option]')].map((o) =>
+          o.textContent?.trim(),
+        ),
+      ).toEqual(['Rock']);
+    });
+
     it('S5.3.7: one search box', async () => {
       await mount();
       await answer([album('a1')]);

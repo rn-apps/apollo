@@ -2531,6 +2531,73 @@ describe('workspace', () => {
       }
     });
 
+    const suggest = async (
+      fixture: ComponentFixture<unknown>,
+      label: string,
+      text: string,
+    ) => {
+      const field = input(label);
+      field.dispatchEvent(new Event('focusin', { bubbles: true }));
+      field.value = text;
+      field.dispatchEvent(new Event('input', { bubbles: true }));
+      await settle(fixture);
+      await new Promise((r) => setTimeout(r, 250));
+    };
+
+    it('S4.2.15: suggestions', async () => {
+      const { fixture } = await mount({}, '/library', [
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        provideApiClient(),
+      ]);
+      await TestBed.inject(ApplicationInitStatus).donePromise;
+      const http = TestBed.inject(HttpTestingController);
+      await open(fixture);
+      await suggest(fixture, 'Genre', 'ro');
+      http.expectOne((r) => r.url.startsWith('/v1/facets/genres'));
+    });
+
+    it('S4.2.15: contains', async () => {
+      for (const width of [1024, 390]) {
+        TestBed.resetTestingModule();
+        setWidth(width);
+        const { fixture } = await mount({}, '/library', [
+          provideHttpClient(),
+          provideHttpClientTesting(),
+          provideApiClient(),
+        ]);
+        await TestBed.inject(ApplicationInitStatus).donePromise;
+        const http = TestBed.inject(HttpTestingController);
+        await open(fixture);
+        for (const [label, facet, value] of [
+          ['Genre', 'genres', 'Rock'],
+          ['Album artist', 'albumartist', 'Ann'],
+        ]) {
+          await suggest(fixture, label, value.slice(0, 2));
+          http
+            .expectOne((r) => r.url.startsWith(`/v1/facets/${facet}`))
+            .flush({
+              field: facet,
+              values: [{ value, count: 1 }],
+              truncated: false,
+            });
+          await settle(fixture);
+          Array.from(
+            document.body.querySelectorAll<HTMLElement>('[role=option]'),
+          )
+            .find((o) => o.textContent?.trim() === value)!
+            .click();
+          await settle(fixture);
+        }
+        await press(fixture, 'Apply');
+        expect(params()).toEqual({ q: "albumartist:'Ann' genres:'Rock'" });
+        expect(chipTexts(fixture)).toEqual([
+          expect.stringContaining('Album artist contains Ann'),
+          expect.stringContaining('Genre contains Rock'),
+        ]);
+      }
+    });
+
     it('S5.1.8: chips', async () => {
       const url = "/library?genre=Rock&artist=X&q=genres:'Ja'";
       const { fixture } = await mount(listsBoth, url);

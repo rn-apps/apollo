@@ -7,14 +7,14 @@ import {
   output,
 } from '@angular/core';
 import { RnfButton, RnfControl, RnfField } from '@rn-forge/ng-tailwind';
-import { EXACT_FILTERS, ExactName, FilterResult } from './exact-filters';
-import { ExactFilters } from './media-list';
 import {
-  FILTER_FIELDS,
-  FILTER_LABELS,
-  FilterField,
-  Filters,
-} from './query-filters';
+  EXACT_FILTERS,
+  ExactName,
+  FilterResult,
+  SUGGESTED_FIELDS,
+} from './exact-filters';
+import { ExactFilters } from './media-list';
+import { FILTER_FIELDS, FILTER_LABELS, Filters } from './query-filters';
 import { SuggestInput } from './suggest-input';
 
 /** The field filters as a form; the caller owns the query and what holds it. */
@@ -26,7 +26,7 @@ import { SuggestInput } from './suggest-input';
     <form class="flex flex-col gap-3" (submit)="apply($event)">
       @for (field of fields; track field) {
         <rnf-field [label]="labels[field]">
-          @if (suggested().has(field)) {
+          @if (suggested.has(field)) {
             <app-suggest-input
               [field]="field"
               [value]="draft[field] ?? ''"
@@ -59,7 +59,7 @@ import { SuggestInput } from './suggest-input';
 export class FilterForm implements OnInit {
   readonly filters = input.required<Filters>();
   readonly exact = input<ExactFilters>({});
-  /** The fields that suggest values and can apply one exactly. */
+  /** The parameters that can apply a value exactly. */
   readonly exactFilters = input<readonly ExactName[]>([]);
   readonly applied = output<FilterResult>();
   readonly cancelled = output<void>();
@@ -71,12 +71,7 @@ export class FilterForm implements OnInit {
       Object.keys(this.filters()).length === 0 &&
       Object.keys(this.exact()).length === 0,
   );
-  protected readonly suggested = computed(
-    () =>
-      new Set<FilterField>(
-        this.exactFilters().map((name) => EXACT_FILTERS[name]),
-      ),
-  );
+  protected readonly suggested = SUGGESTED_FIELDS;
   /** Copied once, so typing is not overwritten by the caller. */
   protected draft: Filters = {};
   /** What each box started with. */

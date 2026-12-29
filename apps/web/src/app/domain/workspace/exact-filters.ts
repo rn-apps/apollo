@@ -14,6 +14,11 @@ export const EXACT_FILTERS = {
 
 export type ExactName = keyof typeof EXACT_FILTERS;
 
+/** The filter fields that suggest the library's values; each is also a facet. */
+export const SUGGESTED_FIELDS: ReadonlySet<FilterField> = new Set(
+  Object.values(EXACT_FILTERS),
+);
+
 /** What the filter form applies. */
 export interface FilterResult {
   filters: Filters;

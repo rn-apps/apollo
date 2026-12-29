@@ -92,17 +92,6 @@ describe('filter form', () => {
     expect(empty.applied).toEqual([]);
   });
 
-  it('S5.1.8: elsewhere', async () => {
-    const { fixture } = await mount({});
-    const genre = inputs(fixture)[4];
-    expect(el(fixture).querySelector('rnf-autocomplete')).toBeNull();
-
-    genre.dispatchEvent(new Event('focusin', { bubbles: true }));
-    genre.value = 'ro';
-    genre.dispatchEvent(new Event('input', { bubbles: true }));
-    await new Promise((r) => setTimeout(r, 250));
-    http.expectNone(() => true);
-  });
   const both = { exactFilters: ['genre', 'artist'] };
 
   async function type(
@@ -145,6 +134,24 @@ describe('filter form', () => {
   }
   const GENRE = 4;
   const ALBUM_ARTIST = 3;
+
+  it('S4.2.15: suggestions', async () => {
+    const { fixture } = await mount({});
+
+    await type(fixture, GENRE, 'ro');
+    await wait();
+    await answer(fixture, 'genres', ['Rock']);
+    expect(options().map((o) => o.textContent?.trim())).toEqual(['Rock']);
+
+    await type(fixture, ALBUM_ARTIST, 'an');
+    await wait();
+    await answer(fixture, 'albumartist', ['Ann']);
+    expect(options().map((o) => o.textContent?.trim())).toContain('Ann');
+
+    await type(fixture, 0, 'so');
+    await wait();
+    http.expectNone(() => true);
+  });
 
   it('S5.1.8: suggestions', async () => {
     const { fixture } = await mount({}, both);
