@@ -35,9 +35,7 @@ import {
 } from '@rn-forge/ng/data';
 import {
   RnfButton,
-  RnfControl,
   RnfEmptyState,
-  RnfField,
   RnfGrid,
   RnfGridCell,
   RnfGridColumn,
@@ -45,9 +43,6 @@ import {
   RnfGridEmpty,
   RnfGridError,
   RnfGridHeader,
-  RnfModals,
-  RnfPopover,
-  RnfPopoverTrigger,
   RnfSelectionChip,
   RnfStateActions,
   RnfStateBlock,
@@ -79,19 +74,10 @@ import { SaveAsPlaylist } from '../playlists/save-as-playlist';
 import { playerItem } from '../player/track-item';
 import { loadColumns, saveColumns } from './column-store';
 import { COLUMN_SETS, SORT_ORDERS, ColumnSetName } from './columns';
-import { EXACT_FILTERS, ExactName, FilterResult } from './exact-filters';
-import { FilterForm } from './filter-form';
-import { FilterSheet, FilterSheetData } from './filter-sheet';
+import { ExactName, readExact } from './exact-filters';
 import { ExactFilters, MediaListSource, MediaRow } from './media-list';
-import {
-  FILTER_FIELDS,
-  FILTER_LABELS,
-  FilterField,
-  readFilters,
-  writeFilters,
-} from './query-filters';
 import { fromBeetsSort, toBeetsSort } from './sort';
-import { SortMenu } from './sort-menu';
+import { SearchBox } from './search-box';
 
 /** A link the empty state offers, such as where to fill the list. */
 export interface WorkspaceEmptyLink {
@@ -142,108 +128,28 @@ export const PLAY_ALL_LIMIT = 500;
     RnfStateBlock,
     RnfStateActions,
     RnfButton,
-    RnfField,
-    RnfControl,
     RnfToolbar,
     RnfToolbarItem,
     RnfSelectionChip,
-    RnfPopover,
-    RnfPopoverTrigger,
-    FilterForm,
     RnfStatusBadge,
     RouterLink,
     DurationPipe,
     DecimalPipe,
-    SortMenu,
     Artwork,
     CheckBadge,
+    SearchBox,
   ],
   template: `
-    <div class="flex flex-wrap items-end gap-x-4 gap-y-2 pb-3">
-      <form
-        role="search"
-        class="flex min-w-0 flex-1 items-start gap-2"
-        [class]="phone() ? 'basis-full flex-wrap' : ''"
-        (submit)="search($event)">
-        <rnf-field
-          class="min-w-0 flex-1 [&>.rnf-field-label]:sr-only"
-          [class]="phone() ? 'basis-full' : 'max-w-[480px]'"
-          label="Query"
-          [error]="queryError()">
-          <div class="relative">
-            <input
-              rnfControl
-              type="search"
-              [class.pr-24]="filterable()"
-              [value]="draft()"
-              [placeholder]="placeholder()"
-              (input)="draft.set($any($event.target).value)" />
-            @if (filterable() && phone()) {
-              <button
-                type="button"
-                rnfButton
-                size="sm"
-                variant="ghost"
-                class="absolute inset-y-0 right-1 my-auto"
-                [disabled]="draftFilters() === null"
-                disabledReason="The query has an OR or an open quote"
-                (click)="draftFilters() !== null && openFilters()">
-                {{ filtersLabel() }}
-              </button>
-            }
-            @if (filterable() && !phone()) {
-              <button
-                type="button"
-                rnfButton
-                size="sm"
-                variant="ghost"
-                class="absolute inset-y-0 right-1 my-auto"
-                [disabled]="draftFilters() === null"
-                disabledReason="The query has an OR or an open quote"
-                [rnfPopoverTriggerFor]="filterPopover">
-                {{ filtersLabel() }}
-              </button>
-              <ng-template #filterPopover let-close="close">
-                <rnf-popover label="Filters">
-                  <div class="w-80 max-w-full">
-                    <app-filter-form
-                      [filters]="draftFilters() ?? {}"
-                      [exact]="urlExact()"
-                      [exactFilters]="exactFilters()"
-                      (applied)="applyFilters($event); close()"
-                      (cancelled)="close()" />
-                  </div>
-                </rnf-popover>
-              </ng-template>
-            }
-          </div>
-        </rnf-field>
-        <button type="submit" rnfButton>Search</button>
-        @if (phone()) {
-          <app-sort-menu
-            [orders]="sortOrders()"
-            [current]="sortTerm()"
-            (chosen)="url.sort.set($event)" />
-        }
-        @if (url.q()) {
-          <button type="button" rnfButton variant="ghost" (click)="clear()">
-            Clear
-          </button>
-        }
-      </form>
+    <app-search-box
+      label="Query"
+      [placeholder]="placeholder()"
+      [error]="queryError()"
+      [filterable]="filterable()"
+      [exactFilters]="exactFilters()"
+      [orders]="sortOrders()"
+      [sort]="sortTerm()">
       <ng-content select="[workspaceFilters]" />
-    </div>
-    @if (chips().length > 0) {
-      <div data-testid="workspace-chips" class="flex flex-wrap gap-2 pb-3">
-        @for (chip of chips(); track chip.label) {
-          <rnf-selection-chip
-            [count]="1"
-            [label]="chip.label"
-            [clearLabel]="'Remove ' + chip.label"
-            (cleared)="chip.remove()" />
-        }
-      </div>
-    }
+    </app-search-box>
     <div
       data-testid="workspace-bar"
       class="flex h-11 flex-none items-center gap-3 pb-2">
@@ -549,7 +455,6 @@ export class Workspace implements OnInit {
   private readonly destroyRef = inject(DestroyRef);
   private readonly invalidation = injectInvalidation<ApolloKey>();
   private readonly toasts = inject(RnfToasts);
-  private readonly modals = inject(RnfModals);
   private readonly storage = inject(LocalStorageService);
   private readonly player = inject(Player);
   private readonly playlists = inject(AddToPlaylist);
@@ -561,19 +466,13 @@ export class Workspace implements OnInit {
   /** Whether Play all is fetching. */
   protected readonly startingPlay = signal(false);
 
-  protected readonly draft = linkedSignal(() => this.url.q() ?? '');
   protected readonly hasQuery = computed(
     () => (this.url.q() ?? '').trim() !== '',
   );
   /** The listed URL params that are set. */
-  protected readonly urlExact = computed((): ExactFilters => {
-    const exact: Partial<Record<ExactName, string>> = {};
-    for (const name of this.exactFilters()) {
-      const value = this.url[name]();
-      if (value?.trim()) exact[name] = value;
-    }
-    return exact;
-  });
+  protected readonly urlExact = computed(() =>
+    readExact(this.url, this.exactFilters()),
+  );
   private readonly allExact = computed((): ExactFilters => ({
     ...this.exact(),
     ...this.urlExact(),
@@ -608,38 +507,6 @@ export class Workspace implements OnInit {
   protected readonly filterable = computed(
     () => this.source().kind === 'track',
   );
-  /** The searched query's filters, which the count and the chips show. */
-  protected readonly filters = computed(() => readFilters(this.url.q() ?? ''));
-  /** The box's filters, typed text included, which the form edits. */
-  protected readonly draftFilters = computed(() => readFilters(this.draft()));
-  protected readonly chips = computed(() => {
-    const filters = this.filterable() ? (this.filters() ?? {}) : {};
-    const exact = this.urlExact();
-    return FILTER_FIELDS.flatMap((field) => {
-      const chips: { label: string; remove: () => void }[] = [];
-      const name = this.exactFilters().find((n) => EXACT_FILTERS[n] === field);
-      if (name && exact[name]) {
-        chips.push({
-          label: `${FILTER_LABELS[field]}: ${exact[name]}`,
-          remove: () => this.url[name].set(null),
-        });
-      }
-      const value = filters[field];
-      if (value !== undefined) {
-        const verb = field === 'year' ? 'is' : 'contains';
-        chips.push({
-          label: `${FILTER_LABELS[field]} ${verb} ${value}`,
-          remove: () => this.removeFilter(field),
-        });
-      }
-      return chips;
-    });
-  });
-  protected readonly filtersLabel = computed(() => {
-    const count = this.chips().length;
-    return count > 0 ? `Filters (${count})` : 'Filters';
-  });
-
   protected readonly columnSet = computed(() => COLUMN_SETS[this.columns()]);
   protected readonly columnState = linkedSignal(() =>
     loadColumns(this.storage, this.columns()),
@@ -866,49 +733,6 @@ export class Workspace implements OnInit {
       mode: 'ids',
       ids: state.ids.filter((id) => loaded.has(id)),
     });
-  }
-
-  protected search(event: Event): void {
-    event.preventDefault();
-    this.url.q.set(this.draft().trim() || null);
-  }
-
-  protected clear(): void {
-    this.url.q.set(null);
-  }
-
-  protected async openFilters(): Promise<void> {
-    const ref = this.modals.open<
-      FilterSheet,
-      FilterSheetData,
-      FilterResult | null
-    >(FilterSheet, {
-      size: 'drawer',
-      data: {
-        filters: this.draftFilters() ?? {},
-        exact: this.urlExact(),
-        exactFilters: this.exactFilters(),
-      },
-    });
-    const result = await firstValueFrom(ref.closed, {
-      defaultValue: undefined,
-    });
-    if (result) this.applyFilters(result);
-  }
-
-  protected applyFilters({ filters, exact }: FilterResult): void {
-    const next = writeFilters(this.draft(), filters);
-    // The URL may already hold `next`, which would leave the box as typed.
-    this.draft.set(next);
-    this.url.q.set(next || null);
-    for (const name of this.exactFilters()) {
-      this.url[name].set(exact[name] ?? null);
-    }
-  }
-
-  protected removeFilter(field: FilterField): void {
-    const q = this.url.q() ?? '';
-    this.url.q.set(writeFilters(q, { ...this.filters(), [field]: '' }) || null);
   }
 
   /** Plays the list from the top, in its own order, up to the limit. */

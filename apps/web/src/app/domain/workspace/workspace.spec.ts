@@ -2094,6 +2094,11 @@ describe('workspace', () => {
       await settle(fixture);
     }
 
+    it('S5.3.7: one search box', async () => {
+      const { fixture } = await mount({});
+      expect(form(fixture).closest('app-search-box')).not.toBeNull();
+    });
+
     it('S4.2.9: opens', async () => {
       const { fixture, grid } = await mount({});
       await open(fixture);

@@ -1,3 +1,4 @@
+import { Dialog } from '@angular/cdk/dialog';
 import { TestbedHarnessEnvironment } from '@angular/cdk/testing/testbed';
 import { provideHttpClient } from '@angular/common/http';
 import {
@@ -574,6 +575,7 @@ describe('albums page', () => {
       };
       const url = () => decodeURIComponent(TestBed.inject(Router).url);
       expect(buttons().map((b) => b.textContent?.trim())).toEqual([
+        'Filters',
         'Search',
         'Sort',
       ]);
@@ -589,6 +591,129 @@ describe('albums page', () => {
       setWidth(820);
       await settle();
       expect(sortButton()).toBeUndefined();
+    });
+  });
+
+  describe('S5.3.7', () => {
+    afterEach(() => TestBed.inject(Dialog).closeAll());
+
+    const form = () =>
+      el().querySelector<HTMLFormElement>('form[role=search]')!;
+    const filtersButton = () =>
+      Array.from(form().querySelectorAll('button')).find((b) =>
+        b.textContent?.trim().startsWith('Filters'),
+      );
+    const dialog = () =>
+      document.body.querySelector<HTMLElement>('[role=dialog]');
+    const labels = () =>
+      Array.from(dialog()!.querySelectorAll('.rnf-field-label')).map((l) =>
+        l.textContent?.trim(),
+      );
+    const input = (label: string) => {
+      const field = Array.from(dialog()!.querySelectorAll('rnf-field')).find(
+        (f) =>
+          f.querySelector('.rnf-field-label')?.textContent?.trim() === label,
+      )!;
+      return field.querySelector('input')!;
+    };
+    const q = () =>
+      TestBed.inject(Router).parseUrl(TestBed.inject(Router).url).queryParams[
+        'q'
+      ] as string | undefined;
+
+    async function open() {
+      filtersButton()!.click();
+      await settle();
+    }
+    async function type(label: string, value: string) {
+      const field = input(label);
+      field.value = value;
+      field.dispatchEvent(new Event('input'));
+      await settle();
+    }
+    async function press(text: 'Apply' | 'Cancel' | 'Clear filters') {
+      Array.from(dialog()!.querySelectorAll('button'))
+        .find((b) => b.textContent?.trim() === text)!
+        .click();
+      await settle();
+    }
+
+    it('S5.3.7: filters', async () => {
+      await mount();
+      await answer([album('a1')]);
+      await open();
+      expect(dialog()!.getAttribute('aria-label')).toBe('Filters');
+      expect(labels()).toEqual([
+        'Title',
+        'Artist',
+        'Album',
+        'Album artist',
+        'Genre',
+        'Year',
+      ]);
+      await type('Genre', 'Jazz');
+      await press('Apply');
+      expect(param(await answer([album('a1')]), 'q')).toBe("genres:'Jazz'");
+      expect(q()).toBe("genres:'Jazz'");
+      const chips = el().querySelector<HTMLElement>(
+        '[data-testid=workspace-chips]',
+      )!;
+      expect(chips.textContent).toContain('Genre contains Jazz');
+
+      chips
+        .querySelector<HTMLElement>(
+          '[aria-label="Remove Genre contains Jazz"]',
+        )!
+        .click();
+      await settle();
+      expect(param(await answer([album('a1')]), 'q')).toBeNull();
+      expect(q()).toBeUndefined();
+
+      setWidth(390);
+      await settle();
+      await open();
+      const modal = document.body.querySelector('rnf-modal');
+      expect(modal).not.toBeNull();
+      expect(dialog()!.contains(modal)).toBe(true);
+    });
+
+    it('S5.3.7: one search box', async () => {
+      await mount();
+      await answer([album('a1')]);
+      const forms = el().querySelectorAll('form[role=search]');
+      expect(forms).toHaveLength(1);
+      expect(forms[0].closest('app-search-box')).not.toBeNull();
+    });
+
+    it('S5.3.7: bad query', async () => {
+      await mount();
+      (await listRequest()).flush(
+        {
+          type: '/problems/invalid-query',
+          title: 'Invalid query',
+          status: 422,
+          detail: 'That filter is not valid',
+        },
+        {
+          status: 422,
+          statusText: 'Unprocessable Entity',
+          headers: { 'Content-Type': 'application/problem+json' },
+        },
+      );
+      await settle();
+      await tick();
+      await settle();
+      expect(
+        el()
+          .querySelector('app-search-box rnf-field p.rnf-field-error')
+          ?.textContent?.trim(),
+      ).toBe('That filter is not valid');
+      expect(el().querySelector('[data-testid=albums-error]')).toBeNull();
+
+      await TestBed.inject(Router).navigateByUrl('/albums?q=a , b');
+      await settle();
+      await answer([album('a1')]);
+      expect(filtersButton()!.getAttribute('aria-disabled')).toBe('true');
     });
   });
 });

@@ -5,7 +5,6 @@ import {
   computed,
   effect,
   inject,
-  linkedSignal,
   signal,
   untracked,
 } from '@angular/core';
@@ -25,9 +24,7 @@ import {
 } from '@rn-forge/ng/data';
 import {
   RnfButton,
-  RnfControl,
   RnfEmptyState,
-  RnfField,
   RnfGrid,
   RnfGridCell,
   RnfGridColumn,
@@ -49,8 +46,8 @@ import { ItemTarget } from '../../domain/details/details';
 import { ListFrame } from '../../domain/details/list-frame';
 import { Player } from '../../domain/player/player';
 import { trackPlayerItem } from '../../domain/player/track-item';
+import { SearchBox } from '../../domain/workspace/search-box';
 import { toBeetsSort } from '../../domain/workspace/sort';
-import { SortMenu } from '../../domain/workspace/sort-menu';
 import { toRow } from '../../domain/workspace/track-row';
 import { PageHero } from '../../shell/page-hero';
 import { albumLine } from './album-line';
@@ -85,9 +82,7 @@ const PHONE_COLUMNS: GridColumnState[] = [
     ListFrame,
     PageHero,
     RnfButton,
-    RnfControl,
     RnfEmptyState,
-    RnfField,
     RnfGrid,
     RnfGridCell,
     RnfGridColumn,
@@ -97,7 +92,7 @@ const PHONE_COLUMNS: GridColumnState[] = [
     RnfStateBlock,
     RnfStateHeading,
     RouterLink,
-    SortMenu,
+    SearchBox,
   ],
   selector: 'app-albums-page',
   host: { class: 'flex h-full min-h-0 flex-col' },
@@ -108,36 +103,12 @@ const PHONE_COLUMNS: GridColumnState[] = [
       }
     </app-page-hero>
     <div class="flex min-h-0 flex-1 flex-col px-4 py-4 md:px-8 md:py-5">
-      <form
-        role="search"
-        class="flex items-start gap-2 pb-3"
-        [class.flex-wrap]="phone()"
-        (submit)="search($event)">
-        <rnf-field
-          class="min-w-0 flex-1 [&>.rnf-field-label]:sr-only"
-          [class]="phone() ? 'basis-full' : 'max-w-[480px]'"
-          label="Filter albums"
-          [error]="queryError()">
-          <input
-            rnfControl
-            type="search"
-            placeholder="Filter by artist or album"
-            [value]="draft()"
-            (input)="draft.set($any($event.target).value)" />
-        </rnf-field>
-        <button type="submit" rnfButton>Search</button>
-        @if (phone()) {
-          <app-sort-menu
-            [orders]="orders"
-            [current]="term()"
-            (chosen)="url.sort.set($event)" />
-        }
-        @if (url.q()) {
-          <button type="button" rnfButton variant="ghost" (click)="clear()">
-            Clear
-          </button>
-        }
-      </form>
+      <app-search-box
+        label="Filter albums"
+        placeholder="Filter by artist or album"
+        [error]="queryError()"
+        [orders]="orders"
+        [sort]="term()" />
       <app-list-frame
         #frame
         class="min-h-0 flex-1"
@@ -282,7 +253,6 @@ export class AlbumsPage {
   );
   protected readonly message = problemMessage;
   protected readonly url = urlState();
-  protected readonly draft = linkedSignal(() => this.url.q() ?? '');
   protected readonly term = computed(() => albumSort(this.url.sort()));
   protected readonly gridSort = computed(() => toGridSort(this.term()));
 
@@ -355,15 +325,6 @@ export class AlbumsPage {
 
   protected onColumns(state: readonly GridColumnState[] | undefined): void {
     if (state !== undefined && !this.phone()) this.columnState.set([...state]);
-  }
-
-  protected search(event: Event): void {
-    event.preventDefault();
-    this.url.q.set(this.draft().trim() || null);
-  }
-
-  protected clear(): void {
-    this.url.q.set(null);
   }
 
   protected itemOf(album: AlbumOut): ItemTarget;
