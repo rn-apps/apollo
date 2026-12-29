@@ -4,6 +4,7 @@ import { duration, quality } from '../../core/format';
 import { displayTitle } from '../media/display-title';
 import { MEDIA_ADAPTERS, MediaItem, MediaTarget } from '../media/media';
 import { albumSource } from './album-details';
+import { artistSource } from './artist-details';
 import { Details, DETAILS_SOURCES, DetailsSource, fact } from './details';
 import { facetSource } from './facet-details';
 
@@ -26,7 +27,7 @@ export function mediaDetails(item: MediaItem): Details {
 }
 
 /**
- * Details for albums and facet values, and for tracks and inbox files where
+ * Details for albums, artists and facet values, and for tracks and inbox files where
  * MEDIA_ADAPTERS is provided to load them.
  */
 export function provideMediaDetails(): Provider {
@@ -34,7 +35,10 @@ export function provideMediaDetails(): Provider {
     provide: DETAILS_SOURCES,
     useFactory: () => {
       const adapters = inject(MEDIA_ADAPTERS, { optional: true });
-      if (!adapters) return { album: albumSource, facet: facetSource };
+      const artist = artistSource();
+      if (!adapters) {
+        return { album: albumSource, artist, facet: facetSource };
+      }
       const source: DetailsSource = {
         load: (target) => {
           const media = target as MediaTarget;
@@ -45,6 +49,7 @@ export function provideMediaDetails(): Provider {
         track: source,
         inbox: source,
         album: albumSource,
+        artist,
         facet: facetSource,
       };
     },

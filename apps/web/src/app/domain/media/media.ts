@@ -5,8 +5,11 @@ import { Observable } from 'rxjs';
 export type MediaTarget =
   { kind: 'track'; id: number } | { kind: 'inbox'; path: string };
 
-/** What the media editor opens: one item, or all the tracks of one album. */
-export type EditorTarget = MediaTarget | { kind: 'album'; id: string };
+/** What the media editor opens: one item, all the tracks of one album, or an artist. */
+export type EditorTarget =
+  | MediaTarget
+  | { kind: 'album'; id: string }
+  | { kind: 'artist'; name: string };
 
 export type MediaOp =
   'tags' | 'clean' | 'artwork' | 'trim' | 'replace' | 'check';
@@ -99,6 +102,8 @@ export interface Plan {
   token: string;
   /** How many targets would change, when the server counts them. */
   affected?: number;
+  /** What `affected` counts, when it is not the targets' own kind. */
+  noun?: string;
   /** Whether `items` lists only the first of them. */
   truncated?: boolean;
 }

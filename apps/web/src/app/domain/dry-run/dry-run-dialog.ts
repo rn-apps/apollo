@@ -69,7 +69,7 @@ function itemChanges(item: PlanItem): FieldChange[] {
           <h3>{{ group.code }}</h3>
           <ul>
             @for (refusal of group.refusals; track $index) {
-              <li>{{ label(refusal) }}: {{ refusal.message }}</li>
+              <li>{{ line(refusal) }}</li>
             }
           </ul>
         </section>
@@ -116,7 +116,8 @@ export class DryRunDialog {
 
   /** What the plan changes: staged files are not tracks yet. */
   private readonly noun =
-    this.data.plan.items[0]?.target.kind === 'inbox' ? 'file' : 'track';
+    this.data.plan.noun ??
+    (this.data.plan.items[0]?.target.kind === 'inbox' ? 'file' : 'track');
 
   protected readonly summary =
     (this.data.plan.affected === undefined
@@ -128,7 +129,12 @@ export class DryRunDialog {
 
   protected readonly format = formatValue;
 
-  protected label(refusal: Refusal): string {
-    return targetLabel(refusal.target);
+  /** An annotation's refusal names itself; its target is only a stand-in. */
+  protected line({ target, message }: Refusal): string {
+    const named =
+      target.kind === 'inbox' &&
+      target.path === 'Staged file' &&
+      /^(Artist|Album): /.test(message);
+    return named ? message : `${targetLabel(target)}: ${message}`;
   }
 }

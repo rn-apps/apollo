@@ -28,6 +28,7 @@ const KEYS: Record<ItemTarget['kind'], ApolloKey> = {
   track: 'tracks',
   inbox: 'inbox',
   album: 'albums',
+  artist: 'facets',
   facet: 'facets',
 };
 
@@ -129,7 +130,8 @@ export class ListFrame {
 
   /** A double-click or Enter, or the tap where there is no panel. */
   activate(target: ItemTarget): void {
-    if (target.kind === 'album' && !this.showing()) this.opened.emit(target);
+    const paged = target.kind === 'album' || target.kind === 'artist';
+    if (paged && !this.showing()) this.opened.emit(target);
     else if (this.editable(target)) this.edit(target);
     else this.opened.emit(target);
   }

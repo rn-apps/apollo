@@ -2,6 +2,7 @@ import { EditorTarget, MediaTarget } from './media';
 
 export function encodeTarget(t: EditorTarget): string {
   if (t.kind === 'album') return `album:${t.id}`;
+  if (t.kind === 'artist') return `artist:${t.name}`;
   return t.kind === 'track' ? `track:${t.id}` : `inbox:${t.path}`;
 }
 
@@ -19,11 +20,15 @@ export function decodeTarget(s: string): MediaTarget | null {
   return null;
 }
 
-/** As `decodeTarget`, and `album:<id>` too. */
+/** As `decodeTarget`, and `album:<id>` and `artist:<name>` too. */
 export function decodeEditorTarget(s: string): EditorTarget | null {
   if (s.startsWith('album:')) {
     const id = s.slice('album:'.length);
     return id.length > 0 ? { kind: 'album', id } : null;
+  }
+  if (s.startsWith('artist:')) {
+    const name = s.slice('artist:'.length);
+    return name.length > 0 ? { kind: 'artist', name } : null;
   }
   return decodeTarget(s);
 }

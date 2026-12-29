@@ -39,3 +39,11 @@ it('S4.1.9: album codec', () => {
   expect(decodeEditorTarget('album:')).toBeNull();
   expect(decodeTarget('album:abc')).toBeNull();
 });
+
+it('S7.4.2: codec', () => {
+  const target: EditorTarget = { kind: 'artist', name: 'AC/DC: Live' };
+  expect(encodeTarget(target)).toBe('artist:AC/DC: Live');
+  expect(decodeEditorTarget('artist:AC/DC: Live')).toEqual(target);
+  expect(decodeEditorTarget('artist:')).toBeNull();
+  expect(decodeTarget('artist:x')).toBeNull();
+});

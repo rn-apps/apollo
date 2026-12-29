@@ -1,3 +1,4 @@
+import { Dialog } from '@angular/cdk/dialog';
 import { TestbedHarnessEnvironment } from '@angular/cdk/testing/testbed';
 import { provideHttpClient } from '@angular/common/http';
 import {
@@ -71,6 +72,12 @@ describe('facet tracks panel', () => {
             path: 'library/genres/:value',
             component: FacetTracksPage,
             data: { facet: FACETS.genres },
+            providers: trackEditorProviders(),
+          },
+          {
+            path: 'library/artists/:value',
+            component: FacetTracksPage,
+            data: { facet: FACETS.artists },
             providers: trackEditorProviders(),
           },
         ]),
@@ -159,5 +166,32 @@ describe('facet tracks panel', () => {
     await next();
     expect(TestBed.inject(Router).url).toContain('item=track:2');
     await loaded();
+  });
+
+  it('S7.4.2: artist page', async () => {
+    await visit('/library/artists/Miles%20Davis');
+    const isArtist = (suffix: string) => (r: { url: string }) =>
+      decodeURIComponent(r.url.split('?')[0]).endsWith(suffix);
+    const flush = async () => {
+      for (const req of http.match(isArtist('/albumartist/tracks'))) {
+        req.flush({ items: [t1], nextPageToken: null, totalSize: 1 });
+      }
+      http.match(isArtist('/albumartist/summary'));
+      for (const req of http.match(isArtist('/artists/Miles Davis'))) {
+        req.flush({ exists: false, artistType: 'unknown', noSplit: false });
+      }
+      await next();
+    };
+    await flush();
+    [...el().querySelectorAll('button')]
+      .find((b) => b.textContent?.trim() === 'Edit artist')!
+      .click();
+    await next();
+    await flush();
+    const drawer = document.body.querySelector('app-media-editor-panel')!;
+    expect(drawer.querySelector('h2')?.textContent?.trim()).toBe('Miles Davis');
+    expect(drawer.querySelector('app-annotation-form')).not.toBeNull();
+    expect(TestBed.inject(Router).url).toContain('item=artist');
+    TestBed.inject(Dialog).closeAll();
   });
 });

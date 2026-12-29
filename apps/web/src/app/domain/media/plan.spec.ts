@@ -67,4 +67,26 @@ describe('plan', () => {
       path: 'Staged file',
     });
   });
+
+  it('S7.4.2: noun', () => {
+    const item = (path: string) => ({ id: 0, path, before: {}, after: {} });
+    const out: PlanOut = {
+      affected: 1,
+      truncated: false,
+      planToken: 'tok',
+      items: [item('Artist: Sade')],
+      refusals: [],
+    };
+    expect(toPlan(out)).toMatchObject({
+      noun: 'annotation',
+      affected: 1,
+      items: [{ target: { kind: 'inbox', path: 'Artist: Sade' } }],
+    });
+    expect(
+      toPlan({ ...out, items: [item('Album: Sade — Promise')] }),
+    ).toMatchObject({ noun: 'annotation' });
+    for (const items of [[], [item('Artist: Sade'), item('new/a.mp3')]]) {
+      expect(toPlan({ ...out, items })).not.toHaveProperty('noun');
+    }
+  });
 });

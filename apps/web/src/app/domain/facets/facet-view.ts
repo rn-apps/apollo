@@ -125,7 +125,7 @@ import { FacetRow, SortState, sortFacets, toggleSort } from './facet-sort';
       <app-list-frame
         #frame
         class="min-h-0 flex-1"
-        [drawer]="false"
+        [drawer]="field() === 'albumartist'"
         [panel]="field() !== null"
         (opened)="open($event)">
         <rnf-grid
@@ -242,14 +242,16 @@ export class FacetView implements OnInit {
   protected itemOf(row: FacetRow): ItemTarget;
   protected itemOf(row: FacetRow | undefined): ItemTarget | null;
   protected itemOf(row: FacetRow | undefined): ItemTarget | null {
-    return row
-      ? { kind: 'facet', field: this.field() ?? '', value: row.value }
-      : null;
+    if (!row) return null;
+    return this.field() === 'albumartist'
+      ? { kind: 'artist', name: row.value }
+      : { kind: 'facet', field: this.field() ?? '', value: row.value };
   }
 
   protected open(item: ItemTarget): void {
-    if (item.kind !== 'facet') return;
-    void this.router.navigateByUrl(this.target(item.value));
+    if (item.kind !== 'facet' && item.kind !== 'artist') return;
+    const value = item.kind === 'artist' ? item.name : item.value;
+    void this.router.navigateByUrl(this.target(value));
   }
 
   protected onGridSort(sorts: readonly GridSortState[] | undefined): void {

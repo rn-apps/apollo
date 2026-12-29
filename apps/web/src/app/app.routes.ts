@@ -1,5 +1,4 @@
 import { Route } from '@angular/router';
-import { provideMediaDetails } from './domain/details/media-details';
 import { inboxEditorProviders } from './domain/media-editor/inbox-editor-providers';
 import { trackEditorProviders } from './domain/media-editor/track-editor-providers';
 import { FACETS } from './features/facets/facets';
@@ -67,7 +66,7 @@ export const appRoutes: Route[] = [
     {
       path: `library/${facet.slug}`,
       data: { facet },
-      providers: [provideMediaDetails()],
+      providers: trackEditorProviders(),
       loadComponent: () =>
         import('./features/facets/facet-page').then((m) => m.FacetPage),
     },

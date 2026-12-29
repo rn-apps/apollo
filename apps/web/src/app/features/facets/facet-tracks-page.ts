@@ -10,10 +10,12 @@ import {
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute } from '@angular/router';
 import { injectInvalidation } from '@rn-forge/ng/core';
+import { RnfButton } from '@rn-forge/ng-tailwind';
 import { map } from 'rxjs';
 import { facetSummaryGet } from '../../api/client';
 import { counted, duration } from '../../core/format';
 import type { ApolloKey } from '../../core/live/invalidation-keys';
+import { MediaEditor } from '../../domain/media-editor/media-editor';
 import { Workspace } from '../../domain/workspace/workspace';
 import { PageHero } from '../../shell/page-hero';
 import { facetTracksSource } from './facet-tracks-source';
@@ -22,7 +24,7 @@ import { Facet } from './facets';
 /** The tracks behind one facet value, in the workspace grid. */
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [PageHero, Workspace],
+  imports: [PageHero, RnfButton, Workspace],
   selector: 'app-facet-tracks-page',
   host: { class: 'flex h-full min-h-0 flex-col' },
   template: `
@@ -30,6 +32,13 @@ import { Facet } from './facets';
       @if (line(); as l) {
         <span heroMeta data-testid="facet-meta">{{ l }}</span>
       }
+      <div heroActions>
+        @if (isArtist) {
+          <button type="button" rnfButton (click)="editArtist()">
+            Edit artist
+          </button>
+        }
+      </div>
     </app-page-hero>
     <!-- The workspace never refetches on a new source, so rebuild it. -->
     @for (value of [value()]; track value) {
@@ -45,6 +54,8 @@ import { Facet } from './facets';
 export class FacetTracksPage {
   private readonly route = inject(ActivatedRoute);
   private readonly facet: Facet = this.route.snapshot.data['facet'];
+  private readonly editor = inject(MediaEditor);
+  protected readonly isArtist = this.facet.field === 'albumartist';
   protected readonly value = toSignal(
     this.route.paramMap.pipe(map((p) => p.get('value') ?? '')),
     { requireSync: true },
@@ -70,6 +81,10 @@ export class FacetTracksPage {
         this.fetch(value);
       });
     });
+  }
+
+  protected editArtist(): void {
+    void this.editor.open({ kind: 'artist', name: this.value() });
   }
 
   private fetch(value: string): void {
