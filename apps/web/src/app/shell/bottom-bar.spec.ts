@@ -170,4 +170,67 @@ describe('bottom bar', () => {
     setWidth(390);
     expect(credit()).toBeNull();
   });
+
+  const bar = (width: number) => {
+    setWidth(width);
+    const fixture = create();
+    const host = fixture.nativeElement as HTMLElement;
+    return {
+      fixture,
+      host,
+      footer: host.querySelector('footer')!,
+      cell: host.querySelector('app-status-cell')!,
+    };
+  };
+
+  it('S2.8.8: flush', () => {
+    for (const width of [1280, 1000]) {
+      const { host, footer } = bar(width);
+      expect(host.classList).not.toContain('p-2');
+      expect(footer.classList).toContain('border-t');
+      expect(footer.classList).not.toContain('border');
+      expect(footer.classList).not.toContain('rounded-lg');
+    }
+  });
+
+  it('S2.8.8: card on a phone', () => {
+    const { fixture, host, footer } = bar(390);
+    expect(host.classList).toContain('p-2');
+    expect(footer.classList).toContain('rounded-lg');
+    expect(footer.classList).toContain('border');
+    setWidth(1280);
+    fixture.detectChanges();
+    expect(host.classList).not.toContain('p-2');
+    expect(footer.classList).not.toContain('rounded-lg');
+    expect(footer.classList).not.toContain('border');
+  });
+
+  it('S2.8.8: dividers', () => {
+    for (const width of [1280, 1000]) {
+      const { host, cell } = bar(width);
+      expect(cell.classList).toContain('border-l');
+      expect(cell.classList).toContain('border-border');
+      if (width === 1280) {
+        const credit = host.querySelector('app-beets-credit')!;
+        for (const c of ['border-l', 'border-border', 'hidden', 'xl:flex']) {
+          expect(credit.classList).toContain(c);
+        }
+      }
+    }
+    const { host, cell } = bar(390);
+    expect(cell.classList).not.toContain('border-l');
+    expect(host.querySelector('app-beets-credit')).toBeNull();
+  });
+
+  it('S2.8.8: centred status', () => {
+    const { host, footer, cell } = bar(1280);
+    for (const c of ['min-w-56', 'justify-center', 'px-3']) {
+      expect(cell.classList).toContain(c);
+    }
+    for (const c of ['gap-3', 'px-3', 'pr-3']) {
+      expect(footer.classList).not.toContain(c);
+    }
+    expect(host.querySelector('app-player-bar')!.classList).toContain('pr-3');
+    expect(bar(1000).cell.classList).not.toContain('min-w-56');
+  });
 });

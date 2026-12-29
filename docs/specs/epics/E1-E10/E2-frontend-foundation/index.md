@@ -16,7 +16,7 @@
 | [F2.5 — Shell, navigation, routes and URL state](F2.5-shell-and-routes.md) | Closed | release-1 | 6 Closed |
 | [F2.6 — Frontend layering lint](F2.6-frontend-guardrails.md) | Closed | release-1 | 2 Closed |
 | [F2.7 — Branded home with a live API check](F2.7-connected-home.md) | Closed | release-1 | 1 Closed |
-| [F2.8 — Old apollo's look in the shell](F2.8-old-apollo-look.md) | Active | release-1 | 1 Active · 1 New · 6 Closed |
+| [F2.8 — Old apollo's look in the shell](F2.8-old-apollo-look.md) | Active | release-1 | 1 Active · 7 Closed |
 | [F2.9 — Consistency pass](F2.9-consistency-pass.md) | Active | release-1 | 1 New · 4 Closed |
 
 <!-- END derived features -->
