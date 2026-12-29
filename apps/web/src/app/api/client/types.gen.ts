@@ -1326,6 +1326,22 @@ export type PageTrackOut = {
 };
 
 /**
+ * PatternOut
+ *
+ * A suggested filename pattern and how many of the files it fits.
+ */
+export type PatternOut = {
+    /**
+     * Fits
+     */
+    fits: number;
+    /**
+     * Pattern
+     */
+    pattern: string;
+};
+
+/**
  * PlanItemOut
  *
  * One target's change: only the changed fields, before and after.
@@ -1510,6 +1526,92 @@ export type PromoteReasonOut = {
      * Message
      */
     message: string;
+};
+
+/**
+ * ProposalOut
+ *
+ * What one source proposes for one target, or why it proposes nothing.
+ */
+export type ProposalOut = {
+    /**
+     * Error
+     */
+    error: string | null;
+    /**
+     * Fields
+     */
+    fields: Array<ProposedFieldOut>;
+    /**
+     * Path
+     */
+    path: string;
+    /**
+     * Source
+     */
+    source: string;
+    /**
+     * Target
+     */
+    target: string;
+};
+
+/**
+ * ProposalsIn
+ *
+ * The files to propose tags for, and where to read them from.
+ */
+export type ProposalsIn = {
+    /**
+     * Pattern
+     */
+    pattern?: string | null;
+    /**
+     * Sources
+     */
+    sources: Array<'filename' | 'infojson' | 'path'>;
+    /**
+     * Targets
+     */
+    targets: Array<string>;
+};
+
+/**
+ * ProposalsOut
+ *
+ * One item per target and source, with the suggested patterns.
+ */
+export type ProposalsOut = {
+    /**
+     * Items
+     */
+    items: Array<ProposalOut>;
+    /**
+     * Pattern
+     */
+    pattern: string | null;
+    /**
+     * Patterns
+     */
+    patterns: Array<PatternOut>;
+};
+
+/**
+ * ProposedFieldOut
+ *
+ * One field's current and proposed value.
+ */
+export type ProposedFieldOut = {
+    /**
+     * Confidence
+     */
+    confidence: 'high' | 'low';
+    current: TagValue;
+    /**
+     * Field
+     */
+    field: string;
+    proposed: TagValue;
 };
 
 /**
@@ -4785,6 +4887,83 @@ export type CancelCreateResponses = {
      */
     202: unknown;
 };
+
+export type ProposalsCreateData = {
+    body: ProposalsIn;
+    path?: never;
+    query?: never;
+    url: '/v1/proposals';
+};
+
+export type ProposalsCreateErrors = {
+    /**
+     * Bad Request
+     */
+    400: ProblemDetail;
+    /**
+     * Unauthorized
+     */
+    401: ProblemDetail;
+    /**
+     * Forbidden
+     */
+    403: ProblemDetail;
+    /**
+     * Not Found
+     */
+    404: ProblemDetail;
+    /**
+     * Conflict
+     */
+    409: ProblemDetail;
+    /**
+     * Precondition Failed
+     */
+    412: ProblemDetail;
+    /**
+     * Content Too Large
+     */
+    413: ProblemDetail;
+    /**
+     * Unsupported Media Type
+     */
+    415: ProblemDetail;
+    /**
+     * Unprocessable Content
+     */
+    422: ProblemDetail;
+    /**
+     * Precondition Required
+     */
+    428: ProblemDetail;
+    /**
+     * Too Many Requests
+     */
+    429: ProblemDetail;
+    /**
+     * Internal Server Error
+     */
+    500: ProblemDetail;
+    /**
+     * Bad Gateway
+     */
+    502: ProblemDetail;
+    /**
+     * Service Unavailable
+     */
+    503: ProblemDetail;
+};
+
+export type ProposalsCreateError = ProposalsCreateErrors[keyof ProposalsCreateErrors];
+
+export type ProposalsCreateResponses = {
+    /**
+     * Successful Response
+     */
+    200: ProposalsOut;
+};
+
+export type ProposalsCreateResponse = ProposalsCreateResponses[keyof ProposalsCreateResponses];
 
 export type SettingsGetData = {
     body?: never;

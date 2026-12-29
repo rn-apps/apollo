@@ -43,6 +43,7 @@ from apollo_api.routes.fields import router as fields_router
 from apollo_api.routes.inbox import router as inbox_router
 from apollo_api.routes.intake import router as intake_router
 from apollo_api.routes.jobs import router as jobs_router
+from apollo_api.routes.proposals import router as proposals_router
 from apollo_api.routes.settings import router as settings_router
 from apollo_api.routes.status import router as status_router
 from apollo_api.routes.tracks import router as tracks_router
@@ -128,6 +129,7 @@ def create_app(
             status_router,
             tracks_router,
             inbox_router,
+            proposals_router,
             intake_router,
             fields_router,
             albums_router,
