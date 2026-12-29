@@ -2,6 +2,7 @@ import { HttpErrorResponse, HttpHeaders } from '@angular/common/http';
 import { ApplicationRef, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRnfToasts, RnfToasts } from '@rn-forge/ng-tailwind';
+import { of } from 'rxjs';
 import { vi } from 'vitest';
 import type { JobFrame } from '../../core/live/frames';
 import { LiveState } from '../../core/live/live-state';
@@ -420,6 +421,143 @@ describe('DryRunDialog rows', () => {
     expect(text()).toContain('250 tracks will change');
     expect(text()).toContain('Showing the first 2');
     await click('Cancel');
+  });
+});
+
+describe('DryRunFlow opt-in values', () => {
+  beforeEach(() => {
+    TestBed.configureTestingModule({
+      providers: [
+        provideRnfToasts({ closeLabel: 'Dismiss' }),
+        { provide: LiveState, useValue: { lastFrames } },
+      ],
+    });
+  });
+
+  const one = { kind: 'track', id: 1 } as const;
+  const two = { kind: 'track', id: 2 } as const;
+  const reviewed = {
+    target: one,
+    before: { album: 'Frist', title: 'A' },
+    after: { album: 'First', title: 'B' },
+  };
+  const picked: Plan = {
+    token: 'n1',
+    refusals: [],
+    items: [{ target: one, before: { title: 'A' }, after: { title: 'B' } }],
+  };
+
+  const boxes = () =>
+    Array.from(
+      document.body.querySelectorAll<HTMLInputElement>('input[type=checkbox]'),
+    );
+  const box = (label: string) =>
+    boxes().find((b) => b.getAttribute('aria-label') === label)!;
+  const applyDisabled = () => {
+    const apply = Array.from(document.body.querySelectorAll('button')).find(
+      (b) => b.textContent?.trim() === 'Apply',
+    )!;
+    return apply.disabled || apply.getAttribute('aria-disabled') === 'true';
+  };
+
+  const start = async (narrowed: Plan, items: Plan['items'] = [reviewed]) => {
+    const narrow = vi.fn(() => of(narrowed));
+    const preview = vi.fn().mockResolvedValue({
+      token: 'p1',
+      refusals: [],
+      items,
+      note: 'Relocate is usually right',
+      narrow,
+    } satisfies Plan);
+    const apply = vi.fn().mockResolvedValue({ batchId: 'b1' });
+    const result = TestBed.inject(DryRunFlow).run({
+      title: 'Update tags from path',
+      preview,
+      apply,
+    });
+    await stable();
+    await stable();
+    return { narrow, preview, apply, result };
+  };
+
+  it('S11.4.1: ticks', async () => {
+    const { narrow, apply, result } = await start(picked, [
+      reviewed,
+      { target: two, before: { album: 'X' }, after: { album: 'Y' } },
+    ]);
+    expect(text()).toContain('Relocate is usually right');
+    expect(boxes().map((b) => b.getAttribute('aria-label'))).toEqual([
+      'Track 1 album',
+      'Track 1 title',
+      'Track 2 album',
+    ]);
+    expect(boxes().some((b) => b.checked)).toBe(false);
+    expect(applyDisabled()).toBe(true);
+
+    await click('Select all');
+    expect(boxes().every((b) => b.checked)).toBe(true);
+    expect(applyDisabled()).toBe(false);
+    await click('Clear all');
+    expect(boxes().some((b) => b.checked)).toBe(false);
+    expect(applyDisabled()).toBe(true);
+
+    box('Track 1 title').click();
+    await stable();
+    expect(applyDisabled()).toBe(false);
+    await click('Apply');
+    await stable();
+    expect(narrow).toHaveBeenCalledWith([{ target: one, fields: ['title'] }]);
+    expect(apply).toHaveBeenCalledWith('n1');
+    expect(await result).toEqual({ batchId: 'b1' });
+  });
+
+  it('S11.4.1: confirm again', async () => {
+    const moved = await start({
+      ...picked,
+      items: [{ ...reviewed, relocation: { from: '/m/a', to: '/m/b' } }],
+    });
+    await click('Select all');
+    await click('Apply');
+    await stable();
+    expect(text()).toContain('Check what your choice will do.');
+    expect(text()).toContain('/m/b');
+    expect(boxes()).toHaveLength(0);
+    expect(moved.apply).not.toHaveBeenCalled();
+    await click('Cancel');
+    expect(await moved.result).toBeNull();
+    expect(moved.apply).not.toHaveBeenCalled();
+  });
+
+  it('S11.4.1: confirm again, refusal', async () => {
+    const refused = await start({
+      token: '',
+      items: [],
+      refusals: [{ target: one, code: 'file-missing', message: 'Gone' }],
+    });
+    await click('Select all');
+    await click('Apply');
+    await stable();
+    expect(text()).toContain('Check what your choice will do.');
+    expect(text()).toContain('Gone');
+    expect(refused.preview).toHaveBeenCalledTimes(1);
+    await click('Close');
+    expect(await refused.result).toBeNull();
+    expect(refused.apply).not.toHaveBeenCalled();
+  });
+
+  it('S11.4.1: confirm again, changed value', async () => {
+    const changed = await start({
+      ...picked,
+      items: [{ ...reviewed, before: { album: 'Frist', title: 'C' } }],
+    });
+    await click('Select all');
+    await click('Apply');
+    await stable();
+    expect(text()).toContain('The library changed since the preview.');
+    expect(changed.preview).toHaveBeenCalledTimes(2);
+    expect(changed.apply).not.toHaveBeenCalled();
+    await click('Cancel');
+    expect(await changed.result).toBeNull();
   });
 });
 

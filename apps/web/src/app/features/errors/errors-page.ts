@@ -13,19 +13,27 @@ import {
   RnfSegmentedControl,
   RnfToasts,
 } from '@rn-forge/ng-tailwind';
-import { catchError, from, map, of, switchMap } from 'rxjs';
+import { catchError, firstValueFrom, from, map, of, switchMap } from 'rxjs';
 import { errorsRecheck, errorsSummary, RecheckIn } from '../../api/client';
 import { grouped, relative } from '../../core/format';
 import type { ApolloKey } from '../../core/live/invalidation-keys';
 import { LiveState } from '../../core/live/live-state';
 import { urlState } from '../../core/url-state';
+import { DryRunFlow } from '../../domain/dry-run/dry-run-flow';
 import { JobProgress } from '../../domain/job-progress/job-progress';
+import { mediaCapabilities } from '../../domain/media/capabilities';
+import { MediaTarget } from '../../domain/media/media';
+import { TagsFromPath } from '../../domain/media/tags-from-path';
 import { ExactFilters } from '../../domain/workspace/media-list';
 import { Workspace, WorkspaceAction } from '../../domain/workspace/workspace';
 import { PageHero } from '../../shell/page-hero';
 import { createErrorsSource, knownRule, RULES } from './errors-source';
 
 const ALREADY_RUNNING = 'A re-check is already running';
+const MAX_FROM_PATH = 200;
+
+const trackIds = (targets: readonly MediaTarget[]) =>
+  targets.flatMap((t) => (t.kind === 'track' ? [t.id] : []));
 
 /** The Errors page: the tracks failing a check, in the workspace grid. */
 @Component({
@@ -94,6 +102,8 @@ export class ErrorsPage {
   private readonly live = inject(LiveState);
   private readonly router = inject(Router);
   private readonly toasts = inject(RnfToasts);
+  private readonly flow = inject(DryRunFlow);
+  private readonly fromPath = inject(TagsFromPath);
   private readonly submitting = signal(false);
 
   /** The check job now queued or running, if any. */
@@ -114,10 +124,16 @@ export class ErrorsPage {
         this.running()
           ? { available: false, reason: ALREADY_RUNNING }
           : { available: true },
-      run: (targets) =>
-        void this.recheck({
-          ids: targets.flatMap((t) => (t.kind === 'track' ? [t.id] : [])),
-        }),
+      run: (targets) => void this.recheck({ ids: trackIds(targets) }),
+    },
+    {
+      id: 'tags-from-path',
+      label: (count) => `Update tags from path ${grouped(count)}`,
+      capability: (targets) =>
+        targets.length > MAX_FROM_PATH
+          ? { available: false, reason: 'Select at most 200 tracks' }
+          : mediaCapabilities(this.live.status()).tags,
+      run: (targets) => void this.updateTags(trackIds(targets)),
     },
   ];
 
@@ -194,6 +210,18 @@ export class ErrorsPage {
       this.toasts.show({ message: problemMessage(error), tone: 'danger' });
     } finally {
       this.submitting.set(false);
+    }
+  }
+
+  private async updateTags(ids: number[]): Promise<void> {
+    try {
+      await this.flow.run({
+        title: 'Update tags from path',
+        preview: () => firstValueFrom(this.fromPath.preview(ids)),
+        apply: (token) => firstValueFrom(this.fromPath.apply(token)),
+      });
+    } catch (error) {
+      this.toasts.show({ message: problemMessage(error), tone: 'danger' });
     }
   }
 

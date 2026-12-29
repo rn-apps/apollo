@@ -2,7 +2,8 @@ import { inject, Injectable, InjectionToken } from '@angular/core';
 import { hasProblemType, problemMessage } from '@rn-forge/ng/core';
 import { RnfModals, RnfToasts } from '@rn-forge/ng-tailwind';
 import { firstValueFrom } from 'rxjs';
-import { ApplyResult, Plan } from '../media/media';
+import { ApplyResult, Plan, PlanPick } from '../media/media';
+import { encodeTarget } from '../media/target-codec';
 import { DryRunDialog, DryRunDialogData } from './dry-run-dialog';
 import { JobDialog, JobDialogData } from './job-dialog';
 
@@ -29,6 +30,23 @@ export const UNDO_ADAPTER = new InjectionToken<UndoAdapter>('UNDO_ADAPTER');
 
 const STALE_NOTICE =
   'The library changed since the preview. Review the new plan.';
+const NARROWED_NOTICE = 'Check what your choice will do.';
+
+/** Whether a picked value is no longer what was reviewed; refused targets are not compared. */
+function outdated(reviewed: Plan, next: Plan, picks: PlanPick[]): boolean {
+  return picks.some(({ target, fields }) => {
+    const id = encodeTarget(target);
+    const now = next.items.find((i) => encodeTarget(i.target) === id);
+    const then = reviewed.items.find((i) => encodeTarget(i.target) === id);
+    return (
+      !!now &&
+      fields.some(
+        (f) =>
+          JSON.stringify(now.before[f]) !== JSON.stringify(then?.before[f]),
+      )
+    );
+  });
+}
 
 /** Preview, confirm and apply one mutation (ADR-0009). */
 @Injectable({ providedIn: 'root' })
@@ -48,8 +66,23 @@ export class DryRunFlow {
   ): Promise<ApplyResult | null> {
     let plan = await request.preview();
     let notice: string | undefined;
-    for (let retried = false; ; retried = true) {
-      if (!(await this.confirm(request.title, plan, notice))) return null;
+    let retried = false;
+    for (;;) {
+      const answer = await this.confirm(request.title, plan, notice);
+      if (answer === false) return null;
+      if (answer !== true) {
+        const next = await firstValueFrom(plan.narrow!(answer));
+        if (outdated(plan, next, answer)) {
+          plan = await request.preview();
+          notice = STALE_NOTICE;
+          continue;
+        }
+        plan = next;
+        if (next.refusals.length > 0 || next.items.some((i) => i.relocation)) {
+          notice = NARROWED_NOTICE;
+          continue;
+        }
+      }
       try {
         const result = await request.apply(plan.token);
         this.report(request, result, offerUndo);
@@ -58,6 +91,7 @@ export class DryRunFlow {
         if (retried || !hasProblemType(error, '/problems/plan-stale')) {
           throw error;
         }
+        retried = true;
         plan = await request.preview();
         notice = STALE_NOTICE;
       }
@@ -118,11 +152,12 @@ export class DryRunFlow {
     title: string,
     plan: Plan,
     notice?: string,
-  ): Promise<boolean> {
-    const ref = this.modals.open<DryRunDialog, DryRunDialogData, boolean>(
+  ): Promise<boolean | PlanPick[]> {
+    const ref = this.modals.open<
       DryRunDialog,
-      { size: 'dialog', data: { title, plan, notice } },
-    );
-    return (await firstValueFrom(ref.closed, { defaultValue: false })) === true;
+      DryRunDialogData,
+      boolean | PlanPick[]
+    >(DryRunDialog, { size: 'dialog', data: { title, plan, notice } });
+    return (await firstValueFrom(ref.closed, { defaultValue: false })) ?? false;
   }
 }

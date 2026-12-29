@@ -108,6 +108,15 @@ export interface Plan {
   noun?: string;
   /** Whether `items` lists only the first of them. */
   truncated?: boolean;
+  note?: string;
+  /** Present when each value is opt-in: the plan of the picked values only. */
+  narrow?: (picked: PlanPick[]) => Observable<Plan>;
+}
+
+/** The opt-in values picked from one item of a plan. */
+export interface PlanPick {
+  target: MediaTarget;
+  fields: string[];
 }
 
 export interface JobRef {

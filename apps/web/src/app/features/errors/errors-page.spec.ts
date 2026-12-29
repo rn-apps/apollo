@@ -16,6 +16,7 @@ import { provideRnfToasts, RnfToasts } from '@rn-forge/ng-tailwind';
 import { GridHarness } from '@rn-forge/ng-tailwind/testing';
 import { injectInvalidation } from '@rn-forge/ng/core';
 import type {
+  AcceptIn,
   ErrorOut,
   ErrorSummaryOut,
   TrackCheckOut,
@@ -386,5 +387,123 @@ describe('errors page', () => {
     expect(button(el, 'Re-check all').getAttribute('aria-disabled')).not.toBe(
       'true',
     );
+  });
+
+  const isUrl = (end: string) => (r: { url: string }) => r.url.endsWith(end);
+
+  /** Answers a dry run of the proposed changes. */
+  const accept = async (harness: RouterTestingHarness) => {
+    await settle(harness.fixture);
+    const req = http.expectOne(isUrl('/v1/proposals/accept'));
+    const items = (req.request.body as AcceptIn).items;
+    req.flush({
+      planToken: 'p1',
+      affected: items.length,
+      truncated: false,
+      refusals: [],
+      items: items.map(({ target, changes }) => ({
+        id: Number(target.split(':')[1]),
+        path: '/m/x.flac',
+        before: { album: 'Frist' },
+        after: changes,
+        relocation: null,
+      })),
+    });
+    await settle(harness.fixture);
+    return items;
+  };
+
+  const dialogButton = (label: string) => button(document.body, label);
+
+  it('S11.4.1: errors', async () => {
+    const { harness, el, grid } = await open();
+    const rows = await grid.getRows();
+    await rows[0].toggleCheckbox();
+    await rows[2].toggleCheckbox();
+    await settle(harness.fixture);
+    button(el, 'Update tags from path 2').click();
+    await settle(harness.fixture);
+    const proposals = http.expectOne(isUrl('/v1/proposals'));
+    expect(proposals.request.body).toEqual({
+      targets: ['track:1', 'track:3'],
+      sources: ['path'],
+    });
+    proposals.flush({
+      pattern: null,
+      patterns: [],
+      items: [1, 3].map((id) => ({
+        target: `track:${id}`,
+        source: 'path',
+        path: '/m/x.flac',
+        error: null,
+        fields: [
+          {
+            field: 'album',
+            current: 'Frist',
+            proposed: 'First',
+            confidence: 'high',
+          },
+        ],
+      })),
+    });
+    await settle(harness.fixture);
+    for (const id of [1, 3]) {
+      http
+        .expectOne(isUrl(`/v1/tracks/${id}/check`))
+        .flush(check({ inconsistent: { album: ['First', 'Frist'] } }));
+    }
+    expect(await accept(harness)).toHaveLength(2);
+    dialogButton('Select all').click();
+    await settle(harness.fixture);
+    dialogButton('Apply').click();
+    expect(await accept(harness)).toHaveLength(2);
+    const apply = http.expectOne(isUrl('/v1/proposals/accept'));
+    expect(apply.request.body).toMatchObject({
+      dryRun: false,
+      planToken: 'p1',
+    });
+    apply.flush({ jobId: 'j1' }, { status: 202, statusText: 'Accepted' });
+    await settle(harness.fixture);
+    expect(document.body.querySelector('app-job-dialog')).toBeTruthy();
+    dialogButton('Close').click();
+  });
+
+  it('S11.4.1: locked', async () => {
+    const many = Array.from({ length: 201 }, (_, i) => ({
+      ...e1,
+      track: { id: i + 1, path: `/m/${i + 1}.flac`, title: `T${i + 1}` },
+    }));
+    const { harness, el, grid } = await open(many);
+    el.querySelector<HTMLElement>(
+      '[aria-label="Select all loaded rows"]',
+    )!.click();
+    await settle(harness.fixture);
+    const action = button(el, 'Update tags from path 201');
+    expect(action.getAttribute('aria-disabled')).toBe('true');
+    expect(reason(action)).toContain('Select at most 200 tracks');
+
+    const status = live.status();
+    live.status.set({
+      worker: { state: 'running', held: 0 },
+      capabilities: {
+        library_mutation: { available: false, reason: 'Library is locked' },
+      },
+    });
+    try {
+      el.querySelector<HTMLElement>(
+        '[aria-label="Select all loaded rows"]',
+      )!.click();
+      await settle(harness.fixture);
+      await (await grid.getRows())[0].toggleCheckbox();
+      await settle(harness.fixture);
+      const locked = button(el, 'Update tags from path 1');
+      expect(locked.getAttribute('aria-disabled')).toBe('true');
+      expect(reason(locked)).toContain('Library is locked');
+      locked.click();
+      await settle(harness.fixture);
+      http.expectNone(isUrl('/v1/proposals'));
+    } finally {
+      live.status.set(status);
+    }
   });
 });

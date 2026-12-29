@@ -39,6 +39,7 @@ import {
   TrimRange,
 } from './media';
 import { toPlan } from './plan';
+import { TagsFromPath } from './tags-from-path';
 
 export { NOT_AVAILABLE_YET };
 
@@ -57,6 +58,7 @@ const toOutcome = (data: unknown, dryRun: boolean): Plan | ApplyResult =>
 export class TrackMediaAdapter implements MediaAdapter {
   private readonly fields = inject(TrackFields);
   private readonly live = inject(LiveState);
+  private readonly pathTags = inject(TagsFromPath);
   private readonly caps = computed<Capabilities>(() => {
     const { tags, clean, artwork, trim, check } = mediaCapabilities(
       this.live.status(),
@@ -221,8 +223,17 @@ export class TrackMediaAdapter implements MediaAdapter {
     dryRun: false,
     token: string,
   ): Observable<ApplyResult>;
-  tagsFromPath(): Observable<Plan | ApplyResult> {
-    return unavailable();
+  tagsFromPath(
+    target: MediaTarget,
+    dryRun: boolean,
+    token = '',
+  ): Observable<Plan | ApplyResult> {
+    return defer(() => {
+      if (target.kind !== 'track') return notATrack<Plan | ApplyResult>();
+      return dryRun
+        ? this.pathTags.preview([target.id])
+        : this.pathTags.apply(token);
+    });
   }
 
   trim(t: MediaTarget, r: TrimRange, dryRun: true): Observable<Plan>;

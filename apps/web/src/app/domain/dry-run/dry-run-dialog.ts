@@ -1,12 +1,18 @@
 import { DIALOG_DATA, DialogRef } from '@angular/cdk/dialog';
-import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  inject,
+  signal,
+} from '@angular/core';
 import {
   RnfButton,
   RnfModal,
   RnfModalActions,
   RnfModalTitle,
 } from '@rn-forge/ng-tailwind';
-import { Plan, PlanItem, Refusal } from '../media/media';
+import { Plan, PlanItem, PlanPick, Refusal } from '../media/media';
 import { changedFields, FieldChange, formatValue, targetLabel } from './diff';
 
 /** What the dry-run dialog is opened with. */
@@ -25,7 +31,10 @@ function itemChanges(item: PlanItem): FieldChange[] {
   ];
 }
 
-/** The confirm dialog of a dry run: the plan's diff and refusals. Closes with true to apply. */
+/**
+ * The confirm dialog of a dry run: the plan's diff and refusals. Closes with
+ * true to apply, or with the ticked values when the plan's values are opt-in.
+ */
 @Component({
   selector: 'app-dry-run-dialog',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -36,6 +45,9 @@ function itemChanges(item: PlanItem): FieldChange[] {
       @if (data.notice) {
         <p role="status">{{ data.notice }}</p>
       }
+      @if (data.plan.note) {
+        <p>{{ data.plan.note }}</p>
+      }
       <p>{{ summary }}</p>
       @if (data.plan.truncated) {
         <p>Showing the first {{ data.plan.items.length }}</p>
@@ -43,9 +55,22 @@ function itemChanges(item: PlanItem): FieldChange[] {
       @if (rows.length === 0) {
         <p>Nothing to change</p>
       } @else {
+        @if (optIn) {
+          <div class="flex gap-2">
+            <button type="button" rnfButton (click)="selectAll()">
+              Select all
+            </button>
+            <button type="button" rnfButton (click)="clearAll()">
+              Clear all
+            </button>
+          </div>
+        }
         <table class="apollo-table">
           <thead>
             <tr>
+              @if (optIn) {
+                <th></th>
+              }
               <th>Item</th>
               <th>Field</th>
               <th>Before</th>
@@ -55,6 +80,17 @@ function itemChanges(item: PlanItem): FieldChange[] {
           <tbody>
             @for (row of rows; track $index) {
               <tr>
+                @if (optIn) {
+                  <td>
+                    @if (row.target) {
+                      <input
+                        type="checkbox"
+                        [attr.aria-label]="row.label + ' ' + row.change.field"
+                        [checked]="ticked().has($index)"
+                        (change)="toggle($index)" />
+                    }
+                  </td>
+                }
                 <td>{{ row.label }}</td>
                 <td>{{ row.change.field }}</td>
                 <td>{{ format(row.change.before) }}</td>
@@ -83,7 +119,8 @@ function itemChanges(item: PlanItem): FieldChange[] {
             type="button"
             rnfButton
             variant="primary"
-            (click)="ref.close(true)">
+            [disabled]="blocked()"
+            (click)="apply()">
             Apply
           </button>
         }
@@ -93,16 +130,25 @@ function itemChanges(item: PlanItem): FieldChange[] {
 })
 export class DryRunDialog {
   protected readonly data = inject<DryRunDialogData>(DIALOG_DATA);
-  protected readonly ref = inject<DialogRef<boolean>>(DialogRef);
+  protected readonly ref = inject<DialogRef<boolean | PlanPick[]>>(DialogRef);
 
   protected readonly changes = this.data.plan.items.filter(
     (item) => itemChanges(item).length > 0,
   );
-  protected readonly rows = this.data.plan.items.flatMap((item) =>
-    itemChanges(item).map((change) => ({
+  protected readonly optIn = !!this.data.plan.narrow;
+  /** `target` is set on the rows that can be ticked: a changed field. */
+  protected readonly rows = this.data.plan.items.flatMap((item) => {
+    const fields = changedFields(item).length;
+    return itemChanges(item).map((change, i) => ({
       label: targetLabel(item.target),
+      target: i < fields ? item.target : null,
       change,
-    })),
+    }));
+  });
+  /** The ticked rows, by index. */
+  protected readonly ticked = signal<ReadonlySet<number>>(new Set());
+  protected readonly blocked = computed(
+    () => this.optIn && this.ticked().size === 0,
   );
   protected readonly groups = this.data.plan.refusals.reduce(
     (groups, refusal) => {
@@ -128,6 +174,38 @@ export class DryRunDialog {
       : '');
 
   protected readonly format = formatValue;
+
+  protected toggle(index: number): void {
+    const next = new Set(this.ticked());
+    if (!next.delete(index)) next.add(index);
+    this.ticked.set(next);
+  }
+
+  protected selectAll(): void {
+    this.ticked.set(
+      new Set(this.rows.flatMap((row, i) => (row.target ? [i] : []))),
+    );
+  }
+
+  protected clearAll(): void {
+    this.ticked.set(new Set());
+  }
+
+  protected apply(): void {
+    if (this.blocked()) return;
+    this.ref.close(this.optIn ? this.picks() : true);
+  }
+
+  private picks(): PlanPick[] {
+    const picks: PlanPick[] = [];
+    this.rows.forEach(({ target, change }, i) => {
+      if (!target || !this.ticked().has(i)) return;
+      const pick = picks.find((p) => p.target === target);
+      if (pick) pick.fields.push(change.field);
+      else picks.push({ target, fields: [change.field] });
+    });
+    return picks;
+  }
 
   /** An annotation's refusal names itself; its target is only a stand-in. */
   protected line({ target, message }: Refusal): string {
