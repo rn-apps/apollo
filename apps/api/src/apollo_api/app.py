@@ -44,6 +44,7 @@ from apollo_api.routes.fields import router as fields_router
 from apollo_api.routes.inbox import router as inbox_router
 from apollo_api.routes.intake import router as intake_router
 from apollo_api.routes.jobs import router as jobs_router
+from apollo_api.routes.playlists import router as playlists_router
 from apollo_api.routes.proposals import router as proposals_router
 from apollo_api.routes.relocate import router as relocate_router
 from apollo_api.routes.settings import router as settings_router
@@ -141,6 +142,7 @@ def create_app(
             annotations_router,
             relocate_router,
             errors_router,
+            playlists_router,
         ),
         title="apollo",
         lifespan=lifespan,

@@ -1542,6 +1542,42 @@ export type PageJobOut = {
 };
 
 /**
+ * Page[PlaylistOut]
+ */
+export type PagePlaylistOut = {
+    /**
+     * Items
+     */
+    items: Array<PlaylistOut>;
+    /**
+     * Nextpagetoken
+     */
+    nextPageToken: string | null;
+    /**
+     * Totalsize
+     */
+    totalSize?: number | null;
+};
+
+/**
+ * Page[PlaylistTrackOut]
+ */
+export type PagePlaylistTrackOut = {
+    /**
+     * Items
+     */
+    items: Array<PlaylistTrackOut>;
+    /**
+     * Nextpagetoken
+     */
+    nextPageToken: string | null;
+    /**
+     * Totalsize
+     */
+    totalSize?: number | null;
+};
+
+/**
  * Page[TrackOut]
  */
 export type PageTrackOut = {
@@ -1630,6 +1666,370 @@ export type PlanOut = {
      * Truncated
      */
     truncated: boolean;
+};
+
+/**
+ * PlaylistApplyOut
+ *
+ * The audit batch an applied playlist change made.
+ */
+export type PlaylistApplyOut = {
+    /**
+     * Batchid
+     */
+    batchId: string;
+    /**
+     * Playlistid
+     */
+    playlistId: string;
+};
+
+/**
+ * PlaylistCreateIn
+ *
+ * A new playlist; a dry run unless `dry_run` is false.
+ */
+export type PlaylistCreateIn = {
+    /**
+     * Dryrun
+     */
+    dryRun?: boolean;
+    /**
+     * Ids
+     */
+    ids?: Array<number>;
+    /**
+     * Name
+     */
+    name: string;
+    /**
+     * Plantoken
+     */
+    planToken?: string | null;
+};
+
+/**
+ * PlaylistDetailOut
+ *
+ * A playlist with its track ids in order.
+ */
+export type PlaylistDetailOut = {
+    /**
+     * Appleimportedat
+     */
+    appleImportedAt: string | null;
+    /**
+     * Createdat
+     */
+    createdAt: string;
+    /**
+     * Description
+     */
+    description: string | null;
+    /**
+     * Exportpath
+     */
+    exportPath: string | null;
+    /**
+     * Fromapple
+     */
+    fromApple: boolean;
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Ids
+     */
+    ids: Array<number>;
+    /**
+     * Kind
+     */
+    kind: 'static' | 'smart';
+    /**
+     * Name
+     */
+    name: string;
+    /**
+     * Query
+     */
+    query: string | null;
+    /**
+     * Trackcount
+     */
+    trackCount: number;
+    /**
+     * Updatedat
+     */
+    updatedAt: string;
+};
+
+/**
+ * PlaylistOut
+ *
+ * One playlist as a list shows it.
+ */
+export type PlaylistOut = {
+    /**
+     * Appleimportedat
+     */
+    appleImportedAt: string | null;
+    /**
+     * Createdat
+     */
+    createdAt: string;
+    /**
+     * Description
+     */
+    description: string | null;
+    /**
+     * Exportpath
+     */
+    exportPath: string | null;
+    /**
+     * Fromapple
+     */
+    fromApple: boolean;
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Kind
+     */
+    kind: 'static' | 'smart';
+    /**
+     * Name
+     */
+    name: string;
+    /**
+     * Query
+     */
+    query: string | null;
+    /**
+     * Trackcount
+     */
+    trackCount: number;
+    /**
+     * Updatedat
+     */
+    updatedAt: string;
+};
+
+/**
+ * PlaylistPatchIn
+ *
+ * A new name, new ordered membership or both; a dry run unless `dry_run` is false.
+ */
+export type PlaylistPatchIn = {
+    /**
+     * Dryrun
+     */
+    dryRun?: boolean;
+    /**
+     * Ids
+     */
+    ids?: Array<number> | null;
+    /**
+     * Name
+     */
+    name?: string | null;
+    /**
+     * Plantoken
+     */
+    planToken?: string | null;
+};
+
+/**
+ * PlaylistTrackOut
+ *
+ * A track at its 1-based place in a playlist.
+ */
+export type PlaylistTrackOut = {
+    /**
+     * Added
+     */
+    added?: number | null;
+    /**
+     * Album
+     */
+    album?: string | null;
+    /**
+     * Albumartist
+     */
+    albumartist?: string | null;
+    /**
+     * Apollohires
+     */
+    apolloHires?: boolean;
+    /**
+     * Apollomultidisc
+     */
+    apolloMultidisc?: boolean;
+    /**
+     * Apolloneedsreview
+     */
+    apolloNeedsReview?: boolean;
+    /**
+     * Apolloquality
+     */
+    apolloQuality?: string | null;
+    /**
+     * Apollosourceurl
+     */
+    apolloSourceUrl?: string | null;
+    /**
+     * Arrangers
+     */
+    arrangers?: Array<string>;
+    /**
+     * Artist
+     */
+    artist?: string | null;
+    /**
+     * Bitdepth
+     */
+    bitdepth?: number | null;
+    /**
+     * Bitrate
+     */
+    bitrate?: number | null;
+    /**
+     * Channels
+     */
+    channels?: number | null;
+    /**
+     * Comp
+     */
+    comp?: boolean;
+    /**
+     * Composers
+     */
+    composers?: Array<string>;
+    /**
+     * Disc
+     */
+    disc?: number | null;
+    /**
+     * Disctotal
+     */
+    disctotal?: number | null;
+    /**
+     * Filemissing
+     */
+    fileMissing?: boolean;
+    /**
+     * Filesize
+     */
+    filesize?: number | null;
+    /**
+     * Format
+     */
+    format?: string | null;
+    /**
+     * Genres
+     */
+    genres?: Array<string>;
+    /**
+     * Grouping
+     */
+    grouping?: string | null;
+    /**
+     * Hasartwork
+     */
+    hasArtwork?: boolean | null;
+    /**
+     * Id
+     */
+    id: number;
+    /**
+     * Labels
+     */
+    labels?: Array<string>;
+    /**
+     * Language
+     */
+    language?: string | null;
+    /**
+     * Legacyid
+     */
+    legacyId?: string | null;
+    /**
+     * Length
+     */
+    length?: number | null;
+    /**
+     * Lyricists
+     */
+    lyricists?: Array<string>;
+    /**
+     * Mbalbumid
+     */
+    mbAlbumid?: string | null;
+    /**
+     * Mbtrackid
+     */
+    mbTrackid?: string | null;
+    /**
+     * Mood
+     */
+    mood?: string | null;
+    /**
+     * Mtime
+     */
+    mtime?: number | null;
+    /**
+     * Path
+     */
+    path: string;
+    /**
+     * Position
+     */
+    position: number;
+    /**
+     * Remixers
+     */
+    remixers?: Array<string>;
+    /**
+     * Samplerate
+     */
+    samplerate?: number | null;
+    /**
+     * Title
+     */
+    title?: string | null;
+    /**
+     * Track
+     */
+    track?: number | null;
+    /**
+     * Tracktotal
+     */
+    tracktotal?: number | null;
+    /**
+     * Year
+     */
+    year?: number | null;
+};
+
+/**
+ * PlaylistTracksIn
+ *
+ * Tracks to add or remove; a dry run unless `dry_run` is false.
+ */
+export type PlaylistTracksIn = {
+    /**
+     * Dryrun
+     */
+    dryRun?: boolean;
+    /**
+     * Ids
+     */
+    ids: Array<number>;
+    /**
+     * Plantoken
+     */
+    planToken?: string | null;
 };
 
 /**
@@ -5770,6 +6170,705 @@ export type CancelCreateResponses = {
      */
     202: unknown;
 };
+
+export type PlaylistsListData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * Pagesize
+         *
+         * Requested page size. Above 500 it is clamped to 500.
+         */
+        pageSize?: number | null;
+        /**
+         * Pagetoken
+         *
+         * The previous page's `nextPageToken`. Absent for the first page.
+         */
+        pageToken?: string | null;
+    };
+    url: '/v1/playlists';
+};
+
+export type PlaylistsListErrors = {
+    /**
+     * Bad Request
+     */
+    400: ProblemDetail;
+    /**
+     * Unauthorized
+     */
+    401: ProblemDetail;
+    /**
+     * Forbidden
+     */
+    403: ProblemDetail;
+    /**
+     * Not Found
+     */
+    404: ProblemDetail;
+    /**
+     * Conflict
+     */
+    409: ProblemDetail;
+    /**
+     * Precondition Failed
+     */
+    412: ProblemDetail;
+    /**
+     * Content Too Large
+     */
+    413: ProblemDetail;
+    /**
+     * Unsupported Media Type
+     */
+    415: ProblemDetail;
+    /**
+     * Unprocessable Content
+     */
+    422: ProblemDetail;
+    /**
+     * Precondition Required
+     */
+    428: ProblemDetail;
+    /**
+     * Too Many Requests
+     */
+    429: ProblemDetail;
+    /**
+     * Internal Server Error
+     */
+    500: ProblemDetail;
+    /**
+     * Bad Gateway
+     */
+    502: ProblemDetail;
+    /**
+     * Service Unavailable
+     */
+    503: ProblemDetail;
+};
+
+export type PlaylistsListError = PlaylistsListErrors[keyof PlaylistsListErrors];
+
+export type PlaylistsListResponses = {
+    /**
+     * Successful Response
+     */
+    200: PagePlaylistOut;
+};
+
+export type PlaylistsListResponse = PlaylistsListResponses[keyof PlaylistsListResponses];
+
+export type PlaylistsCreateData = {
+    body: PlaylistCreateIn;
+    path?: never;
+    query?: never;
+    url: '/v1/playlists';
+};
+
+export type PlaylistsCreateErrors = {
+    /**
+     * Bad Request
+     */
+    400: ProblemDetail;
+    /**
+     * Unauthorized
+     */
+    401: ProblemDetail;
+    /**
+     * Forbidden
+     */
+    403: ProblemDetail;
+    /**
+     * Not Found
+     */
+    404: ProblemDetail;
+    /**
+     * Conflict
+     */
+    409: ProblemDetail;
+    /**
+     * Precondition Failed
+     */
+    412: ProblemDetail;
+    /**
+     * Content Too Large
+     */
+    413: ProblemDetail;
+    /**
+     * Unsupported Media Type
+     */
+    415: ProblemDetail;
+    /**
+     * Unprocessable Content
+     */
+    422: ProblemDetail;
+    /**
+     * Precondition Required
+     */
+    428: ProblemDetail;
+    /**
+     * Too Many Requests
+     */
+    429: ProblemDetail;
+    /**
+     * Internal Server Error
+     */
+    500: ProblemDetail;
+    /**
+     * Bad Gateway
+     */
+    502: ProblemDetail;
+    /**
+     * Service Unavailable
+     */
+    503: ProblemDetail;
+};
+
+export type PlaylistsCreateError = PlaylistsCreateErrors[keyof PlaylistsCreateErrors];
+
+export type PlaylistsCreateResponses = {
+    /**
+     * Response Playlistscreate
+     *
+     * Successful Response
+     */
+    200: PlanOut | PlaylistApplyOut;
+};
+
+export type PlaylistsCreateResponse = PlaylistsCreateResponses[keyof PlaylistsCreateResponses];
+
+export type PlaylistsDeleteData = {
+    body?: never;
+    path: {
+        /**
+         * Playlist Id
+         */
+        playlist_id: string;
+    };
+    query?: {
+        /**
+         * Dryrun
+         */
+        dryRun?: boolean;
+        /**
+         * Plantoken
+         */
+        planToken?: string | null;
+    };
+    url: '/v1/playlists/{playlist_id}';
+};
+
+export type PlaylistsDeleteErrors = {
+    /**
+     * Bad Request
+     */
+    400: ProblemDetail;
+    /**
+     * Unauthorized
+     */
+    401: ProblemDetail;
+    /**
+     * Forbidden
+     */
+    403: ProblemDetail;
+    /**
+     * Not Found
+     */
+    404: ProblemDetail;
+    /**
+     * Conflict
+     */
+    409: ProblemDetail;
+    /**
+     * Precondition Failed
+     */
+    412: ProblemDetail;
+    /**
+     * Content Too Large
+     */
+    413: ProblemDetail;
+    /**
+     * Unsupported Media Type
+     */
+    415: ProblemDetail;
+    /**
+     * Unprocessable Content
+     */
+    422: ProblemDetail;
+    /**
+     * Precondition Required
+     */
+    428: ProblemDetail;
+    /**
+     * Too Many Requests
+     */
+    429: ProblemDetail;
+    /**
+     * Internal Server Error
+     */
+    500: ProblemDetail;
+    /**
+     * Bad Gateway
+     */
+    502: ProblemDetail;
+    /**
+     * Service Unavailable
+     */
+    503: ProblemDetail;
+};
+
+export type PlaylistsDeleteError = PlaylistsDeleteErrors[keyof PlaylistsDeleteErrors];
+
+export type PlaylistsDeleteResponses = {
+    /**
+     * Response Playlistsdelete
+     *
+     * Successful Response
+     */
+    200: PlanOut | PlaylistApplyOut;
+};
+
+export type PlaylistsDeleteResponse = PlaylistsDeleteResponses[keyof PlaylistsDeleteResponses];
+
+export type PlaylistsGetData = {
+    body?: never;
+    path: {
+        /**
+         * Playlist Id
+         */
+        playlist_id: string;
+    };
+    query?: never;
+    url: '/v1/playlists/{playlist_id}';
+};
+
+export type PlaylistsGetErrors = {
+    /**
+     * Bad Request
+     */
+    400: ProblemDetail;
+    /**
+     * Unauthorized
+     */
+    401: ProblemDetail;
+    /**
+     * Forbidden
+     */
+    403: ProblemDetail;
+    /**
+     * Not Found
+     */
+    404: ProblemDetail;
+    /**
+     * Conflict
+     */
+    409: ProblemDetail;
+    /**
+     * Precondition Failed
+     */
+    412: ProblemDetail;
+    /**
+     * Content Too Large
+     */
+    413: ProblemDetail;
+    /**
+     * Unsupported Media Type
+     */
+    415: ProblemDetail;
+    /**
+     * Unprocessable Content
+     */
+    422: ProblemDetail;
+    /**
+     * Precondition Required
+     */
+    428: ProblemDetail;
+    /**
+     * Too Many Requests
+     */
+    429: ProblemDetail;
+    /**
+     * Internal Server Error
+     */
+    500: ProblemDetail;
+    /**
+     * Bad Gateway
+     */
+    502: ProblemDetail;
+    /**
+     * Service Unavailable
+     */
+    503: ProblemDetail;
+};
+
+export type PlaylistsGetError = PlaylistsGetErrors[keyof PlaylistsGetErrors];
+
+export type PlaylistsGetResponses = {
+    /**
+     * Successful Response
+     */
+    200: PlaylistDetailOut;
+};
+
+export type PlaylistsGetResponse = PlaylistsGetResponses[keyof PlaylistsGetResponses];
+
+export type PlaylistsPatchData = {
+    body: PlaylistPatchIn;
+    path: {
+        /**
+         * Playlist Id
+         */
+        playlist_id: string;
+    };
+    query?: never;
+    url: '/v1/playlists/{playlist_id}';
+};
+
+export type PlaylistsPatchErrors = {
+    /**
+     * Bad Request
+     */
+    400: ProblemDetail;
+    /**
+     * Unauthorized
+     */
+    401: ProblemDetail;
+    /**
+     * Forbidden
+     */
+    403: ProblemDetail;
+    /**
+     * Not Found
+     */
+    404: ProblemDetail;
+    /**
+     * Conflict
+     */
+    409: ProblemDetail;
+    /**
+     * Precondition Failed
+     */
+    412: ProblemDetail;
+    /**
+     * Content Too Large
+     */
+    413: ProblemDetail;
+    /**
+     * Unsupported Media Type
+     */
+    415: ProblemDetail;
+    /**
+     * Unprocessable Content
+     */
+    422: ProblemDetail;
+    /**
+     * Precondition Required
+     */
+    428: ProblemDetail;
+    /**
+     * Too Many Requests
+     */
+    429: ProblemDetail;
+    /**
+     * Internal Server Error
+     */
+    500: ProblemDetail;
+    /**
+     * Bad Gateway
+     */
+    502: ProblemDetail;
+    /**
+     * Service Unavailable
+     */
+    503: ProblemDetail;
+};
+
+export type PlaylistsPatchError = PlaylistsPatchErrors[keyof PlaylistsPatchErrors];
+
+export type PlaylistsPatchResponses = {
+    /**
+     * Response Playlistspatch
+     *
+     * Successful Response
+     */
+    200: PlanOut | PlaylistApplyOut;
+};
+
+export type PlaylistsPatchResponse = PlaylistsPatchResponses[keyof PlaylistsPatchResponses];
+
+export type PlaylistsTracksListData = {
+    body?: never;
+    path: {
+        /**
+         * Playlist Id
+         */
+        playlist_id: string;
+    };
+    query?: {
+        /**
+         * Pagesize
+         *
+         * Requested page size. Above 500 it is clamped to 500.
+         */
+        pageSize?: number | null;
+        /**
+         * Pagetoken
+         *
+         * The previous page's `nextPageToken`. Absent for the first page.
+         */
+        pageToken?: string | null;
+        /**
+         * Q
+         */
+        q?: string;
+        /**
+         * Sort
+         */
+        sort?: string | null;
+    };
+    url: '/v1/playlists/{playlist_id}/tracks';
+};
+
+export type PlaylistsTracksListErrors = {
+    /**
+     * Bad Request
+     */
+    400: ProblemDetail;
+    /**
+     * Unauthorized
+     */
+    401: ProblemDetail;
+    /**
+     * Forbidden
+     */
+    403: ProblemDetail;
+    /**
+     * Not Found
+     */
+    404: ProblemDetail;
+    /**
+     * Conflict
+     */
+    409: ProblemDetail;
+    /**
+     * Precondition Failed
+     */
+    412: ProblemDetail;
+    /**
+     * Content Too Large
+     */
+    413: ProblemDetail;
+    /**
+     * Unsupported Media Type
+     */
+    415: ProblemDetail;
+    /**
+     * Unprocessable Content
+     */
+    422: ProblemDetail;
+    /**
+     * Precondition Required
+     */
+    428: ProblemDetail;
+    /**
+     * Too Many Requests
+     */
+    429: ProblemDetail;
+    /**
+     * Internal Server Error
+     */
+    500: ProblemDetail;
+    /**
+     * Bad Gateway
+     */
+    502: ProblemDetail;
+    /**
+     * Service Unavailable
+     */
+    503: ProblemDetail;
+};
+
+export type PlaylistsTracksListError = PlaylistsTracksListErrors[keyof PlaylistsTracksListErrors];
+
+export type PlaylistsTracksListResponses = {
+    /**
+     * Successful Response
+     */
+    200: PagePlaylistTrackOut;
+};
+
+export type PlaylistsTracksListResponse = PlaylistsTracksListResponses[keyof PlaylistsTracksListResponses];
+
+export type PlaylistsAddTracksData = {
+    body: PlaylistTracksIn;
+    path: {
+        /**
+         * Playlist Id
+         */
+        playlist_id: string;
+    };
+    query?: never;
+    url: '/v1/playlists/{playlist_id}/tracks';
+};
+
+export type PlaylistsAddTracksErrors = {
+    /**
+     * Bad Request
+     */
+    400: ProblemDetail;
+    /**
+     * Unauthorized
+     */
+    401: ProblemDetail;
+    /**
+     * Forbidden
+     */
+    403: ProblemDetail;
+    /**
+     * Not Found
+     */
+    404: ProblemDetail;
+    /**
+     * Conflict
+     */
+    409: ProblemDetail;
+    /**
+     * Precondition Failed
+     */
+    412: ProblemDetail;
+    /**
+     * Content Too Large
+     */
+    413: ProblemDetail;
+    /**
+     * Unsupported Media Type
+     */
+    415: ProblemDetail;
+    /**
+     * Unprocessable Content
+     */
+    422: ProblemDetail;
+    /**
+     * Precondition Required
+     */
+    428: ProblemDetail;
+    /**
+     * Too Many Requests
+     */
+    429: ProblemDetail;
+    /**
+     * Internal Server Error
+     */
+    500: ProblemDetail;
+    /**
+     * Bad Gateway
+     */
+    502: ProblemDetail;
+    /**
+     * Service Unavailable
+     */
+    503: ProblemDetail;
+};
+
+export type PlaylistsAddTracksError = PlaylistsAddTracksErrors[keyof PlaylistsAddTracksErrors];
+
+export type PlaylistsAddTracksResponses = {
+    /**
+     * Response Playlistsaddtracks
+     *
+     * Successful Response
+     */
+    200: PlanOut | PlaylistApplyOut;
+};
+
+export type PlaylistsAddTracksResponse = PlaylistsAddTracksResponses[keyof PlaylistsAddTracksResponses];
+
+export type PlaylistsRemoveTracksData = {
+    body: PlaylistTracksIn;
+    path: {
+        /**
+         * Playlist Id
+         */
+        playlist_id: string;
+    };
+    query?: never;
+    url: '/v1/playlists/{playlist_id}/tracks/remove';
+};
+
+export type PlaylistsRemoveTracksErrors = {
+    /**
+     * Bad Request
+     */
+    400: ProblemDetail;
+    /**
+     * Unauthorized
+     */
+    401: ProblemDetail;
+    /**
+     * Forbidden
+     */
+    403: ProblemDetail;
+    /**
+     * Not Found
+     */
+    404: ProblemDetail;
+    /**
+     * Conflict
+     */
+    409: ProblemDetail;
+    /**
+     * Precondition Failed
+     */
+    412: ProblemDetail;
+    /**
+     * Content Too Large
+     */
+    413: ProblemDetail;
+    /**
+     * Unsupported Media Type
+     */
+    415: ProblemDetail;
+    /**
+     * Unprocessable Content
+     */
+    422: ProblemDetail;
+    /**
+     * Precondition Required
+     */
+    428: ProblemDetail;
+    /**
+     * Too Many Requests
+     */
+    429: ProblemDetail;
+    /**
+     * Internal Server Error
+     */
+    500: ProblemDetail;
+    /**
+     * Bad Gateway
+     */
+    502: ProblemDetail;
+    /**
+     * Service Unavailable
+     */
+    503: ProblemDetail;
+};
+
+export type PlaylistsRemoveTracksError = PlaylistsRemoveTracksErrors[keyof PlaylistsRemoveTracksErrors];
+
+export type PlaylistsRemoveTracksResponses = {
+    /**
+     * Response Playlistsremovetracks
+     *
+     * Successful Response
+     */
+    200: PlanOut | PlaylistApplyOut;
+};
+
+export type PlaylistsRemoveTracksResponse = PlaylistsRemoveTracksResponses[keyof PlaylistsRemoveTracksResponses];
 
 export type ProposalsCreateData = {
     body: ProposalsIn;

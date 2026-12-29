@@ -16,6 +16,7 @@ from apollo_api.index.actor import LibraryActor
 from apollo_api.index.dto import track_out
 from apollo_api.media.artwork import describe_artwork, read_artwork
 from apollo_api.platform.models import AuditEntry, AuditOp, AuditState
+from apollo_api.workflows import playlist_rows
 from apollo_api.workflows.annotation_rows import (
     KEY_COLUMNS,
     Kind,
@@ -26,6 +27,7 @@ from apollo_api.workflows.annotation_rows import (
 from apollo_api.workflows.audit import EXPORT_UNDO_REFUSED
 from apollo_api.workflows.inbox import read_tags
 from apollo_api.workflows.plans import PlanItemOut, RefusalOut, Relocation, TargetState
+from apollo_api.workflows.playlists import titles
 
 CHANGED_SINCE: Final = "changed-since"
 NOT_UNDOABLE: Final = "not-undoable"
@@ -176,12 +178,39 @@ async def _changed_annotations(
     return changed
 
 
+def _playlist_id(entry: AuditEntry) -> str:
+    assert entry.path_before is not None
+    return entry.path_before.removeprefix("playlist:")
+
+
+def _playlist_item(
+    lib: Library, entry: AuditEntry, current: playlist_rows.Row | None
+) -> PlanItemOut:
+    """Return the change that reversing a playlist write makes."""
+    ids = [
+        *(entry.tags_after or {}).get("ids", []),
+        *(entry.tags_before or {}).get("ids", []),
+    ]
+    before, after = playlist_rows.diff_rows(
+        titles(lib, ids), entry.tags_after, entry.tags_before
+    )
+    named = current or entry.tags_before
+    assert named is not None
+    return PlanItemOut(
+        id=0, path=f"Playlist: {named['name']}", before=before, after=after
+    )
+
+
 def _check(
-    lib: Library, *, entries: list[AuditEntry], annotations: Mapping[str, str]
+    lib: Library,
+    *,
+    entries: list[AuditEntry],
+    annotations: Mapping[str, str],
+    playlists: Mapping[str, tuple[playlist_rows.Row | None, str | None]],
 ) -> UndoPlan:
     """Build the plan for the entries, in the order given."""
     touches_library = any(
-        e.op != AuditOp.ANNOTATION_WRITE
+        e.op not in (AuditOp.ANNOTATION_WRITE, AuditOp.PLAYLIST_WRITE)
         and (e.item_id is not None or e.op not in _STAGED_OPS)
         for e in entries
     )
@@ -207,6 +236,9 @@ def _check(
         if is_annotation:
             message = annotations.get(entry.id)
             refusal = None if message is None else (CHANGED_SINCE, message)
+        elif entry.op == AuditOp.PLAYLIST_WRITE:
+            message = playlists[entry.id][1]
+            refusal = None if message is None else (CHANGED_SINCE, message)
         else:
             refusal = _refusal(lib, entry, path)
         if refusal is not None:
@@ -224,6 +256,9 @@ def _check(
                     after=dict(entry.tags_before or {}),
                 )
             )
+            continue
+        if entry.op == AuditOp.PLAYLIST_WRITE:
+            plan.items.append(_playlist_item(lib, entry, playlists[entry.id][0]))
             continue
         is_tag = entry.op == AuditOp.TAG_WRITE
         plan.items.append(
@@ -267,4 +302,20 @@ async def plan_undo(
             ).scalars()
         )
     annotations = await _changed_annotations(sessions, entries)
-    return await library.run(partial(_check, entries=entries, annotations=annotations))
+    playlists: dict[str, tuple[playlist_rows.Row | None, str | None]] = {}
+    for entry in entries:
+        if entry.op != AuditOp.PLAYLIST_WRITE:
+            continue
+        pid = _playlist_id(entry)
+        current = await playlist_rows.load_row(sessions, pid)
+        message = await playlist_rows.undo_refusal(
+            sessions,
+            pid,
+            before=entry.tags_before,
+            after=entry.tags_after,
+            current=current,
+        )
+        playlists[entry.id] = (current, message)
+    return await library.run(
+        partial(_check, entries=entries, annotations=annotations, playlists=playlists)
+    )

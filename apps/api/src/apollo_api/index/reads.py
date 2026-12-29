@@ -30,6 +30,13 @@ def get_track(lib: Library, item_id: int) -> TrackOut | None:
     return None if item is None else track_out(item)
 
 
+def existing_ids(lib: Library, ids: Sequence[int]) -> set[int]:
+    """Return which of the ids the library has, without building any item."""
+    with lib.transaction() as tx:
+        rows = tx.query("SELECT id FROM items")
+    return {int(row[0]) for row in rows}.intersection(ids)
+
+
 def all_tracks(lib: Library) -> list[TrackOut]:
     """Return every indexed track's projection."""
     return [track_out(item) for item in lib.items()]

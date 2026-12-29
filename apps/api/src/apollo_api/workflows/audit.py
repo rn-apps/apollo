@@ -12,7 +12,7 @@ from typing import Any, Final, Self, cast
 
 from rn_forge.commons import AppLogger
 from rn_forge.commons.fs.paths import PathUtils
-from sqlalchemy import delete, select
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from apollo_api.apple.music import MusicApp
@@ -37,6 +37,7 @@ from apollo_api.platform.models import (
     utcnow,
 )
 from apollo_api.platform.settings import Settings
+from apollo_api.workflows import playlist_rows
 from apollo_api.workflows.annotation_rows import (
     KEY_COLUMNS,
     Kind,
@@ -44,7 +45,6 @@ from apollo_api.workflows.annotation_rows import (
     refresh_no_split,
     replace_row,
 )
-from apollo_api.workflows.models import Playlist, PlaylistTrack
 
 _LOG = AppLogger.get_logger("apollo.audit")
 
@@ -384,19 +384,19 @@ async def _undo_playlist_write(
 ) -> None:
     assert entry.path_before is not None
     pid = entry.path_before.removeprefix("playlist:")
-    ids: list[int] = list((entry.tags_before or {}).get("ids", []))
-    async with ctx.sessions() as session:
-        if await session.get(Playlist, pid) is None:
-            raise UndoRefusedError(f"playlist {pid} no longer exists")
-        await session.execute(
-            delete(PlaylistTrack).where(PlaylistTrack.playlist_id == pid)
-        )
-        await session.flush()
-        for position, item_id in enumerate(ids):
-            session.add(
-                PlaylistTrack(playlist_id=pid, item_id=item_id, position=position)
-            )
-        await session.commit()
+    current = await playlist_rows.load_row(ctx.sessions, pid)
+    message = await playlist_rows.undo_refusal(
+        ctx.sessions,
+        pid,
+        before=entry.tags_before,
+        after=entry.tags_after,
+        current=current,
+    )
+    if message is not None:
+        raise UndoRefusedError(message)
+    await playlist_rows.write_row(
+        ctx.sessions, pid, entry.tags_after, entry.tags_before
+    )
 
 
 async def _undo_export(entry: AuditEntry, ctx: UndoContext, step: AuditStep) -> None:

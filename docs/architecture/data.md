@@ -46,6 +46,13 @@ There is no `saved_search` table ([ADR-0015](../adr/ADR-0015.md)). `AuditOp`
 values are `tag_write`, `file_move`, `file_replace`, `item_add`, `item_remove`,
 `inbox_promote`, `export`, `playlist_write` and `annotation_write`.
 
+A `playlist_write` entry names `playlist:<id>` as its path and holds partial
+rows in `tags_before` and `tags_after`: only the changed keys among `name`,
+`kind`, `query`, `description`, `apple_persistent_id` and `ids` (item ids in
+order). `null` means the playlist did not exist (a create) or no longer does (a
+delete). A delete's `tags_before` also holds `export_path` and
+`apple_imported_at`, so undo restores them.
+
 The annotation tables hold only artist type, sort name, dates, country, avatar,
 notes and the no-split flag for artists, and edition, catalogue number, purchase
 date and notes for albums. A test lists the permitted columns, so a column that

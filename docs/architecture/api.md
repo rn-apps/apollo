@@ -26,7 +26,7 @@ Paths are relative to `/v1`. Deprecated routes of the old app (`/searches*`,
 | Checks | `GET /errors`, `GET /errors/summary`, `POST /errors/recheck` |
 | Jobs | `POST /jobs`, `GET /jobs`, `GET /jobs/{id}`, `POST /jobs/{id}/cancel`, `GET /jobs/worker`, `POST /jobs/worker/{pause,resume}` |
 | Events | `GET /events` ([Jobs and events](jobs-and-events.md#the-event-stream)) |
-| Playlists | `GET`, `POST /playlists`; `GET`, `PATCH`, `DELETE /playlists/{id}`; `POST /playlists/{id}/export` |
+| Playlists | `GET`, `POST /playlists`; `GET`, `PATCH`, `DELETE /playlists/{id}`; `GET /playlists/{id}/tracks`; `POST /playlists/{id}/tracks` and `/tracks/remove`; `POST /playlists/{id}/export`; writes are dry-run first |
 | Apple Music | `GET /apple/status`, `GET /apple/stats`, `GET /apple/reconcile`, `POST /apple/import-stats`, `POST /apple/import-playlists`, `POST /apple/push-playlist` |
 | Audit and maintenance | `GET /audit`, `GET /audit/batches`, `POST /audit/batches/{id}/undo`; `GET /maintenance`, `GET /maintenance/config`, `GET /maintenance/logs/{name}`, `POST /maintenance/caches/rebuild`; prune history and empty trash (new) |
 | System | `GET /status`, `POST /status/refresh`, `GET /dashboard`, `GET`, `PATCH /settings` |

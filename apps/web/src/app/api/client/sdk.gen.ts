@@ -2,7 +2,7 @@
 
 import { type Client, type ClientMeta, formDataBodySerializer, type Options as Options2, type RequestResult, type TDataShape } from './client';
 import { client } from './client.gen';
-import type { AlbumArtworkPutData, AlbumArtworkPutErrors, AlbumArtworkPutResponses, AlbumsGetData, AlbumsGetErrors, AlbumsGetResponses, AlbumsListData, AlbumsListErrors, AlbumsListResponses, AlbumTracksListData, AlbumTracksListErrors, AlbumTracksListResponses, AnnotationsAlbumGetData, AnnotationsAlbumGetErrors, AnnotationsAlbumGetResponses, AnnotationsAlbumSaveData, AnnotationsAlbumSaveErrors, AnnotationsAlbumSaveResponses, AnnotationsArtistGetData, AnnotationsArtistGetErrors, AnnotationsArtistGetResponses, AnnotationsArtistSaveData, AnnotationsArtistSaveErrors, AnnotationsArtistSaveResponses, AnnotationsDeleteData, AnnotationsDeleteErrors, AnnotationsDeleteResponses, ArtworkDeleteData, ArtworkDeleteErrors, ArtworkDeleteResponses, ArtworkGetData, ArtworkGetErrors, ArtworkGetResponses, ArtworkPutData, ArtworkPutErrors, ArtworkPutResponses, AudioListData, AudioListErrors, AudioListResponses, BulkEditCreateData, BulkEditCreateErrors, BulkEditCreateResponses, CancelCreateData, CancelCreateErrors, CancelCreateResponses, CleanTagsCreateData, CleanTagsCreateErrors, CleanTagsCreateResponses, CommonTagsCreateData, CommonTagsCreateErrors, CommonTagsCreateResponses, ErrorsListData, ErrorsListErrors, ErrorsListResponses, ErrorsSummaryData, ErrorsSummaryErrors, ErrorsSummaryResponses, EventsListData, EventsListErrors, EventsListResponses, FacetsGetData, FacetsGetErrors, FacetsGetResponses, FacetSummaryGetData, FacetSummaryGetErrors, FacetSummaryGetResponses, FacetTracksListData, FacetTracksListErrors, FacetTracksListResponses, FieldsListData, FieldsListErrors, FieldsListResponses, HealthzListData, HealthzListErrors, HealthzListResponses, InboxArtworkData, InboxArtworkDeleteData, InboxArtworkDeleteErrors, InboxArtworkDeleteResponses, InboxArtworkErrors, InboxArtworkPutData, InboxArtworkPutErrors, InboxArtworkPutResponses, InboxArtworkResponses, InboxAudioData, InboxAudioErrors, InboxAudioResponses, InboxBulkEditData, InboxBulkEditErrors, InboxBulkEditResponses, InboxCleanTagsData, InboxCleanTagsErrors, InboxCleanTagsResponses, InboxCommonTagsData, InboxCommonTagsErrors, InboxCommonTagsResponses, InboxDiscardData, InboxDiscardErrors, InboxDiscardResponses, InboxEditData, InboxEditErrors, InboxEditResponses, InboxListData, InboxListErrors, InboxListResponses, InboxProbeData, InboxProbeErrors, InboxProbeResponses, InboxPromoteData, InboxPromoteErrors, InboxPromoteResponses, IntakeCreateData, IntakeCreateErrors, IntakeCreateResponses, JobsCreateData, JobsCreateErrors, JobsCreateResponses, JobsGetData, JobsGetErrors, JobsGetResponses, JobsListData, JobsListErrors, JobsListResponses, LivezListData, LivezListErrors, LivezListResponses, PauseCreateData, PauseCreateErrors, PauseCreateResponses, ProposalsAcceptData, ProposalsAcceptErrors, ProposalsAcceptResponses, ProposalsCreateData, ProposalsCreateErrors, ProposalsCreateResponses, ReadyzListData, ReadyzListErrors, ReadyzListResponses, RefreshCreateData, RefreshCreateErrors, RefreshCreateResponses, RelocatePlanData, RelocatePlanErrors, RelocatePlanResponses, ResumeCreateData, ResumeCreateErrors, ResumeCreateResponses, SettingsGetData, SettingsGetErrors, SettingsGetResponses, StatusListData, StatusListErrors, StatusListResponses, TracksCheckData, TracksCheckErrors, TracksCheckResponses, TracksGetData, TracksGetErrors, TracksGetResponses, TracksListData, TracksListErrors, TracksListResponses, TracksPatchData, TracksPatchErrors, TracksPatchResponses, UndoCreateData, UndoCreateErrors, UndoCreateResponses, WorkerListData, WorkerListErrors, WorkerListResponses } from './types.gen';
+import type { AlbumArtworkPutData, AlbumArtworkPutErrors, AlbumArtworkPutResponses, AlbumsGetData, AlbumsGetErrors, AlbumsGetResponses, AlbumsListData, AlbumsListErrors, AlbumsListResponses, AlbumTracksListData, AlbumTracksListErrors, AlbumTracksListResponses, AnnotationsAlbumGetData, AnnotationsAlbumGetErrors, AnnotationsAlbumGetResponses, AnnotationsAlbumSaveData, AnnotationsAlbumSaveErrors, AnnotationsAlbumSaveResponses, AnnotationsArtistGetData, AnnotationsArtistGetErrors, AnnotationsArtistGetResponses, AnnotationsArtistSaveData, AnnotationsArtistSaveErrors, AnnotationsArtistSaveResponses, AnnotationsDeleteData, AnnotationsDeleteErrors, AnnotationsDeleteResponses, ArtworkDeleteData, ArtworkDeleteErrors, ArtworkDeleteResponses, ArtworkGetData, ArtworkGetErrors, ArtworkGetResponses, ArtworkPutData, ArtworkPutErrors, ArtworkPutResponses, AudioListData, AudioListErrors, AudioListResponses, BulkEditCreateData, BulkEditCreateErrors, BulkEditCreateResponses, CancelCreateData, CancelCreateErrors, CancelCreateResponses, CleanTagsCreateData, CleanTagsCreateErrors, CleanTagsCreateResponses, CommonTagsCreateData, CommonTagsCreateErrors, CommonTagsCreateResponses, ErrorsListData, ErrorsListErrors, ErrorsListResponses, ErrorsSummaryData, ErrorsSummaryErrors, ErrorsSummaryResponses, EventsListData, EventsListErrors, EventsListResponses, FacetsGetData, FacetsGetErrors, FacetsGetResponses, FacetSummaryGetData, FacetSummaryGetErrors, FacetSummaryGetResponses, FacetTracksListData, FacetTracksListErrors, FacetTracksListResponses, FieldsListData, FieldsListErrors, FieldsListResponses, HealthzListData, HealthzListErrors, HealthzListResponses, InboxArtworkData, InboxArtworkDeleteData, InboxArtworkDeleteErrors, InboxArtworkDeleteResponses, InboxArtworkErrors, InboxArtworkPutData, InboxArtworkPutErrors, InboxArtworkPutResponses, InboxArtworkResponses, InboxAudioData, InboxAudioErrors, InboxAudioResponses, InboxBulkEditData, InboxBulkEditErrors, InboxBulkEditResponses, InboxCleanTagsData, InboxCleanTagsErrors, InboxCleanTagsResponses, InboxCommonTagsData, InboxCommonTagsErrors, InboxCommonTagsResponses, InboxDiscardData, InboxDiscardErrors, InboxDiscardResponses, InboxEditData, InboxEditErrors, InboxEditResponses, InboxListData, InboxListErrors, InboxListResponses, InboxProbeData, InboxProbeErrors, InboxProbeResponses, InboxPromoteData, InboxPromoteErrors, InboxPromoteResponses, IntakeCreateData, IntakeCreateErrors, IntakeCreateResponses, JobsCreateData, JobsCreateErrors, JobsCreateResponses, JobsGetData, JobsGetErrors, JobsGetResponses, JobsListData, JobsListErrors, JobsListResponses, LivezListData, LivezListErrors, LivezListResponses, PauseCreateData, PauseCreateErrors, PauseCreateResponses, PlaylistsAddTracksData, PlaylistsAddTracksErrors, PlaylistsAddTracksResponses, PlaylistsCreateData, PlaylistsCreateErrors, PlaylistsCreateResponses, PlaylistsDeleteData, PlaylistsDeleteErrors, PlaylistsDeleteResponses, PlaylistsGetData, PlaylistsGetErrors, PlaylistsGetResponses, PlaylistsListData, PlaylistsListErrors, PlaylistsListResponses, PlaylistsPatchData, PlaylistsPatchErrors, PlaylistsPatchResponses, PlaylistsRemoveTracksData, PlaylistsRemoveTracksErrors, PlaylistsRemoveTracksResponses, PlaylistsTracksListData, PlaylistsTracksListErrors, PlaylistsTracksListResponses, ProposalsAcceptData, ProposalsAcceptErrors, ProposalsAcceptResponses, ProposalsCreateData, ProposalsCreateErrors, ProposalsCreateResponses, ReadyzListData, ReadyzListErrors, ReadyzListResponses, RefreshCreateData, RefreshCreateErrors, RefreshCreateResponses, RelocatePlanData, RelocatePlanErrors, RelocatePlanResponses, ResumeCreateData, ResumeCreateErrors, ResumeCreateResponses, SettingsGetData, SettingsGetErrors, SettingsGetResponses, StatusListData, StatusListErrors, StatusListResponses, TracksCheckData, TracksCheckErrors, TracksCheckResponses, TracksGetData, TracksGetErrors, TracksGetResponses, TracksListData, TracksListErrors, TracksListResponses, TracksPatchData, TracksPatchErrors, TracksPatchResponses, UndoCreateData, UndoCreateErrors, UndoCreateResponses, WorkerListData, WorkerListErrors, WorkerListResponses } from './types.gen';
 
 export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends boolean = boolean, TResponse = unknown> = Options2<TData, ThrowOnError, TResponse> & {
     /**
@@ -386,6 +386,90 @@ export const jobsGet = <ThrowOnError extends boolean = false>(options: Options<J
  * Cancel a pending or running job.
  */
 export const cancelCreate = <ThrowOnError extends boolean = false>(options: Options<CancelCreateData, ThrowOnError>): RequestResult<CancelCreateResponses, CancelCreateErrors, ThrowOnError> => (options.client ?? client).post<CancelCreateResponses, CancelCreateErrors, ThrowOnError>({ url: '/v1/jobs/{job_id}/cancel', ...options });
+
+/**
+ * List Playlists
+ *
+ * List playlists by name.
+ */
+export const playlistsList = <ThrowOnError extends boolean = false>(options?: Options<PlaylistsListData, ThrowOnError>): RequestResult<PlaylistsListResponses, PlaylistsListErrors, ThrowOnError> => (options?.client ?? client).get<PlaylistsListResponses, PlaylistsListErrors, ThrowOnError>({ url: '/v1/playlists', ...options });
+
+/**
+ * Create Playlist
+ *
+ * Dry-run creating a playlist, or apply it against the plan's token.
+ */
+export const playlistsCreate = <ThrowOnError extends boolean = false>(options: Options<PlaylistsCreateData, ThrowOnError>): RequestResult<PlaylistsCreateResponses, PlaylistsCreateErrors, ThrowOnError> => (options.client ?? client).post<PlaylistsCreateResponses, PlaylistsCreateErrors, ThrowOnError>({
+    url: '/v1/playlists',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Delete Playlist
+ *
+ * Dry-run deleting a playlist, or apply it against the plan's token.
+ */
+export const playlistsDelete = <ThrowOnError extends boolean = false>(options: Options<PlaylistsDeleteData, ThrowOnError>): RequestResult<PlaylistsDeleteResponses, PlaylistsDeleteErrors, ThrowOnError> => (options.client ?? client).delete<PlaylistsDeleteResponses, PlaylistsDeleteErrors, ThrowOnError>({ url: '/v1/playlists/{playlist_id}', ...options });
+
+/**
+ * Get Playlist
+ *
+ * Return one playlist with its track ids.
+ */
+export const playlistsGet = <ThrowOnError extends boolean = false>(options: Options<PlaylistsGetData, ThrowOnError>): RequestResult<PlaylistsGetResponses, PlaylistsGetErrors, ThrowOnError> => (options.client ?? client).get<PlaylistsGetResponses, PlaylistsGetErrors, ThrowOnError>({ url: '/v1/playlists/{playlist_id}', ...options });
+
+/**
+ * Patch Playlist
+ *
+ * Dry-run renaming or reordering a playlist, or apply it against the plan's token.
+ */
+export const playlistsPatch = <ThrowOnError extends boolean = false>(options: Options<PlaylistsPatchData, ThrowOnError>): RequestResult<PlaylistsPatchResponses, PlaylistsPatchErrors, ThrowOnError> => (options.client ?? client).patch<PlaylistsPatchResponses, PlaylistsPatchErrors, ThrowOnError>({
+    url: '/v1/playlists/{playlist_id}',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * List Playlist Tracks
+ *
+ * List a playlist's tracks in order, or as `sort` says, narrowed by `q`.
+ */
+export const playlistsTracksList = <ThrowOnError extends boolean = false>(options: Options<PlaylistsTracksListData, ThrowOnError>): RequestResult<PlaylistsTracksListResponses, PlaylistsTracksListErrors, ThrowOnError> => (options.client ?? client).get<PlaylistsTracksListResponses, PlaylistsTracksListErrors, ThrowOnError>({ url: '/v1/playlists/{playlist_id}/tracks', ...options });
+
+/**
+ * Add Playlist Tracks
+ *
+ * Dry-run appending the tracks not already there, or apply it against the plan's token.
+ */
+export const playlistsAddTracks = <ThrowOnError extends boolean = false>(options: Options<PlaylistsAddTracksData, ThrowOnError>): RequestResult<PlaylistsAddTracksResponses, PlaylistsAddTracksErrors, ThrowOnError> => (options.client ?? client).post<PlaylistsAddTracksResponses, PlaylistsAddTracksErrors, ThrowOnError>({
+    url: '/v1/playlists/{playlist_id}/tracks',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Remove Playlist Tracks
+ *
+ * Dry-run taking tracks out, or apply it against the plan's token.
+ */
+export const playlistsRemoveTracks = <ThrowOnError extends boolean = false>(options: Options<PlaylistsRemoveTracksData, ThrowOnError>): RequestResult<PlaylistsRemoveTracksResponses, PlaylistsRemoveTracksErrors, ThrowOnError> => (options.client ?? client).post<PlaylistsRemoveTracksResponses, PlaylistsRemoveTracksErrors, ThrowOnError>({
+    url: '/v1/playlists/{playlist_id}/tracks/remove',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
 
 /**
  * Create Proposals
