@@ -17,6 +17,7 @@ import { DecimalPipe } from '@angular/common';
 import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 import {
+  CommandRegistry,
   hasProblemType,
   injectInvalidation,
   LocalStorageService,
@@ -72,6 +73,7 @@ import { displayTitle } from '../media/display-title';
 import { MediaEditor } from '../media-editor/media-editor';
 import { decodeTarget, encodeTarget } from '../media/target-codec';
 import { Player } from '../player/player';
+import { AddToPlaylist } from '../playlists/add-to-playlist';
 import { playerItem } from '../player/track-item';
 import { loadColumns, saveColumns } from './column-store';
 import { COLUMN_SETS, SORT_ORDERS, ColumnSetName } from './columns';
@@ -110,7 +112,7 @@ export interface WorkspaceAction {
 }
 
 /** A built-in action a screen can turn off. */
-export type StandardAction = 'edit' | 'play' | 'play-all';
+export type StandardAction = 'edit' | 'play' | 'play-all' | 'add-to-playlist';
 
 /** Rows asked of the source per page. */
 export const WORKSPACE_PAGE_SIZE = 100;
@@ -273,6 +275,15 @@ export const PLAY_ALL_LIMIT = 500;
                 rnfToolbarItem
                 (click)="playSelected()">
                 Play {{ count() | number }}
+              </button>
+            }
+            @if (addable()) {
+              <button
+                type="button"
+                rnfButton
+                rnfToolbarItem
+                (click)="addToPlaylist()">
+                Add to playlist
               </button>
             }
             @for (action of orderedActions(); track action.id) {
@@ -518,6 +529,8 @@ export class Workspace implements OnInit {
   private readonly modals = inject(RnfModals);
   private readonly storage = inject(LocalStorageService);
   private readonly player = inject(Player);
+  private readonly playlists = inject(AddToPlaylist);
+  private readonly commands = inject(CommandRegistry, { optional: true });
   private readonly editor = inject(MediaEditor, { optional: true });
   private readonly layout = inject(Viewport).layout;
   protected readonly phone = computed(() => this.layout() === 'tabs');
@@ -719,6 +732,18 @@ export class Workspace implements OnInit {
     });
     this.refreshOnChange();
     this.selectInitial();
+    this.commands?.register(
+      [
+        {
+          id: 'add-selection-playlist',
+          label: 'Add selection to playlist',
+          group: 'Library',
+          enabled: () => this.addable() && this.count() > 0,
+          run: () => this.addToPlaylist(),
+        },
+      ],
+      this.destroyRef,
+    );
   }
 
   private selectInitial(): void {
@@ -741,9 +766,14 @@ export class Workspace implements OnInit {
 
   /** Reloads the loaded rows when the library behind the source changes. */
   private refreshOnChange(): void {
-    const key = this.source().kind === 'inbox' ? 'inbox' : 'tracks';
+    const keys: readonly ApolloKey[] = [
+      this.source().kind === 'inbox' ? 'inbox' : 'tracks',
+      ...(this.source().refreshOn ?? []),
+    ];
     toObservable(
-      computed(() => this.invalidation.version(key)),
+      computed(() =>
+        keys.reduce((sum, key) => sum + this.invalidation.version(key), 0),
+      ),
       { injector: this.injector },
     )
       .pipe(skip(1), takeUntilDestroyed(this.destroyRef))
@@ -867,6 +897,17 @@ export class Workspace implements OnInit {
 
   protected shows(action: StandardAction): boolean {
     return !this.hiddenActions().includes(action);
+  }
+
+  /** Whether the selection can be added to a playlist, which holds only tracks. */
+  protected addable(): boolean {
+    return this.shows('add-to-playlist') && this.source().kind === 'track';
+  }
+
+  protected addToPlaylist(): void {
+    void this.playlists.run(
+      this.targets().flatMap((t) => (t.kind === 'track' ? [t.id] : [])),
+    );
   }
 
   protected playSelected(): void {

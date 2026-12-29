@@ -29,7 +29,8 @@ export interface WorkspaceColumn {
 }
 
 /** The column sets this story defines; the others arrive with their screens. */
-export type ColumnSetName = 'library' | 'inbox' | 'album' | 'errors';
+export type ColumnSetName =
+  'library' | 'inbox' | 'album' | 'errors' | 'playlist';
 
 const col = (
   id: string,
@@ -112,6 +113,14 @@ export const COLUMN_SETS: Readonly<
     col('path', 'Path', 'path', '2fr', true, 'start'),
     fixed(col('findings', 'Failures', 'findings', '2fr', false, 'start')),
   ],
+  playlist: [
+    col('position', '#', 'number', '56px', false, 'end'),
+    fixed(title('2fr')),
+    text('album', 'Album', '1fr'),
+    text('artist', 'Artist', '1fr', false),
+    col('length', 'Length', 'duration', '72px', true, 'end'),
+    col('path', 'Path', 'path', '2fr', true, 'start', false),
+  ],
 };
 
 const order = (label: string, term: string | null = null): SortOrder => ({
@@ -143,6 +152,13 @@ export const SORT_ORDERS: Readonly<
   errors: LIBRARY_ORDERS,
   album: [BY_DEFAULT, BY_TITLE, BY_ARTIST, BY_LONGEST],
   inbox: [BY_DEFAULT, BY_TITLE, BY_ALBUM, BY_LONGEST],
+  playlist: [
+    order('Playlist order'),
+    BY_TITLE,
+    BY_ARTIST,
+    BY_ALBUM,
+    BY_LONGEST,
+  ],
 };
 
 /** The column state of `set` with nothing remembered: the catalogue's visibility and widths. */

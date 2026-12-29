@@ -1,4 +1,5 @@
 import { CursorPage } from '../../core/cursor-source';
+import type { ApolloKey } from '../../core/live/invalidation-keys';
 import { MediaItem, MediaTarget, MissingTag, TagValue } from '../media/media';
 
 /** One listed item: its editor target and the field values its columns read. */
@@ -18,6 +19,8 @@ export type ExactFilters = Readonly<Partial<Record<string, string>>>;
 /** Where a workspace gets its rows; `query` is a beets query, `sort` beets sort terms. */
 export interface MediaListSource {
   readonly kind: MediaTarget['kind'];
+  /** Further keys, beside the kind's own, whose change reloads the list. */
+  readonly refreshOn?: readonly ApolloKey[];
   fetch(
     pageToken: string | null,
     pageSize: number,

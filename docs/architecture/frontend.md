@@ -58,6 +58,9 @@ operations it supports. An operation a target lacks is shown disabled with its
 reason. A capability the host lacks (see [API](api.md#status)) is disabled the
 same way.
 
+A selection in any track workspace offers edit, play and "Add to playlist"; a
+screen turns one off, and adds its own, through inputs.
+
 The track workspace takes a column set. The inbox column set is the same grid
 with inbox columns and per-viewer column preferences. The bulk edit panel
 compiles its form to the existing `operations` list, so it adds no mutation
@@ -102,7 +105,8 @@ lazy-loaded from `features/<screen>`.
 | `/albums`, `/albums/:id` | album list and album tracks |
 | `/albums/:id/edit` | album edit |
 | `/searches` | search: a query box over the track workspace |
-| `/playlists`, `/playlists/:id` | playlist list with details panel and drawer, playlist detail |
+| `/playlists` | playlist list with details panel and drawer |
+| `/playlists/:id` | track workspace for one playlist, in its order, with remove |
 | `/errors` | rule filters, the workspace, the drawer's checks and recheck, update tags from path, relocate |
 | `/inbox` | staged media, download, parse tags and promote |
 | `/jobs`, `/jobs/:id` | job list and detail |

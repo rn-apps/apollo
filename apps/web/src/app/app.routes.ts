@@ -120,7 +120,13 @@ export const appRoutes: Route[] = [
         (m) => m.PlaylistsPage,
       ),
   },
-  ...['playlists/:id', 'history'].map((path): Route => ({
+  {
+    path: 'playlists/:id',
+    providers: trackEditorProviders(),
+    loadComponent: () =>
+      import('./features/playlists/playlist-page').then((m) => m.PlaylistPage),
+  },
+  ...['history'].map((path): Route => ({
     path,
     loadComponent: placeholder,
   })),

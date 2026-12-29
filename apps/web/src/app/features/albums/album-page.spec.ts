@@ -314,6 +314,7 @@ describe('album page', () => {
     expect(actions().map((b) => b.textContent?.trim())).toEqual([
       'Edit 2',
       'Play 2',
+      'Add to playlist',
     ]);
     actions()[1].click();
     await settle();

@@ -9,7 +9,7 @@
 
 | Feature | State | Iteration | Stories |
 | -- | -- | -- | -- |
-| [F13.1 — Static playlists](F13.1-static-playlists.md) | Active | release-1 | 1 New · 2 Closed |
+| [F13.1 — Static playlists](F13.1-static-playlists.md) | Active | release-1 | 3 Closed |
 | [F13.2 — Smart playlists](F13.2-smart-playlists.md) | New | release-1 | 1 New |
 | [F13.3 — Reorder](F13.3-reorder.md) | New | release-1 | 1 New |
 | [F13.4 — Export](F13.4-export.md) | New | release-1 | 1 New |

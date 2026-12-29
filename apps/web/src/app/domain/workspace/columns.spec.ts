@@ -103,6 +103,13 @@ describe('columns', () => {
       errors: library,
       album: [none, title, artist, longest],
       inbox: [none, title, album, longest],
+      playlist: [
+        { label: 'Playlist order', term: null },
+        title,
+        artist,
+        album,
+        longest,
+      ],
     });
   });
 });

@@ -22,6 +22,7 @@ import { provideRouter, Router } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { provideRnfToasts, RnfToasts } from '@rn-forge/ng-tailwind';
 import {
+  CommandRegistry,
   Invalidation,
   provideCommandRegistry,
   provideRnForgeCoreConfig,
@@ -1383,7 +1384,12 @@ describe('workspace', () => {
         .spyOn(TestBed.inject(Player), 'play')
         .mockImplementation(() => undefined);
       await selectTwo(fixture, grid);
-      expect(actions(fixture)).toEqual(['Edit 2', 'Play 2', 'Promote']);
+      expect(actions(fixture)).toEqual([
+        'Edit 2',
+        'Play 2',
+        'Add to playlist',
+        'Promote',
+      ]);
       button(fixture, 'Play 2')?.click();
       await settle(fixture);
       expect(play).toHaveBeenCalledTimes(1);
@@ -1394,8 +1400,8 @@ describe('workspace', () => {
 
     it('S4.2.10: hidden actions', async () => {
       const cases: [StandardAction[], boolean, string[]][] = [
-        [['play', 'play-all'], false, ['Edit 1']],
-        [['edit'], true, ['Play 1']],
+        [['play', 'play-all'], false, ['Edit 1', 'Add to playlist']],
+        [['edit'], true, ['Play 1', 'Add to playlist']],
       ];
       for (const [hiddenActions, playAll, expected] of cases) {
         TestBed.resetTestingModule();
@@ -1626,7 +1632,7 @@ describe('workspace', () => {
         Array.from(bar(fixture).querySelectorAll('button')).map(
           (b) => b.getAttribute('aria-label') ?? b.textContent?.trim(),
         ),
-      ).toEqual(['Clear selection', 'Edit 2', 'Play 2']);
+      ).toEqual(['Clear selection', 'Edit 2', 'Play 2', 'Add to playlist']);
     });
 
     it('S4.2.13: url restores', async () => {
@@ -2391,6 +2397,145 @@ describe('workspace', () => {
       expect(chipTexts(or.fixture)).toEqual([
         expect.stringContaining('Genre: Rock'),
       ]);
+    });
+  });
+
+  describe('S13.1.3', () => {
+    afterEach(() => TestBed.inject(Dialog).closeAll());
+
+    const next = async (fixture: ComponentFixture<unknown>) => {
+      await settle(fixture);
+      await new Promise((r) => setTimeout(r));
+      await settle(fixture);
+    };
+    const toolbarButton = (fixture: ComponentFixture<unknown>, text: string) =>
+      Array.from<HTMLButtonElement>(
+        (fixture.nativeElement as HTMLElement).querySelectorAll(
+          'rnf-toolbar button',
+        ),
+      ).find((b) => b.textContent?.trim() === text);
+    const dialogButton = (scope: string, text: string) =>
+      [...document.body.querySelector(scope)!.querySelectorAll('button')].find(
+        (b) => b.textContent?.trim() === text,
+      )!;
+    const select = async (
+      fixture: ComponentFixture<unknown>,
+      grid: GridHarness,
+      ...indexes: number[]
+    ) => {
+      const rows = await grid.getRows();
+      for (const index of indexes) await rows[index].toggleCheckbox();
+      await settle(fixture);
+    };
+    const mountWithHttp = async (setup: Partial<Host>) => {
+      const mounted = await mount(setup, '/library', [
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        provideApiClient(),
+        provideCommandRegistry({}),
+      ]);
+      await TestBed.inject(ApplicationInitStatus).donePromise;
+      return { ...mounted, http: TestBed.inject(HttpTestingController) };
+    };
+    const isList = (r: { method: string; url: string }) =>
+      r.method === 'GET' && /\/v1\/playlists(\?|$)/.test(r.url);
+    const listOf = (...kinds: ('static' | 'smart')[]) => ({
+      items: kinds.map((kind, i) => ({
+        id: `p${i + 1}`,
+        name: `List ${i + 1}`,
+        kind,
+        trackCount: 0,
+      })),
+      nextPageToken: null,
+      totalSize: kinds.length,
+    });
+
+    it('S13.1.3: add', async () => {
+      const { fixture, grid, http } = await mountWithHttp({});
+      await select(fixture, grid, 0, 2);
+      toolbarButton(fixture, 'Add to playlist')!.click();
+      await next(fixture);
+      http.expectOne(isList).flush(listOf('smart', 'static', 'static'));
+      await next(fixture);
+      const dialog = 'app-add-to-playlist-dialog';
+      const el = document.body.querySelector(dialog)!;
+      expect(el.textContent).toContain('Add 2 tracks to a playlist');
+      expect(
+        [...el.querySelectorAll('option')].map((o) => o.textContent?.trim()),
+      ).toEqual(['List 2', 'List 3']);
+      dialogButton(dialog, 'Add').click();
+      await next(fixture);
+
+      const isAdd = { method: 'POST', url: '/v1/playlists/p2/tracks' };
+      const preview = http.expectOne(isAdd);
+      expect(preview.request.body).toEqual({ ids: [1, 3], dryRun: true });
+      preview.flush({
+        affected: 1,
+        truncated: false,
+        planToken: 'tok',
+        refusals: [],
+        items: [
+          {
+            id: 0,
+            path: 'Playlist: List 2',
+            before: { tracks: 0 },
+            after: { tracks: 2 },
+          },
+        ],
+      });
+      await next(fixture);
+      dialogButton('app-dry-run-dialog', 'Apply').click();
+      await next(fixture);
+      const apply = http.expectOne(isAdd);
+      expect(apply.request.body).toEqual({
+        ids: [1, 3],
+        dryRun: false,
+        planToken: 'tok',
+      });
+      apply.flush({ batchId: 'b1', playlistId: 'p2' });
+      await next(fixture);
+      http.verify();
+    });
+
+    it('S13.1.3: add (none to choose, inbox)', async () => {
+      const { fixture, grid, http } = await mountWithHttp({});
+      await select(fixture, grid, 0);
+      toolbarButton(fixture, 'Add to playlist')!.click();
+      await next(fixture);
+      http.expectOne(isList).flush(listOf('smart'));
+      await next(fixture);
+      const dialog = 'app-add-to-playlist-dialog';
+      expect(document.body.querySelector(dialog)!.textContent).toContain(
+        'No manual playlists yet. Create one from Playlists first.',
+      );
+      expect(dialogButton(dialog, 'Add').disabled).toBe(true);
+      TestBed.inject(Dialog).closeAll();
+
+      TestBed.resetTestingModule();
+      const inbox = await mount({
+        source: createFakeMediaList({ kind: 'inbox' }),
+        columns: 'inbox',
+      });
+      await select(inbox.fixture, inbox.grid, 1);
+      expect(toolbarButton(inbox.fixture, 'Add to playlist')).toBeUndefined();
+    });
+
+    it('S13.1.3: commands', async () => {
+      const { fixture, grid, http } = await mountWithHttp({});
+      const registry = TestBed.inject(CommandRegistry);
+      const command = () =>
+        registry.commands().find((c) => c.id === 'add-selection-playlist')!;
+      expect(command().label).toBe('Add selection to playlist');
+      expect(command().enabled!()).toBe(false);
+      await select(fixture, grid, 1);
+      expect(command().enabled!()).toBe(true);
+      registry.run('add-selection-playlist');
+      await next(fixture);
+      http.expectOne(isList).flush(listOf('static'));
+      await next(fixture);
+      expect(
+        document.body.querySelector('app-add-to-playlist-dialog')!.textContent,
+      ).toContain('Add 1 track to a playlist');
     });
   });
 });
