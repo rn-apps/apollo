@@ -13,6 +13,7 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from apollo_api.index.actor import LibraryActor
 from apollo_api.index.dto import track_out
+from apollo_api.media.artwork import describe_artwork, read_artwork
 from apollo_api.platform.models import AuditEntry, AuditOp, AuditState
 from apollo_api.workflows.audit import EXPORT_UNDO_REFUSED
 from apollo_api.workflows.inbox import read_tags
@@ -58,6 +59,25 @@ def _staged_changed(entry: AuditEntry, path: str) -> bool:
     return any(current.get(k) != v for k, v in (entry.tags_after or {}).items())
 
 
+def _artwork_refusal(
+    lib: Library, entry: AuditEntry, path: str, changed: tuple[str, str]
+) -> tuple[str, str] | None:
+    """Return why an artwork entry cannot be reversed, or None."""
+    if (entry.tags_before or {}).get("artwork") is not None and (
+        entry.backup_path is None or not Path(entry.backup_path).exists()
+    ):
+        return CHANGED_SINCE, "the previous artwork backup is gone"
+    if entry.item_id is None:
+        changed = (CHANGED_SINCE, f"{path} changed since this batch")
+    elif lib.get_item(entry.item_id) is None:
+        return changed
+    current = read_artwork(Path(path))
+    described = describe_artwork(None if current is None else current.data)
+    if described != (entry.tags_after or {}).get("artwork"):
+        return changed
+    return None
+
+
 def _refusal(
     lib: Library, entry: AuditEntry, path: str | None
 ) -> tuple[str, str] | None:
@@ -73,6 +93,9 @@ def _refusal(
         if entry.path_before is not None and Path(entry.path_before).exists():
             return CHANGED_SINCE, f"{entry.path_before} exists again"
     changed = (CHANGED_SINCE, f"track {entry.item_id} changed since this batch")
+    if op == AuditOp.TAG_WRITE and "artwork" in (entry.tags_after or {}):
+        assert path is not None  # a file op without a path was refused above
+        return _artwork_refusal(lib, entry, path, changed)
     if op == AuditOp.TAG_WRITE and entry.item_id is None:
         assert path is not None  # a file op without a path was refused above
         if _staged_changed(entry, path):
@@ -118,6 +141,10 @@ def _check(lib: Library, *, entries: list[AuditEntry]) -> UndoPlan:
         path = entry.path_after
         if entry.op == AuditOp.TAG_WRITE:
             path = moved.get(entry.item_id, path)
+            if entry.item_id is not None and "artwork" in (entry.tags_after or {}):
+                # A picture follows its track through later moves.
+                item = lib.get_item(entry.item_id)
+                path = path if item is None else str(item.filepath)
         mtime = -1
         if entry.op in _FILE_OPS and path is not None and Path(path).exists():
             mtime = Path(path).stat().st_mtime_ns

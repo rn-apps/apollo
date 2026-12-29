@@ -12,6 +12,7 @@ from mediafile import MediaFile
 from rn_forge.commons.fs.paths import PathUtils
 
 from apollo_api.index.scan import multidisc
+from apollo_api.media.artwork import write_artwork
 from apollo_api.media.files import move_within
 
 
@@ -41,6 +42,16 @@ def write_tags(lib: Library, item_id: int, changes: Mapping[str, Any]) -> None:
         item[key] = value
     if "disc" in changes:
         item["apollo_multidisc"] = multidisc(item)
+    item.mtime = item.current_mtime()
+    item.store()
+
+
+def write_item_artwork(lib: Library, item_id: int, data: bytes | None) -> None:
+    """Embed or remove the item's picture, then refresh the index."""
+    item = _item(lib, item_id)
+    write_artwork(item.filepath, data)
+    if "apollo_has_art" in item:
+        del item["apollo_has_art"]  # unknown again, so the web asks
     item.mtime = item.current_mtime()
     item.store()
 

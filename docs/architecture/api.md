@@ -99,6 +99,10 @@ and thumbnails, and is never inlined in a list. The track DTO carries
 `hasArtwork` as `bool | None`. `GET /tracks/{id}?artwork=true` is the one opt-in
 for inline bytes ([ADR-0011](../adr/ADR-0011.md)).
 
+`PUT` and `DELETE /tracks/{id}/artwork` change it. `PUT` is multipart (`file` or
+`url`, `dryRun`, `planToken`) and takes JPEG or PNG up to 10 MB; `DELETE` takes
+`dryRun` and `planToken` in the query. Undo restores the picture only.
+
 ## Status
 
 `GET /v1/status` returns the app version, tool versions (ffmpeg, ffprobe,

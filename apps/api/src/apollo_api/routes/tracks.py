@@ -3,12 +3,22 @@
 from __future__ import annotations
 
 import asyncio
+import hashlib
 from functools import partial
 from pathlib import Path
-from typing import Final
+from typing import Annotated, Final
 
 from beets.library import Library
-from fastapi import APIRouter, Depends, Query, Request, Response
+from fastapi import (
+    APIRouter,
+    Depends,
+    File,
+    Form,
+    Query,
+    Request,
+    Response,
+    UploadFile,
+)
 from fastapi.responses import FileResponse
 from rn_forge.commons import AppException
 from rn_forge.commons.fs.paths import PathUtils
@@ -39,10 +49,11 @@ from apollo_api.media.artwork import ArtworkSize
 from apollo_api.platform.errors import FileMissingError, WriteFailedError
 from apollo_api.platform.models import AuditOp
 from apollo_api.platform.settings import get_settings
-from apollo_api.routes.artwork import artwork_response
+from apollo_api.routes.artwork import artwork_response, artwork_source
 from apollo_api.routes.audio import audio_response
 from apollo_api.routes.jobs import JobSubmitted
 from apollo_api.routes.status import require_capability
+from apollo_api.workflows.artwork import apply_item_artwork, plan_item_artwork
 from apollo_api.workflows.audit import AuditBatch
 from apollo_api.workflows.bulk_edit import (
     BulkEditIn,
@@ -221,6 +232,93 @@ async def get_track_artwork(
     if response is None:
         raise NotFound("track {} has no artwork", track_id)
     return response
+
+
+async def _change_artwork(
+    request: Request,
+    track_id: int,
+    data: bytes | None,
+    *,
+    url: str | None,
+    dry_run: bool,
+    token_given: str | None,
+) -> PlanOut | ApplyOut:
+    library: LibraryActor = request.app.state.library
+    try:
+        item, state = await library.run(
+            partial(plan_item_artwork, item_id=track_id, data=data, url=url)
+        )
+    except LookupError as exc:
+        raise NotFound("track {} not found", track_id) from exc
+    digest = None if data is None else hashlib.sha256(data).hexdigest()
+    token = plan_token(
+        "tracks.artwork", {"id": track_id, "digest": digest, "url": url}, [state]
+    )
+    if dry_run:
+        return PlanOut(
+            items=[item] if item else [],
+            refusals=[],
+            affected=1 if item else 0,
+            truncated=False,
+            plan_token=token,
+        )
+    require_plan_token(token, token_given)
+    error: str | None = None
+    async with AuditBatch(request.app.state.sessions) as batch:
+        if item:
+            error = await apply_item_artwork(
+                batch,
+                item,
+                data,
+                url=url,
+                library=library,
+                settings=get_settings(),
+            )
+    invalidate_all()
+    if error is not None:
+        raise WriteFailedError("track {} could not be written", track_id)
+    track = await library.run(lambda lib: get_track(lib, track_id))
+    assert track is not None
+    return ApplyOut(batch_id=batch.id, track=track)
+
+
+@router.put(
+    "/{track_id:int}/artwork",
+    operation_id="artworkPut",
+    dependencies=[Depends(require_capability("library_mutation"))],
+)
+async def put_track_artwork(
+    request: Request,
+    track_id: int,
+    file: Annotated[UploadFile | None, File()] = None,
+    url: Annotated[str | None, Form()] = None,
+    dry_run: Annotated[bool, Form(alias="dryRun")] = True,
+    plan_token_: Annotated[str | None, Form(alias="planToken")] = None,
+) -> PlanOut | ApplyOut:
+    """Dry-run replacing the embedded picture, or apply it against the plan's token."""
+    if url is not None:
+        require_capability("artwork_url")(request)
+    data = await artwork_source(request, file, url)
+    return await _change_artwork(
+        request, track_id, data, url=url, dry_run=dry_run, token_given=plan_token_
+    )
+
+
+@router.delete(
+    "/{track_id:int}/artwork",
+    operation_id="artworkDelete",
+    dependencies=[Depends(require_capability("library_mutation"))],
+)
+async def delete_track_artwork(
+    request: Request,
+    track_id: int,
+    dry_run: Annotated[bool, Query(alias="dryRun")] = True,
+    plan_token_: Annotated[str | None, Query(alias="planToken")] = None,
+) -> PlanOut | ApplyOut:
+    """Dry-run removing the embedded picture, or apply it against the plan's token."""
+    return await _change_artwork(
+        request, track_id, None, url=None, dry_run=dry_run, token_given=plan_token_
+    )
 
 
 @router.patch(

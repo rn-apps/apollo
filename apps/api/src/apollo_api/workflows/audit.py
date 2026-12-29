@@ -22,11 +22,13 @@ from apollo_api.index.mutations import (
     remove_item,
     reread_item,
     write_file_tags,
+    write_item_artwork,
     write_tags,
 )
 from apollo_api.index.scan import add_item
+from apollo_api.media.artwork import read_artwork, write_artwork
 from apollo_api.media.files import move_out, restore_into
-from apollo_api.media.trash import put
+from apollo_api.media.trash import keep, put
 from apollo_api.platform.models import (
     AuditEntry,
     AuditOp,
@@ -201,7 +203,43 @@ def _staged_path(entry: AuditEntry, settings: Settings) -> Path:
     return PathUtils.assert_within(settings.inbox_path, entry.path_before)
 
 
+async def _undo_artwork(entry: AuditEntry, ctx: UndoContext, step: AuditStep) -> None:
+    previous = (
+        None
+        if entry.backup_path is None
+        else await asyncio.to_thread(Path(entry.backup_path).read_bytes)
+    )
+
+    def keep_current(path: Path) -> None:
+        current = read_artwork(path)
+        if current is not None:
+            kept = keep(
+                current.data, ctx.batch.id, path.stem, trash=ctx.settings.trash_path
+            )
+            step.updates["backup_path"] = str(kept)
+
+    item_id = entry.item_id
+    if item_id is None:
+        staged = _staged_path(entry, ctx.settings)
+
+        def swap() -> None:
+            keep_current(staged)
+            write_artwork(staged, previous)
+
+        await asyncio.to_thread(swap)
+        return
+
+    def act(lib: Any) -> None:
+        keep_current(lib.get_item(item_id).filepath)
+        write_item_artwork(lib, item_id, previous)
+
+    await ctx.library.run(act)
+
+
 async def _undo_tag_write(entry: AuditEntry, ctx: UndoContext, step: AuditStep) -> None:
+    if "artwork" in (entry.tags_before or {}):
+        await _undo_artwork(entry, ctx, step)
+        return
     if entry.item_id is None:
         path = _staged_path(entry, ctx.settings)
         await asyncio.to_thread(write_file_tags, path, entry.tags_before or {})

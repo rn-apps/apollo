@@ -81,7 +81,7 @@ writes outside the library.
 | `db/backups/` | beets migration backups |
 | `logs/` | rotating `apollo*` log files, readable from Maintenance |
 | `inbox/` | staged media awaiting promotion ([ADR-0018](../adr/ADR-0018.md)) |
-| `trash/` | audit backups: replaced and deleted files ([ADR-0009](../adr/ADR-0009.md)) |
+| `trash/` | audit backups: replaced and deleted files, replaced artwork ([ADR-0009](../adr/ADR-0009.md)) |
 | `cache/` | artwork thumbnails |
 | `work/` | temporary files for replace and trim |
 | `reports/` | generated reports and the Apple export file ([ADR-0017](../adr/ADR-0017.md)) |
