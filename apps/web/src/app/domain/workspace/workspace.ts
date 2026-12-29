@@ -44,6 +44,8 @@ import {
   RnfGridError,
   RnfGridHeader,
   RnfModals,
+  RnfPopover,
+  RnfPopoverTrigger,
   RnfSelectionChip,
   RnfStateActions,
   RnfStateBlock,
@@ -73,9 +75,17 @@ import { Player } from '../player/player';
 import { playerItem } from '../player/track-item';
 import { loadColumns, saveColumns } from './column-store';
 import { COLUMN_SETS, SORT_ORDERS, ColumnSetName } from './columns';
-import { FilterPanel, FilterPanelData } from './filter-panel';
+import { FilterForm } from './filter-form';
+import { FilterSheet, FilterSheetData } from './filter-sheet';
 import { ExactFilters, MediaListSource, MediaRow } from './media-list';
-import { Filters, readFilters, writeFilters } from './query-filters';
+import {
+  FILTER_FIELDS,
+  FILTER_LABELS,
+  FilterField,
+  Filters,
+  readFilters,
+  writeFilters,
+} from './query-filters';
 import { fromBeetsSort, toBeetsSort } from './sort';
 import { SortMenu } from './sort-menu';
 
@@ -132,6 +142,9 @@ export const PLAY_ALL_LIMIT = 500;
     RnfToolbar,
     RnfToolbarItem,
     RnfSelectionChip,
+    RnfPopover,
+    RnfPopoverTrigger,
+    FilterForm,
     RnfStatusBadge,
     RouterLink,
     DurationPipe,
@@ -152,12 +165,51 @@ export const PLAY_ALL_LIMIT = 500;
           [class]="phone() ? 'basis-full' : 'max-w-[480px]'"
           label="Query"
           [error]="queryError()">
-          <input
-            rnfControl
-            type="search"
-            [value]="draft()"
-            [placeholder]="placeholder()"
-            (input)="draft.set($any($event.target).value)" />
+          <div class="relative">
+            <input
+              rnfControl
+              type="search"
+              [class.pr-24]="filterable()"
+              [value]="draft()"
+              [placeholder]="placeholder()"
+              (input)="draft.set($any($event.target).value)" />
+            @if (filterable() && phone()) {
+              <button
+                type="button"
+                rnfButton
+                size="sm"
+                variant="ghost"
+                class="absolute inset-y-0 right-1 my-auto"
+                [disabled]="draftFilters() === null"
+                disabledReason="The query has an OR or an open quote"
+                (click)="draftFilters() !== null && openFilters()">
+                {{ filtersLabel() }}
+              </button>
+            }
+            @if (filterable() && !phone()) {
+              <button
+                type="button"
+                rnfButton
+                size="sm"
+                variant="ghost"
+                class="absolute inset-y-0 right-1 my-auto"
+                [disabled]="draftFilters() === null"
+                disabledReason="The query has an OR or an open quote"
+                [rnfPopoverTriggerFor]="filterPopover">
+                {{ filtersLabel() }}
+              </button>
+              <ng-template #filterPopover let-close="close">
+                <rnf-popover label="Filters">
+                  <div class="w-80 max-w-full">
+                    <app-filter-form
+                      [filters]="draftFilters() ?? {}"
+                      (applied)="applyFilters($event); close()"
+                      (cancelled)="close()" />
+                  </div>
+                </rnf-popover>
+              </ng-template>
+            }
+          </div>
         </rnf-field>
         <button type="submit" rnfButton>Search</button>
         @if (phone()) {
@@ -184,6 +236,17 @@ export const PLAY_ALL_LIMIT = 500;
       </form>
       <ng-content select="[workspaceFilters]" />
     </div>
+    @if (chips().length > 0) {
+      <div data-testid="workspace-chips" class="flex flex-wrap gap-2 pb-3">
+        @for (chip of chips(); track chip.field) {
+          <rnf-selection-chip
+            [count]="1"
+            [label]="chip.label"
+            [clearLabel]="'Remove ' + chip.label"
+            (cleared)="removeFilter(chip.field)" />
+        }
+      </div>
+    }
     <div
       data-testid="workspace-bar"
       class="flex h-11 flex-none items-center gap-3 pb-2">
@@ -273,18 +336,6 @@ export const PLAY_ALL_LIMIT = 500;
           class="flex-none"
           (click)="copyLink()">
           Copy link
-        </button>
-      }
-      @if (source().kind === 'track') {
-        <button
-          type="button"
-          rnfButton
-          variant="ghost"
-          class="flex-none"
-          [disabled]="filters() === null"
-          disabledReason="The query has an OR or an open quote"
-          (click)="filters() !== null && openFilters()">
-          {{ filtersLabel() }}
         </button>
       }
       @if (columnsReady() && !phone()) {
@@ -495,7 +546,22 @@ export class Workspace implements OnInit {
       : null,
   );
 
+  protected readonly filterable = computed(
+    () => this.source().kind === 'track',
+  );
+  /** The searched query's filters, which the count and the chips show. */
   protected readonly filters = computed(() => readFilters(this.url.q() ?? ''));
+  /** The box's filters, typed text included, which the form edits. */
+  protected readonly draftFilters = computed(() => readFilters(this.draft()));
+  protected readonly chips = computed(() => {
+    const filters = this.filterable() ? (this.filters() ?? {}) : {};
+    return FILTER_FIELDS.flatMap((field) => {
+      const value = filters[field];
+      if (value === undefined) return [];
+      const verb = field === 'year' ? 'is' : 'contains';
+      return { field, label: `${FILTER_LABELS[field]} ${verb} ${value}` };
+    });
+  });
   protected readonly filtersLabel = computed(() => {
     const count = Object.keys(this.filters() ?? {}).length;
     return count > 0 ? `Filters (${count})` : 'Filters';
@@ -700,15 +766,26 @@ export class Workspace implements OnInit {
   }
 
   protected async openFilters(): Promise<void> {
-    const ref = this.modals.open<FilterPanel, FilterPanelData, Filters | null>(
-      FilterPanel,
-      { size: 'drawer', data: { filters: this.filters() ?? {} } },
+    const ref = this.modals.open<FilterSheet, FilterSheetData, Filters | null>(
+      FilterSheet,
+      { size: 'drawer', data: { filters: this.draftFilters() ?? {} } },
     );
     const result = await firstValueFrom(ref.closed, {
       defaultValue: undefined,
     });
-    if (!result) return;
-    this.url.q.set(writeFilters(this.url.q() ?? '', result) || null);
+    if (result) this.applyFilters(result);
+  }
+
+  protected applyFilters(filters: Filters): void {
+    const next = writeFilters(this.draft(), filters);
+    // The URL may already hold `next`, which would leave the box as typed.
+    this.draft.set(next);
+    this.url.q.set(next || null);
+  }
+
+  protected removeFilter(field: FilterField): void {
+    const q = this.url.q() ?? '';
+    this.url.q.set(writeFilters(q, { ...this.filters(), [field]: '' }) || null);
   }
 
   /** Plays the list from the top, in its own order, up to the limit. */

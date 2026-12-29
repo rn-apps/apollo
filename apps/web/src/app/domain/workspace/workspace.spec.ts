@@ -555,10 +555,9 @@ describe('workspace', () => {
         createFakeMediaList({ rows: fakeMediaRows('track', 3) });
       const first = await mount({ source: source() });
       expect(await first.grid.getHeaders()).toEqual(headers);
-      const manager = await TestbedHarnessEnvironment.harnessForFixture(
+      const manager = await TestbedHarnessEnvironment.loader(
         first.fixture,
-        ColumnManagerHarness,
-      );
+      ).getHarness(ColumnManagerHarness);
       const listed = await manager.getColumns();
       expect(listed).toContainEqual({ name: 'Artist', visible: false });
       expect(listed).toContainEqual({ name: 'Format', visible: false });
@@ -627,10 +626,9 @@ describe('workspace', () => {
       const m = await mount({
         source: createFakeMediaList({ rows: fakeMediaRows('track', 3) }),
       });
-      const manager = await TestbedHarnessEnvironment.harnessForFixture(
+      const manager = await TestbedHarnessEnvironment.loader(
         m.fixture,
-        ColumnManagerHarness,
-      );
+      ).getHarness(ColumnManagerHarness);
       return { ...m, manager };
     }
 
@@ -1495,7 +1493,7 @@ describe('workspace', () => {
         Array.from(form(fixture).querySelectorAll('button')).map((b) =>
           b.textContent?.trim(),
         );
-      expect(labels()).toEqual(['Search', 'Sort', 'Clear']);
+      expect(labels()).toEqual(['Filters', 'Search', 'Sort', 'Clear']);
       for (const width of [820, 1024]) {
         setWidth(width);
         await settle(fixture);
@@ -1804,16 +1802,21 @@ describe('workspace', () => {
   describe('filters', () => {
     afterEach(async () => {
       TestBed.inject(Dialog).closeAll();
+      setWidth(1024);
     });
 
     const root = (fixture: ComponentFixture<unknown>) =>
       fixture.nativeElement as HTMLElement;
     const bar = (fixture: ComponentFixture<unknown>) =>
       root(fixture).querySelector<HTMLElement>('[data-testid=workspace-bar]')!;
-    const filtersButton = (fixture: ComponentFixture<unknown>) =>
-      Array.from(bar(fixture).querySelectorAll('button')).find((b) =>
+    const form = (fixture: ComponentFixture<unknown>) =>
+      root(fixture).querySelector<HTMLFormElement>('form[role=search]')!;
+    const findFilters = (within: HTMLElement) =>
+      Array.from(within.querySelectorAll('button')).find((b) =>
         b.textContent?.trim().startsWith('Filters'),
       );
+    const filtersButton = (fixture: ComponentFixture<unknown>) =>
+      findFilters(form(fixture));
     const dialog = () =>
       document.body.querySelector<HTMLElement>('[role=dialog]');
     const labels = () =>
@@ -1865,9 +1868,7 @@ describe('workspace', () => {
     it('S4.2.9: opens', async () => {
       const { fixture, grid } = await mount({});
       await open(fixture);
-      expect(dialog()!.querySelector('h2')?.textContent?.trim()).toBe(
-        'Filters',
-      );
+      expect(dialog()!.getAttribute('aria-label')).toBe('Filters');
       expect(labels()).toEqual([
         'Title',
         'Artist',
@@ -1974,6 +1975,166 @@ describe('workspace', () => {
         columns: 'inbox',
       });
       expect(filtersButton(inbox.fixture)).toBeUndefined();
+    });
+
+    const chips = (fixture: ComponentFixture<unknown>) =>
+      root(fixture).querySelector<HTMLElement>('[data-testid=workspace-chips]');
+    const escape = async (fixture: ComponentFixture<unknown>) => {
+      document.body.dispatchEvent(
+        new KeyboardEvent('keydown', {
+          key: 'Escape',
+          keyCode: 27,
+          bubbles: true,
+        }),
+      );
+      await settle(fixture);
+    };
+
+    it('S4.2.12: button', async () => {
+      const { fixture } = await mount({});
+      expect(filtersButton(fixture)?.textContent?.trim()).toBe('Filters');
+      expect(findFilters(bar(fixture))).toBeUndefined();
+
+      TestBed.resetTestingModule();
+      const two = await mount({}, "/library?q=genres:'Jazz' year:1959");
+      expect(filtersButton(two.fixture)?.textContent?.trim()).toBe(
+        'Filters (2)',
+      );
+
+      TestBed.resetTestingModule();
+      const inbox = await mount({
+        source: createFakeMediaList({ kind: 'inbox' }),
+        columns: 'inbox',
+      });
+      expect(filtersButton(inbox.fixture)).toBeUndefined();
+      expect(findFilters(bar(inbox.fixture))).toBeUndefined();
+    });
+
+    it('S4.2.12: opens', async () => {
+      for (const width of [1024, 390]) {
+        TestBed.resetTestingModule();
+        setWidth(width);
+        const { fixture, grid } = await mount({});
+        const before = (await grid.getRows()).length;
+        await open(fixture);
+        const modal = document.body.querySelector('rnf-modal');
+        if (width === 390) {
+          expect(dialog()!.contains(modal)).toBe(true);
+          expect(modal!.classList).toContain('[--rnf-drawer-width:100vw]');
+          expect(modal!.querySelector('h2')?.textContent?.trim()).toBe(
+            'Filters',
+          );
+        } else {
+          expect(modal).toBeNull();
+          expect(dialog()!.getAttribute('aria-label')).toBe('Filters');
+        }
+        expect(labels()).toHaveLength(6);
+        expect((await grid.getRows()).length).toBe(before);
+        TestBed.inject(Dialog).closeAll();
+      }
+    });
+
+    it('S4.2.12: writes q', async () => {
+      const { fixture } = await mount({});
+      box(fixture).value = 'love';
+      box(fixture).dispatchEvent(new Event('input'));
+      await settle(fixture);
+      await open(fixture);
+      await type(fixture, 'Genre', 'Jazz');
+      await press(fixture, 'Apply');
+      expect(q()).toBe("love genres:'Jazz'");
+      expect(box(fixture).value).toBe("love genres:'Jazz'");
+      expect(dialog()).toBeNull();
+    });
+
+    it('S4.2.12: dismiss', async () => {
+      for (const width of [1024, 390]) {
+        TestBed.resetTestingModule();
+        setWidth(width);
+        const { fixture } = await mount({}, '/library?q=love');
+        filtersButton(fixture)!.focus();
+        await open(fixture);
+        await type(fixture, 'Genre', 'Jazz');
+        await escape(fixture);
+        expect(dialog()).toBeNull();
+        expect(q()).toBe('love');
+        expect(document.activeElement).toBe(filtersButton(fixture));
+
+        if (width === 1024) {
+          await open(fixture);
+          await type(fixture, 'Genre', 'Jazz');
+          const outside = root(fixture).querySelector<HTMLElement>(
+            '[data-testid=workspace-bar]',
+          )!;
+          outside.dispatchEvent(new Event('pointerdown', { bubbles: true }));
+          outside.click();
+          await settle(fixture);
+          expect(dialog()).toBeNull();
+          expect(q()).toBe('love');
+        }
+      }
+    });
+
+    it('S4.2.12: chips', async () => {
+      const { fixture } = await mount(
+        {},
+        "/library?q=love genres:'Jazz' year:1959",
+      );
+      const texts = () =>
+        Array.from(chips(fixture)!.querySelectorAll('rnf-selection-chip')).map(
+          (c) => c.textContent?.trim(),
+        );
+      expect(texts()).toHaveLength(2);
+      expect(texts()[0]).toContain('Genre contains Jazz');
+      expect(texts()[1]).toContain('Year is 1959');
+
+      chips(fixture)!
+        .querySelector<HTMLElement>(
+          '[aria-label="Remove Genre contains Jazz"]',
+        )!
+        .click();
+      await settle(fixture);
+      expect(q()).toBe('love year:1959');
+      expect(texts()).toHaveLength(1);
+
+      chips(fixture)!
+        .querySelector<HTMLElement>('[aria-label="Remove Year is 1959"]')!
+        .click();
+      await settle(fixture);
+      expect(q()).toBe('love');
+      expect(chips(fixture)).toBeNull();
+    });
+
+    it('S4.2.12: cannot filter', async () => {
+      for (const width of [1024, 390]) {
+        TestBed.resetTestingModule();
+        setWidth(width);
+        const { fixture } = await mount({}, '/library?q=a , b');
+        const button = filtersButton(fixture)!;
+        expect(button.getAttribute('aria-disabled')).toBe('true');
+        button.focus();
+        const ids = (button.getAttribute('aria-describedby') ?? '').split(' ');
+        expect(
+          ids.some(
+            (id) =>
+              document.getElementById(id)?.textContent ===
+              'The query has an OR or an open quote',
+          ),
+        ).toBe(true);
+        button.click();
+        await settle(fixture);
+        expect(dialog()).toBeNull();
+        expect(chips(fixture)).toBeNull();
+      }
+    });
+
+    it('S4.2.12: clear filters', async () => {
+      const { fixture } = await mount({}, "/library?q=love genres:'Jazz'");
+      await open(fixture);
+      await press(fixture, 'Clear filters');
+      expect(q()).toBe('love');
+      expect(box(fixture).value).toBe('love');
+      expect(dialog()).toBeNull();
     });
   });
 });

@@ -11,6 +11,15 @@ export const FILTER_FIELDS = [
 export type FilterField = (typeof FILTER_FIELDS)[number];
 export type Filters = Partial<Record<FilterField, string>>;
 
+export const FILTER_LABELS: Record<FilterField, string> = {
+  title: 'Title',
+  artist: 'Artist',
+  album: 'Album',
+  albumartist: 'Album artist',
+  genres: 'Genre',
+  year: 'Year',
+};
+
 interface Token {
   /** As written in `q`. */
   raw: string;
