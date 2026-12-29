@@ -339,6 +339,28 @@ export type ArtistTypeName = 'unknown' | 'solo' | 'duo' | 'band' | 'troupe' | 'o
 export type ArtworkSize = 64 | 256 | 512;
 
 /**
+ * Body_albumArtworkPut
+ */
+export type BodyAlbumArtworkPut = {
+    /**
+     * Dryrun
+     */
+    dryRun?: boolean;
+    /**
+     * File
+     */
+    file?: Blob | File | null;
+    /**
+     * Plantoken
+     */
+    planToken?: string | null;
+    /**
+     * Url
+     */
+    url?: string | null;
+};
+
+/**
  * Body_artworkPut
  */
 export type BodyArtworkPut = {
@@ -2695,6 +2717,94 @@ export type AlbumsGetResponses = {
 };
 
 export type AlbumsGetResponse = AlbumsGetResponses[keyof AlbumsGetResponses];
+
+export type AlbumArtworkPutData = {
+    body?: BodyAlbumArtworkPut;
+    path: {
+        /**
+         * Album Id
+         */
+        album_id: string;
+    };
+    query?: never;
+    url: '/v1/albums/{album_id}/artwork';
+};
+
+export type AlbumArtworkPutErrors = {
+    /**
+     * Bad Request
+     */
+    400: ProblemDetail;
+    /**
+     * Unauthorized
+     */
+    401: ProblemDetail;
+    /**
+     * Forbidden
+     */
+    403: ProblemDetail;
+    /**
+     * Not Found
+     */
+    404: ProblemDetail;
+    /**
+     * Conflict
+     */
+    409: ProblemDetail;
+    /**
+     * Precondition Failed
+     */
+    412: ProblemDetail;
+    /**
+     * Content Too Large
+     */
+    413: ProblemDetail;
+    /**
+     * Unsupported Media Type
+     */
+    415: ProblemDetail;
+    /**
+     * Unprocessable Content
+     */
+    422: ProblemDetail;
+    /**
+     * Precondition Required
+     */
+    428: ProblemDetail;
+    /**
+     * Too Many Requests
+     */
+    429: ProblemDetail;
+    /**
+     * Internal Server Error
+     */
+    500: ProblemDetail;
+    /**
+     * Bad Gateway
+     */
+    502: ProblemDetail;
+    /**
+     * Service Unavailable
+     */
+    503: ProblemDetail;
+};
+
+export type AlbumArtworkPutError = AlbumArtworkPutErrors[keyof AlbumArtworkPutErrors];
+
+export type AlbumArtworkPutResponses = {
+    /**
+     * Response Albumartworkput
+     *
+     * Successful Response
+     */
+    200: PlanOut | JobSubmitted;
+    /**
+     * The artwork job is queued.
+     */
+    202: JobSubmitted;
+};
+
+export type AlbumArtworkPutResponse = AlbumArtworkPutResponses[keyof AlbumArtworkPutResponses];
 
 export type AlbumTracksListData = {
     body?: never;

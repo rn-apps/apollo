@@ -78,10 +78,7 @@ describe('album adapter', () => {
 
   it('S4.1.9: album capabilities', async () => {
     const { adapter } = await create();
-    expect(adapter.capabilities().artwork).toEqual({
-      available: false,
-      reason: 'Album artwork cannot be changed yet',
-    });
+    expect(adapter.capabilities().artwork.available).toBe(false);
     expect(adapter.capabilities().clean).toEqual({
       available: false,
       reason: 'Tags are cleaned one track at a time',
@@ -92,6 +89,57 @@ describe('album adapter', () => {
       capabilities: { library_mutation: { available: true, reason: null } },
     });
     expect(adapter.capabilities().tags).toEqual({ available: true });
+    expect(adapter.capabilities().artwork).toEqual({ available: true });
     expect(adapter.capabilities().clean.available).toBe(false);
+  });
+
+  it('S7.2.1: album tab', async () => {
+    const { http, adapter } = await create();
+    status.set({
+      worker: { state: 'running', held: 0 },
+      capabilities: { library_mutation: { available: true, reason: null } },
+    });
+    expect(adapter.capabilities().artwork).toEqual({ available: true });
+    const target = { kind: 'album' as const, id: 'abc' };
+    const file = new File(['x'], 'cover.jpg', { type: 'image/jpeg' });
+    const isArtwork = (r: { url: string }) =>
+      /\/v1\/albums\/abc\/artwork(\?|$)/.test(r.url);
+
+    const planned = firstValueFrom(adapter.setArtwork(target, { file }, true));
+    await tick();
+    const dry = http.expectOne(isArtwork);
+    expect(dry.request.method).toBe('PUT');
+    const form = dry.request.body as FormData;
+    expect(form).toBeInstanceOf(FormData);
+    expect(form.get('file')).toBeInstanceOf(Blob);
+    expect(form.get('dryRun')).toBe('true');
+    expect(form.has('planToken')).toBe(false);
+    dry.flush({
+      items: [{ id: 7, path: '/m/a.mp3', before: {}, after: {} }],
+      refusals: [],
+      affected: 1,
+      truncated: false,
+      planToken: 't1',
+    });
+    expect(await planned).toMatchObject({
+      token: 't1',
+      items: [{ target: { kind: 'track', id: 7 } }],
+    });
+
+    const applied = firstValueFrom(
+      adapter.setArtwork(target, { file }, false, 't1'),
+    );
+    await tick();
+    const apply = http.expectOne(isArtwork);
+    const sent = apply.request.body as FormData;
+    expect(sent.get('dryRun')).toBe('false');
+    expect(sent.get('planToken')).toBe('t1');
+    apply.flush({ jobId: 'j1' });
+    expect(await applied).toEqual({ jobId: 'j1' });
+
+    await expect(
+      firstValueFrom(adapter.setArtwork(target, null, true)),
+    ).rejects.toThrow('An album has no Remove');
+    http.verify();
   });
 });

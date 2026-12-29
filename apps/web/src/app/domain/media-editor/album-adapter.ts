@@ -4,21 +4,22 @@ import {
   Injectable,
   InjectionToken,
   Signal,
-  signal,
 } from '@angular/core';
-import { defer, from, Observable } from 'rxjs';
+import { defer, from, map, Observable, throwError } from 'rxjs';
 import {
+  albumArtworkPut,
   albumsGet,
   albumTracksList,
   type AlbumTracksListResponse,
+  type JobSubmitted,
+  type PlanOut,
   type TrackOut,
 } from '../../api/client';
 import { LiveState } from '../../core/live/live-state';
 import { BulkAdapter } from '../bulk-edit/bulk';
 import { TrackBulkAdapter } from '../bulk-edit/track-bulk-adapter';
 import { trackArtworkUrl } from '../media/artwork';
-import { mediaCapabilities } from '../media/capabilities';
-import { NOT_AVAILABLE_YET, unavailable } from '../media/adapter-common';
+import { artworkUrlCapability, mediaCapabilities } from '../media/capabilities';
 import {
   ApplyResult,
   ArtworkAdapter,
@@ -28,6 +29,7 @@ import {
   MediaTarget,
   Plan,
 } from '../media/media';
+import { toPlan } from '../media/plan';
 
 /** One album as the editor shows it. */
 export interface AlbumItem {
@@ -73,20 +75,15 @@ export class ApiAlbumAdapter implements AlbumAdapter {
   readonly bulk: BulkAdapter = inject(TrackBulkAdapter);
   readonly capabilities: Signal<Capabilities> = computed(() => ({
     ...mediaCapabilities(this.live.status()),
-    artwork: {
-      available: false,
-      reason: 'Album artwork cannot be changed yet',
-    },
     clean: {
       available: false,
       reason: 'Tags are cleaned one track at a time',
     },
   }));
 
-  readonly artworkFromUrl = signal<Capability>({
-    available: false,
-    reason: NOT_AVAILABLE_YET,
-  }).asReadonly();
+  readonly artworkFromUrl: Signal<Capability> = computed(() =>
+    artworkUrlCapability(this.live.status()),
+  );
 
   setArtwork(
     t: { kind: 'album'; id: string },
@@ -99,8 +96,32 @@ export class ApiAlbumAdapter implements AlbumAdapter {
     dryRun: false,
     token: string,
   ): Observable<ApplyResult>;
-  setArtwork(): Observable<Plan | ApplyResult> {
-    return unavailable();
+  setArtwork(
+    target: { kind: 'album'; id: string },
+    source: ArtworkSource,
+    dryRun: boolean,
+    token?: string,
+  ): Observable<Plan | ApplyResult> {
+    return defer(() => {
+      if (source === null) {
+        return throwError(() => new Error('An album has no Remove'));
+      }
+      return from(
+        albumArtworkPut({
+          path: { album_id: target.id },
+          body: dryRun
+            ? { ...source, dryRun }
+            : { ...source, dryRun, planToken: token },
+          throwOnError: true,
+        }),
+      ).pipe(
+        map(({ data }) =>
+          dryRun
+            ? toPlan(data as PlanOut)
+            : { jobId: (data as JobSubmitted).jobId },
+        ),
+      );
+    });
   }
 
   load(id: string): Observable<AlbumItem> {

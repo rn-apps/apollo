@@ -19,6 +19,7 @@ from apollo_api.jobs.check import check, scan_then_check
 from apollo_api.jobs.download import download
 from apollo_api.jobs.edit import bulk_edit
 from apollo_api.jobs.intake import intake
+from apollo_api.jobs.media import artwork
 from apollo_api.jobs.promote import inbox_promote
 from apollo_api.media.ytdlp import Spawn, YtDlp
 from apollo_api.platform.settings import Settings
@@ -56,6 +57,7 @@ JOB_SPECS: Final[dict[JobType, JobSpec]] = {
     # It rewrites index attributes.
     JobType.CHECK: JobSpec(check, mutates_library=True),
     JobType.BULK_EDIT: JobSpec(bulk_edit, mutates_library=True),
+    JobType.ARTWORK: JobSpec(artwork, mutates_library=True),
     JobType.UNDO: JobSpec(undo_job, mutates_library=True),
     JobType.INTAKE: JobSpec(intake, mutates_library=False),
     JobType.DOWNLOAD: JobSpec(download, mutates_library=False),
