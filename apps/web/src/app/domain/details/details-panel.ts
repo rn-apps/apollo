@@ -23,6 +23,7 @@ import {
   DETAILS_SOURCES,
   DetailsAction,
   Fact,
+  ItemAction,
   ItemTarget,
 } from './details';
 
@@ -70,8 +71,8 @@ type Shown =
             <p class="text-muted">{{ subtitle }}</p>
           }
         </div>
-        @if (hasActions(shown.details)) {
-          <div class="flex gap-2">
+        @if (hasActions(shown.details) || actions().length > 0) {
+          <div class="flex flex-wrap gap-2">
             @if (offers(shown.details, 'play')) {
               <button
                 type="button"
@@ -94,6 +95,17 @@ type Shown =
                 rnfButton
                 (click)="edited.emit(shown.target)">
                 Edit
+              </button>
+            }
+            @for (action of actions(); track action.id) {
+              @let capability = action.capability(shown.target);
+              <button
+                type="button"
+                rnfButton
+                [disabled]="!capability.available"
+                [disabledReason]="capability.reason"
+                (click)="capability.available && action.run(shown.target)">
+                {{ action.label }}
               </button>
             }
           </div>
@@ -165,6 +177,8 @@ export class DetailsPanel {
   readonly hidden = input<readonly DetailsAction[]>([]);
   /** A change loads the target again; what is shown stays until the answer. */
   readonly version = input(0);
+  /** The page's own buttons, after the standard ones. */
+  readonly actions = input<readonly ItemAction[]>([]);
 
   readonly played = output<ItemTarget>();
   readonly opened = output<ItemTarget>();

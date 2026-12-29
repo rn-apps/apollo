@@ -266,6 +266,95 @@ describe('workspace', () => {
     }
   });
 
+  async function mountPanel(bulkActions: WorkspaceAction[]) {
+    const rows = fakeMediaRows('track', 3);
+    const items = rows.map((row) => ({
+      ...fakeItems()[0],
+      target: row.target,
+      title: String(row.values['title']),
+    }));
+    const { fixture, grid } = await mount(
+      { source: createFakeMediaList({ rows }), bulkActions },
+      '/library',
+      [
+        { provide: MEDIA_ADAPTERS, useValue: fakeAdapters({ items }) },
+        provideMediaDetails(),
+        {
+          provide: MediaEditor,
+          useValue: { open: vi.fn(), current: () => null },
+        },
+      ],
+    );
+    const el = fixture.nativeElement as HTMLElement;
+    const loaded = async () => {
+      await settle(fixture);
+      await new Promise((r) => setTimeout(r, 200));
+      await settle(fixture);
+    };
+    const buttons = () =>
+      Array.from(el.querySelectorAll('app-details-panel button'));
+    const labels = () => buttons().map((b) => b.textContent?.trim());
+    return { rows, grid, loaded, buttons, labels };
+  }
+
+  const itemAction = (
+    id: string,
+    extra: Partial<WorkspaceAction> = {},
+  ): WorkspaceAction => ({
+    id,
+    label: id,
+    capability: () => ({ available: true }),
+    run: vi.fn(),
+    ...extra,
+  });
+
+  it('S4.9.5: page actions', async () => {
+    setWidth(1280);
+    try {
+      const run = vi.fn();
+      const { rows, grid, loaded, buttons, labels } = await mountPanel([
+        itemAction('delete', { variant: 'danger', panelLabel: 'Delete' }),
+        itemAction('promote', {
+          label: (n) => 'Promote ' + n,
+          panelLabel: 'Promote',
+          run,
+        }),
+        itemAction('other'),
+      ]);
+      await (await rowAt(grid, 0)).click();
+      await (await rowAt(grid, 1)).toggleCheckbox();
+      await (await rowAt(grid, 2)).toggleCheckbox();
+      await loaded();
+      expect(labels()).toEqual(['Play', 'Edit', 'Promote', 'Delete']);
+      (buttons()[2] as HTMLButtonElement).click();
+      expect(run).toHaveBeenCalledWith([rows[0].target], [rows[0]]);
+    } finally {
+      setWidth(1024);
+    }
+  });
+
+  it('S4.9.5: none', async () => {
+    setWidth(1280);
+    try {
+      const unnamed = itemAction('other');
+      const first = await mountPanel([unnamed]);
+      await (await rowAt(first.grid, 0)).click();
+      await first.loaded();
+      expect(first.labels()).toEqual(['Play', 'Edit']);
+
+      TestBed.resetTestingModule();
+      const second = await mountPanel([
+        unnamed,
+        itemAction('named', { panelLabel: 'Named' }),
+      ]);
+      await (await rowAt(second.grid, 0)).click();
+      await second.loaded();
+      expect(second.labels()).toEqual(['Play', 'Edit', 'Named']);
+    } finally {
+      setWidth(1024);
+    }
+  });
+
   describe('S4.2.5', () => {
     const tgt = (id: number) => ({ kind: 'track', id });
     const all = [tgt(1), tgt(2), tgt(3)];

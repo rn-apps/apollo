@@ -15,7 +15,7 @@ import {
   FakeMediaOptions,
   fakeItems,
 } from '../testing/fake-media-adapter';
-import { Details, DETAILS_SOURCES, ItemTarget } from './details';
+import { Details, DETAILS_SOURCES, ItemAction, ItemTarget } from './details';
 import { DetailsPanel } from './details-panel';
 import { provideMediaDetails } from './media-details';
 
@@ -354,5 +354,67 @@ describe('details panel', () => {
         (d) => d.children.length === 0 && !d.textContent?.trim(),
       ),
     ).toEqual([]);
+  });
+
+  const action = (
+    id: string,
+    label: string,
+    extra: Partial<ItemAction> = {},
+  ): ItemAction => ({
+    id,
+    label,
+    capability: () => ({ available: true }),
+    run: vi.fn(),
+    ...extra,
+  });
+
+  it('S4.9.5: page actions', async () => {
+    const run = vi.fn();
+    const actions = [action('a', 'First', { run }), action('b', 'Second')];
+    const p = custom((id) =>
+      of(
+        details(id, {
+          actions: id === 'bare' ? [] : ['play', 'open', 'edit'],
+        }),
+      ),
+    );
+    p.fixture.componentRef.setInput('actions', actions);
+    await p.show(album('a1'));
+    expect(p.all('button')).toEqual([
+      'Play',
+      'Open',
+      'Edit',
+      'First',
+      'Second',
+    ]);
+    expect([...p.button('Play')!.parentElement!.classList]).toContain(
+      'flex-wrap',
+    );
+    await p.click('First');
+    expect(run).toHaveBeenCalledWith(album('a1'));
+
+    await p.show(album('bare'));
+    expect(p.all('button')).toEqual(['First', 'Second']);
+  });
+
+  it('S4.9.5: unavailable', async () => {
+    const run = vi.fn();
+    const p = custom((id) => of(details(id)));
+    p.fixture.componentRef.setInput('actions', [
+      action('a', 'First', {
+        capability: () => ({ available: false, reason: 'Offline' }),
+        run,
+      }),
+    ]);
+    await p.show(album('a1'));
+    const button = p.button('First')!;
+    expect(button.getAttribute('aria-disabled')).toBe('true');
+    button.focus();
+    const ids = (button.getAttribute('aria-describedby') ?? '').split(' ');
+    expect(
+      ids.some((id) => document.getElementById(id)?.textContent === 'Offline'),
+    ).toBe(true);
+    await p.click('First');
+    expect(run).not.toHaveBeenCalled();
   });
 });

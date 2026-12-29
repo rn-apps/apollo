@@ -1,7 +1,7 @@
 import { InjectionToken } from '@angular/core';
 import { Observable } from 'rxjs';
 import { MISSING } from '../../core/format';
-import type { MediaItem, MediaTarget } from '../media/media';
+import type { Capability, MediaItem, MediaTarget } from '../media/media';
 
 /** Anything the details panel can show. */
 export type ItemTarget =
@@ -45,6 +45,14 @@ export interface Details {
   /** Shown one card each. */
   problems?: readonly Problem[];
   actions: readonly DetailsAction[];
+}
+
+/** A page's own button on the shown item. */
+export interface ItemAction {
+  id: string;
+  label: string;
+  capability(target: ItemTarget): Capability;
+  run(target: ItemTarget): void;
 }
 
 export interface DetailsSource {

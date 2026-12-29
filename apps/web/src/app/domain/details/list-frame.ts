@@ -20,7 +20,7 @@ import { Viewport } from '../../core/viewport';
 import { MediaEditor } from '../media-editor/media-editor';
 import { EditorTarget } from '../media/media';
 import { encodeTarget } from '../media/target-codec';
-import { DetailsAction, ItemTarget } from './details';
+import { DetailsAction, ItemAction, ItemTarget } from './details';
 import { DetailsPanel } from './details-panel';
 
 /** What changing an item of each kind invalidates. */
@@ -51,6 +51,7 @@ const STILL_KEYS = new Set([' ', 'Tab', 'Shift', 'Meta', 'Control', 'Alt']);
         [facts]="facts()"
         [hidden]="hidden()"
         [version]="version()"
+        [actions]="actions()"
         (played)="played.emit($event)"
         (opened)="opened.emit($event)"
         (edited)="edit($event)" />
@@ -68,6 +69,8 @@ export class ListFrame {
    * order, so a target's index here is its row.
    */
   readonly siblings = input<readonly EditorTarget[]>([]);
+  /** The page's own buttons in the panel. */
+  readonly actions = input<readonly ItemAction[]>([]);
 
   /** A target whose page the page component navigates to. */
   readonly opened = output<ItemTarget>();

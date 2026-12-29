@@ -60,7 +60,7 @@ import { urlState } from '../../core/url-state';
 import { Viewport } from '../../core/viewport';
 import { BULK_ADAPTERS } from '../bulk-edit/bulk';
 import { BulkEdit } from '../bulk-edit/bulk-edit';
-import { ItemTarget } from '../details/details';
+import { ItemAction, ItemTarget } from '../details/details';
 import { ListFrame } from '../details/list-frame';
 import { Artwork } from '../media/artwork';
 import { CheckBadge } from '../media/check-badge';
@@ -93,6 +93,8 @@ export interface WorkspaceAction {
   label: string | ((count: number) => string);
   /** How the button looks; a `danger` action is set apart and comes last. */
   variant?: 'primary' | 'danger';
+  /** Offers the action in the details panel under this text; it then runs on the shown item alone. */
+  readonly panelLabel?: string;
   /** Whether the action can run on these targets; unavailable renders it disabled. */
   capability(targets: readonly MediaTarget[]): Capability;
   /** `rows` are the selected rows the grid holds, in grid order. */
@@ -261,6 +263,7 @@ export const PLAY_ALL_LIMIT = 500;
       #frame
       class="min-h-0 flex-1"
       [siblings]="siblings()"
+      [actions]="panelActions()"
       (played)="playTarget($event)">
       <rnf-grid
         #grid
@@ -437,6 +440,27 @@ export class Workspace implements OnInit {
   );
   protected readonly firstDanger = computed(() =>
     this.orderedActions().find((a) => a.variant === 'danger'),
+  );
+  protected readonly panelActions = computed((): ItemAction[] =>
+    this.orderedActions().flatMap((action) => {
+      const { id, panelLabel } = action;
+      if (!panelLabel) return [];
+      return [
+        {
+          id,
+          label: panelLabel,
+          capability: (target: ItemTarget) =>
+            action.capability([target as MediaTarget]),
+          run: (target: ItemTarget) => {
+            const key = encodeTarget(target as MediaTarget);
+            action.run(
+              [target as MediaTarget],
+              this.list.rows().filter((row) => this.list.rowId(row) === key),
+            );
+          },
+        },
+      ];
+    }),
   );
   /** Standard actions this screen turns off. */
   readonly hiddenActions = input<readonly StandardAction[]>([]);
