@@ -165,13 +165,18 @@ def diff_rows(
         was, now = (before or {}).get(key), (after or {}).get(key)
         if was != now:
             old[key], new[key] = was, now
+    smart = "smart" in {(row or {}).get("kind") for row in (before, after)}
+    if smart:
+        old["kind"] = None if before is None else "smart"
+        new["kind"] = None if after is None else "smart"
 
     def title(item_id: int) -> str:
         return titles.get(item_id, f"missing track {item_id}")
 
     was_ids: list[int] = (before or {}).get("ids", [])
     now_ids: list[int] = (after or {}).get("ids", [])
-    if before is None or after is None or len(was_ids) != len(now_ids):
+    created_or_deleted = before is None or after is None
+    if len(was_ids) != len(now_ids) or (created_or_deleted and not smart):
         old["tracks"] = None if before is None else len(was_ids)
         new["tracks"] = None if after is None else len(now_ids)
     if was_ids == now_ids:

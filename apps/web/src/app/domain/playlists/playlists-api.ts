@@ -16,10 +16,19 @@ import { REFILL_PAGE_SIZE } from '../../core/cursor-source';
 import { Plan } from '../media/media';
 import { toPlan } from '../media/plan';
 
-/** A new name, new ordered membership or both. */
+/** A new playlist: stored ids when static, a query when smart. */
+export interface PlaylistDraft {
+  name: string;
+  kind: 'static' | 'smart';
+  ids?: number[];
+  query?: string;
+}
+
+/** A new name, membership or query. */
 export interface PlaylistChanges {
   name?: string;
   ids?: number[];
+  query?: string;
 }
 
 /** The playlist routes; a write without a token is a dry run. */
@@ -48,15 +57,19 @@ export class PlaylistsApi {
     return data;
   }
 
-  create(name: string, ids: number[]): Promise<Plan>;
-  create(name: string, ids: number[], token: string): Promise<PlaylistApplyOut>;
+  create(draft: PlaylistDraft): Promise<Plan>;
+  create(draft: PlaylistDraft, token: string): Promise<PlaylistApplyOut>;
   async create(
-    name: string,
-    ids: number[],
+    { kind, ...draft }: PlaylistDraft,
     token?: string,
   ): Promise<Plan | PlaylistApplyOut> {
     const { data } = await playlistsCreate({
-      body: { name, ids, ...this.mode(token) },
+      // `static` is the API's default, so it is not sent.
+      body: {
+        ...draft,
+        ...(kind === 'smart' && { kind }),
+        ...this.mode(token),
+      },
       throwOnError: true,
     });
     return this.answer(data, token);

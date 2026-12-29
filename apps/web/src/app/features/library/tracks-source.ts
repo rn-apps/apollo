@@ -5,6 +5,7 @@ import { toRow } from '../../domain/workspace/track-row';
 /** The library's tracks, from `GET /v1/tracks`, as workspace rows. */
 export const tracksSource: MediaListSource = {
   kind: 'track',
+  storesQuery: true,
   fetch: (pageToken, pageSize, query, sort, exact) =>
     tracksList({
       query: {

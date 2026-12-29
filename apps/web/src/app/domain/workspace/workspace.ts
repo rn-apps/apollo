@@ -74,6 +74,7 @@ import { MediaEditor } from '../media-editor/media-editor';
 import { decodeTarget, encodeTarget } from '../media/target-codec';
 import { Player } from '../player/player';
 import { AddToPlaylist } from '../playlists/add-to-playlist';
+import { SaveAsPlaylist } from '../playlists/save-as-playlist';
 import { playerItem } from '../player/track-item';
 import { loadColumns, saveColumns } from './column-store';
 import { COLUMN_SETS, SORT_ORDERS, ColumnSetName } from './columns';
@@ -112,7 +113,8 @@ export interface WorkspaceAction {
 }
 
 /** A built-in action a screen can turn off. */
-export type StandardAction = 'edit' | 'play' | 'play-all' | 'add-to-playlist';
+export type StandardAction =
+  'edit' | 'play' | 'play-all' | 'add-to-playlist' | 'save-playlist';
 
 /** Rows asked of the source per page. */
 export const WORKSPACE_PAGE_SIZE = 100;
@@ -328,6 +330,16 @@ export const PLAY_ALL_LIMIT = 500;
               Play all
             </button>
           }
+          @if (saveable()) {
+            <button
+              type="button"
+              rnfButton
+              class="ml-3 flex-none"
+              [disabled]="matches() === 0"
+              (click)="saveAsPlaylist()">
+              Save as playlist
+            </button>
+          }
         }
       </div>
       @if (columnsReady() && !phone()) {
@@ -530,6 +542,7 @@ export class Workspace implements OnInit {
   private readonly storage = inject(LocalStorageService);
   private readonly player = inject(Player);
   private readonly playlists = inject(AddToPlaylist);
+  private readonly saving = inject(SaveAsPlaylist);
   private readonly commands = inject(CommandRegistry, { optional: true });
   private readonly editor = inject(MediaEditor, { optional: true });
   private readonly layout = inject(Viewport).layout;
@@ -741,6 +754,13 @@ export class Workspace implements OnInit {
           enabled: () => this.addable() && this.count() > 0,
           run: () => this.addToPlaylist(),
         },
+        {
+          id: 'save-query-playlist',
+          label: 'Save query as playlist',
+          group: 'Library',
+          enabled: () => this.saveable() && !!this.matches(),
+          run: () => this.saveAsPlaylist(),
+        },
       ],
       this.destroyRef,
     );
@@ -908,6 +928,21 @@ export class Workspace implements OnInit {
     void this.playlists.run(
       this.targets().flatMap((t) => (t.kind === 'track' ? [t.id] : [])),
     );
+  }
+
+  /** Whether the list can be saved as a playlist, which holds only tracks. */
+  protected saveable(): boolean {
+    return this.shows('save-playlist') && this.source().kind === 'track';
+  }
+
+  protected saveAsPlaylist(): void {
+    void this.saving.run({
+      source: this.source(),
+      query: this.query(),
+      sort: toBeetsSort(this.list.sort()),
+      exact: this.allExact(),
+      count: this.matches() ?? 0,
+    });
   }
 
   protected playSelected(): void {

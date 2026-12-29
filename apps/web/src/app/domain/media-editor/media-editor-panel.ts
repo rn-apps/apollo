@@ -86,7 +86,7 @@ import { encodeTarget } from '../media/target-codec';
 import { PlayIcon } from '../player/play-icon';
 import { Player } from '../player/player';
 import { PlaylistForm } from '../playlists/playlist-form';
-import { PlaylistsApi } from '../playlists/playlists-api';
+import { PlaylistChanges, PlaylistsApi } from '../playlists/playlists-api';
 import { Relocate } from '../relocate/relocate';
 import { AlbumAdapter } from './album-adapter';
 import { AlbumForm } from './album-form';
@@ -571,8 +571,8 @@ export class MediaEditorPanel {
   protected readonly tagsDirty = computed(
     () => this.dirty() && !this.aboutDirty(),
   );
-  /** The edited playlist name; null when unchanged. */
-  private readonly rename = signal<{ name: string } | null>(null);
+  /** The edited playlist name and query; null when unchanged. */
+  private readonly rename = signal<PlaylistChanges | null>(null);
   /** Whether the edits can be saved; an annotation needs no capability. */
   protected readonly savable = computed(
     () => this.aboutDirty() || this.caps().tags.available,
@@ -899,7 +899,7 @@ export class MediaEditorPanel {
     });
   }
 
-  protected renamed(rename: { name: string } | null): void {
+  protected renamed(rename: PlaylistChanges | null): void {
     this.rename.set(rename);
     this.dirty.set(rename !== null);
   }

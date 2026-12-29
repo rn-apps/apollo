@@ -58,8 +58,11 @@ operations it supports. An operation a target lacks is shown disabled with its
 reason. A capability the host lacks (see [API](api.md#status)) is disabled the
 same way.
 
-A selection in any track workspace offers edit, play and "Add to playlist"; a
-screen turns one off, and adds its own, through inputs.
+A selection in any track workspace offers edit, play and "Add to playlist"; with
+nothing selected it offers "Play all" and "Save as playlist". A screen turns one
+off, and adds its own, through inputs. "Save as playlist" stores a snapshot of
+every matching track, or, only for a plain library search, the query itself as a
+smart playlist.
 
 The track workspace takes a column set. The inbox column set is the same grid
 with inbox columns and per-viewer column preferences. The bulk edit panel
@@ -106,7 +109,7 @@ lazy-loaded from `features/<screen>`.
 | `/albums/:id/edit` | album edit |
 | `/searches` | search: a query box over the track workspace |
 | `/playlists` | playlist list with details panel and drawer |
-| `/playlists/:id` | track workspace for one playlist, in its order, with remove |
+| `/playlists/:id` | track workspace for one playlist, in its order; a manual one has remove |
 | `/errors` | rule filters, the workspace, the drawer's checks and recheck, update tags from path, relocate |
 | `/inbox` | staged media, download, parse tags and promote |
 | `/jobs`, `/jobs/:id` | job list and detail |

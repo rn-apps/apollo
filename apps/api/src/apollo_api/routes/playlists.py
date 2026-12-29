@@ -30,7 +30,7 @@ from apollo_api.index.paging import (
     beets_page_params,
     encode_page_token,
 )
-from apollo_api.index.reads import existing_ids, page_members
+from apollo_api.index.reads import existing_ids, page_members, query_items
 from apollo_api.platform.db import Session
 from apollo_api.platform.errors import WriteFailedError
 from apollo_api.platform.models import new_id
@@ -60,6 +60,10 @@ TRACK_PAGE = beets_page_params()
 
 NAME_LIMIT: Final = 200
 IDS_LIMIT: Final = 50000
+
+NEEDS_QUERY: Final = "Smart playlists require a query"
+NO_TRACK_IDS: Final = "Smart playlists cannot store track ids"
+NO_QUERY: Final = "Static playlists cannot store a query"
 
 
 class PlaylistOut(WireModel):
@@ -94,15 +98,18 @@ class PlaylistCreateIn(WireModel):
     """A new playlist; a dry run unless `dry_run` is false."""
 
     name: str
+    kind: Literal["static", "smart"] = "static"
+    query: str | None = None
     ids: list[int] = Field(default_factory=list[int], max_length=IDS_LIMIT)
     dry_run: bool = True
     plan_token: str | None = None
 
 
 class PlaylistPatchIn(WireModel):
-    """A new name, new ordered membership or both; a dry run unless `dry_run` is false."""
+    """A new name, membership or query; a dry run unless `dry_run` is false."""
 
     name: str | None = None
+    query: str | None = None
     ids: list[int] | None = Field(default=None, max_length=IDS_LIMIT)
     dry_run: bool = True
     plan_token: str | None = None
@@ -135,10 +142,27 @@ def _name(value: str) -> str:
     return name
 
 
+async def _query(request: Request, value: str | None) -> str:
+    """Return the stripped query of a smart playlist, refusing a blank or bad one."""
+    query = (value or "").strip()
+    if not query:
+        raise ValidationFailed(NEEDS_QUERY)
+    library: LibraryActor = request.app.state.library
+    await library.run(lambda lib: query_items(lib, query))
+    return query
+
+
 async def _require_row(sessions: async_sessionmaker[AsyncSession], pid: str) -> Row:
     row = await load_row(sessions, pid)
     if row is None:
         raise NotFound("playlist {} not found", pid)
+    return row
+
+
+async def _require_static(sessions: async_sessionmaker[AsyncSession], pid: str) -> Row:
+    row = await _require_row(sessions, pid)
+    if row["kind"] == "smart":
+        raise ValidationFailed(NO_TRACK_IDS)
     return row
 
 
@@ -236,22 +260,31 @@ def _out(playlist: Playlist, ids: list[int]) -> PlaylistDetailOut:
 
 
 async def _members(
-    request: Request, db: AsyncSession, playlist_ids: list[str]
+    request: Request, db: AsyncSession, playlists: Sequence[Playlist]
 ) -> dict[str, list[int]]:
-    """Map each playlist to the stored ids the library still has, in order."""
+    """Map each playlist to the track ids the library has for it, in order."""
     rows = (
         await db.execute(
             select(PlaylistTrack.playlist_id, PlaylistTrack.item_id)
-            .where(PlaylistTrack.playlist_id.in_(playlist_ids))
+            .where(PlaylistTrack.playlist_id.in_([p.id for p in playlists]))
             .order_by(PlaylistTrack.position, PlaylistTrack.id)
         )
     ).all()
     library: LibraryActor = request.app.state.library
     present = await library.run(lambda lib: existing_ids(lib, [r[1] for r in rows]))
-    members: dict[str, list[int]] = {pid: [] for pid in playlist_ids}
+    members: dict[str, list[int]] = {p.id: [] for p in playlists}
     for pid, item_id in rows:
         if item_id in present:
             members[pid].append(item_id)
+    queries = {p.id: p.query for p in playlists if p.query is not None}
+    members.update(
+        await library.run(
+            lambda lib: {
+                pid: [i.id for i in query_items(lib, query) if i.id is not None]
+                for pid, query in queries.items()
+            }
+        )
+    )
     return members
 
 
@@ -261,7 +294,7 @@ async def _detail(
     playlist = await db.get(Playlist, playlist_id)
     if playlist is None:
         raise NotFound("playlist {} not found", playlist_id)
-    members = await _members(request, db, [playlist_id])
+    members = await _members(request, db, [playlist])
     return _out(playlist, members[playlist_id])
 
 
@@ -288,7 +321,7 @@ async def list_playlists(
         if len(rows) > size
         else None
     )
-    members = await _members(request, db, [p.id for p in kept])
+    members = await _members(request, db, kept)
     return Page(
         items=[
             PlaylistOut.model_validate(
@@ -341,11 +374,18 @@ async def create_playlist(
 ) -> PlanOut | PlaylistApplyOut:
     """Dry-run creating a playlist, or apply it against the plan's token."""
     name = _name(body.name)
+    query: str | None = None
+    if body.kind == "smart":
+        if body.ids:
+            raise ValidationFailed(NO_TRACK_IDS)
+        query = await _query(request, body.query)
+    elif body.query is not None:
+        raise ValidationFailed(NO_QUERY)
     ids, refusals = await _known(request, body.ids)
     after: Row = {
         "name": name,
-        "kind": "static",
-        "query": None,
+        "kind": body.kind,
+        "query": query,
         "description": None,
         "apple_persistent_id": None,
         "ids": ids,
@@ -367,12 +407,19 @@ async def create_playlist(
 async def patch_playlist(
     request: Request, playlist_id: str, body: PlaylistPatchIn
 ) -> PlanOut | PlaylistApplyOut:
-    """Dry-run renaming or reordering a playlist, or apply it against the plan's token."""
+    """Dry-run renaming, reordering or requerying a playlist, or apply the plan's token."""
     current = await _require_row(request.app.state.sessions, playlist_id)
     after: Row = {}
     refusals: list[RefusalOut] = []
     if body.name is not None:
         after["name"] = _name(body.name)
+    smart = current["kind"] == "smart"
+    if smart and body.ids is not None:
+        raise ValidationFailed(NO_TRACK_IDS)
+    if body.query is not None:
+        if not smart:
+            raise ValidationFailed(NO_QUERY)
+        after["query"] = await _query(request, body.query)
     if body.ids is not None:
         after["ids"], refusals = await _known(request, body.ids)
     return await _change(
@@ -393,7 +440,7 @@ async def add_playlist_tracks(
     request: Request, playlist_id: str, body: PlaylistTracksIn
 ) -> PlanOut | PlaylistApplyOut:
     """Dry-run appending the tracks not already there, or apply it against the plan's token."""
-    current = await _require_row(request.app.state.sessions, playlist_id)
+    current = await _require_static(request.app.state.sessions, playlist_id)
     ids, refusals = await _known(request, body.ids)
     stored: list[int] = current["ids"]
     present = set(stored)
@@ -415,7 +462,7 @@ async def remove_playlist_tracks(
     request: Request, playlist_id: str, body: PlaylistTracksIn
 ) -> PlanOut | PlaylistApplyOut:
     """Dry-run taking tracks out, or apply it against the plan's token."""
-    current = await _require_row(request.app.state.sessions, playlist_id)
+    current = await _require_static(request.app.state.sessions, playlist_id)
     gone = set(body.ids)
     return await _change(
         request,

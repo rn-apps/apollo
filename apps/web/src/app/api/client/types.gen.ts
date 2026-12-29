@@ -2395,6 +2395,10 @@ export type PlaylistCreateIn = {
      */
     ids?: Array<number>;
     /**
+     * Kind
+     */
+    kind?: 'static' | 'smart';
+    /**
      * Name
      */
     name: string;
@@ -2402,6 +2406,10 @@ export type PlaylistCreateIn = {
      * Plantoken
      */
     planToken?: string | null;
+    /**
+     * Query
+     */
+    query?: string | null;
 };
 
 /**
@@ -2515,7 +2523,7 @@ export type PlaylistOut = {
 /**
  * PlaylistPatchIn
  *
- * A new name, new ordered membership or both; a dry run unless `dry_run` is false.
+ * A new name, membership or query; a dry run unless `dry_run` is false.
  */
 export type PlaylistPatchIn = {
     /**
@@ -2534,6 +2542,10 @@ export type PlaylistPatchIn = {
      * Plantoken
      */
     planToken?: string | null;
+    /**
+     * Query
+     */
+    query?: string | null;
 };
 
 /**

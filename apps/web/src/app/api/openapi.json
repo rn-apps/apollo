@@ -4202,6 +4202,15 @@
             "title": "Ids",
             "type": "array"
           },
+          "kind": {
+            "default": "static",
+            "enum": [
+              "static",
+              "smart"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
           "name": {
             "title": "Name",
             "type": "string"
@@ -4216,6 +4225,17 @@
               }
             ],
             "title": "Plantoken"
+          },
+          "query": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Query"
           }
         },
         "required": [
@@ -4431,7 +4451,7 @@
         "type": "object"
       },
       "PlaylistPatchIn": {
-        "description": "A new name, new ordered membership or both; a dry run unless `dry_run` is false.",
+        "description": "A new name, membership or query; a dry run unless `dry_run` is false.",
         "properties": {
           "dryRun": {
             "default": true,
@@ -4474,6 +4494,17 @@
               }
             ],
             "title": "Plantoken"
+          },
+          "query": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Query"
           }
         },
         "title": "PlaylistPatchIn",
@@ -18345,7 +18376,7 @@
         ]
       },
       "patch": {
-        "description": "Dry-run renaming or reordering a playlist, or apply it against the plan's token.",
+        "description": "Dry-run renaming, reordering or requerying a playlist, or apply the plan's token.",
         "operationId": "playlistsPatch",
         "parameters": [
           {

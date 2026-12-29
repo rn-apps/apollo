@@ -35,7 +35,14 @@ import { Viewport } from '../../core/viewport';
 import { ItemTarget } from '../../domain/details/details';
 import { ListFrame } from '../../domain/details/list-frame';
 import { DryRunFlow } from '../../domain/dry-run/dry-run-flow';
-import { PlaylistsApi } from '../../domain/playlists/playlists-api';
+import {
+  PlaylistDraft,
+  PlaylistsApi,
+} from '../../domain/playlists/playlists-api';
+import {
+  SmartPlaylistDialog,
+  SmartPlaylistDraft,
+} from '../../domain/playlists/smart-playlist-dialog';
 import { PageHero } from '../../shell/page-hero';
 import { NewPlaylistDialog } from './new-playlist-dialog';
 
@@ -79,6 +86,9 @@ const PHONE_COLUMNS: GridColumnState[] = [
       <div heroActions>
         <button type="button" rnfButton variant="primary" (click)="create()">
           New playlist
+        </button>
+        <button type="button" rnfButton (click)="createSmart()">
+          New smart playlist
         </button>
       </div>
     </app-page-hero>
@@ -218,13 +228,28 @@ export class PlaylistsPage {
     );
     const name = await firstValueFrom(ref.closed, { defaultValue: null });
     if (!name) return;
+    await this.add({ name, kind: 'static', ids: [] });
+  }
+
+  protected async createSmart(): Promise<void> {
+    const ref = this.modals.open<
+      SmartPlaylistDialog,
+      unknown,
+      SmartPlaylistDraft | null
+    >(SmartPlaylistDialog, { size: 'dialog' });
+    const draft = await firstValueFrom(ref.closed, { defaultValue: null });
+    if (draft) await this.add({ ...draft, kind: 'smart' });
+  }
+
+  /** Previews and applies a new playlist, then opens it. */
+  private async add(draft: PlaylistDraft): Promise<void> {
     let id = '';
     try {
       const result = await this.flow.run({
         title: 'New playlist',
-        preview: () => this.api.create(name, []),
+        preview: () => this.api.create(draft),
         apply: async (token) => {
-          const applied = await this.api.create(name, [], token);
+          const applied = await this.api.create(draft, token);
           id = applied.playlistId;
           return applied;
         },

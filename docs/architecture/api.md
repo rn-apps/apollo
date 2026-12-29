@@ -32,7 +32,7 @@ reads the same file.
 | Checks | `GET /errors`, `GET /errors/summary`, `POST /errors/recheck` |
 | Jobs | `POST /jobs`, `GET /jobs`, `GET /jobs/{id}`, `POST /jobs/{id}/cancel`, `GET /jobs/worker`, `POST /jobs/worker/{pause,resume}` |
 | Events | `GET /events` ([Jobs and events](jobs-and-events.md#the-event-stream)) |
-| Playlists | `GET`, `POST /playlists`; `GET`, `PATCH`, `DELETE /playlists/{id}`; `GET /playlists/{id}/tracks`; `POST /playlists/{id}/tracks` and `/tracks/remove`; `POST /playlists/{id}/export`; writes are dry-run first |
+| Playlists | static (stored track ids) or smart (a stored query); `GET`, `POST /playlists`; `GET`, `PATCH`, `DELETE /playlists/{id}`; `GET /playlists/{id}/tracks`; `POST /playlists/{id}/tracks` and `/tracks/remove`; `POST /playlists/{id}/export`; writes are dry-run first |
 | Apple Music | `GET /apple/status`, `GET /apple/stats` (paged), `GET /apple/reconcile`, `POST /apple/import-stats`, `POST /apple/import-playlists`, `POST /apple/push-playlist` |
 | Audit and maintenance | `GET /audit`, `GET /audit/batches`, `POST /audit/batches/{id}/undo`; `GET /maintenance`, `GET /maintenance/config`, `GET /maintenance/logs/{name}`, `POST /maintenance/caches/rebuild`; `POST /maintenance/history/prune`, `POST /maintenance/trash/empty` |
 | System | `GET /status`, `POST /status/refresh`, `GET /dashboard`, `GET`, `PATCH /settings` |

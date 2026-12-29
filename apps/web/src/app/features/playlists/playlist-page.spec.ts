@@ -10,6 +10,7 @@ import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import {
+  injectInvalidation,
   provideCommandRegistry,
   provideRnForgeCoreConfig,
 } from '@rn-forge/ng/core';
@@ -242,5 +243,46 @@ describe('playlist page', () => {
     const link = el().querySelector('[data-testid=workspace-empty-link]');
     expect(link?.textContent?.trim()).toBe('Search the library');
     expect(link?.getAttribute('href')).toBe('/searches');
+  });
+
+  it('S13.2.1: edit', async () => {
+    const smart: PlaylistDetailOut = {
+      ...playlist,
+      kind: 'smart',
+      query: 'loved:true',
+    };
+    await harness.navigateByUrl('/playlists/p1');
+    await next();
+    await answerOne(smart);
+    await answerTracks([t1, t2]);
+    expect(el().textContent).toContain('Smart playlist · 2 tracks');
+    expect(el().textContent).not.toContain('Save as playlist');
+    await (await (await grid()).getRows())[0].toggleCheckbox();
+    await settle();
+    expect(el().textContent).toContain('1 selected');
+    expect(el().textContent).not.toContain('from playlist');
+
+    TestBed.runInInjectionContext(() => injectInvalidation()).invalidate(
+      'tracks',
+    );
+    await next();
+    await answerOne({ ...smart, trackCount: 1 });
+    await answerTracks([t1]);
+    expect(el().textContent).toContain('Smart playlist · 1 track');
+  });
+
+  it('S13.2.1: edit (empty)', async () => {
+    await harness.navigateByUrl('/playlists/p1');
+    await next();
+    await answerOne({
+      ...playlist,
+      kind: 'smart',
+      query: 'loved:true',
+      trackCount: 0,
+    });
+    await answerTracks([]);
+    expect(el().textContent).toContain('No tracks match this query');
+    expect(el().querySelector('[data-testid=workspace-empty-hint]')).toBeNull();
+    expect(el().querySelector('[data-testid=workspace-empty-link]')).toBeNull();
   });
 });

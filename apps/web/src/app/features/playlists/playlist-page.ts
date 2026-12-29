@@ -30,6 +30,7 @@ import { MediaEditor } from '../../domain/media-editor/media-editor';
 import { MediaTarget } from '../../domain/media/media';
 import { PlaylistsApi } from '../../domain/playlists/playlists-api';
 import {
+  StandardAction,
   Workspace,
   WorkspaceAction,
   WorkspaceEmptyLink,
@@ -75,10 +76,19 @@ import { playlistTracksSource } from './playlist-tracks-source';
             [source]="source()"
             columns="playlist"
             searchPlaceholder="Search within this view…"
-            emptyText="No tracks in this playlist."
-            emptyHint="Use Add to playlist on Songs, Search or any track list."
-            [emptyLink]="emptyLink"
-            [bulkActions]="actions" />
+            [emptyText]="
+              smart()
+                ? 'No tracks match this query'
+                : 'No tracks in this playlist.'
+            "
+            [emptyHint]="
+              smart()
+                ? null
+                : 'Use Add to playlist on Songs, Search or any track list.'
+            "
+            [emptyLink]="smart() ? null : emptyLink"
+            [hiddenActions]="hiddenActions"
+            [bulkActions]="smart() ? noActions : actions" />
         }
       }
       @if (error() !== null) {
@@ -116,6 +126,11 @@ export class PlaylistPage {
   );
   protected readonly message = problemMessage;
   protected readonly source = computed(() => playlistTracksSource(this.id()));
+  protected readonly smart = computed(() => this.playlist()?.kind === 'smart');
+  protected readonly hiddenActions: readonly StandardAction[] = [
+    'save-playlist',
+  ];
+  protected readonly noActions: readonly WorkspaceAction[] = [];
   protected readonly emptyLink: WorkspaceEmptyLink = {
     label: 'Search the library',
     href: '/searches',
@@ -133,7 +148,12 @@ export class PlaylistPage {
   private last = 0;
 
   constructor() {
-    const version = computed(() => this.invalidation.version('playlists'));
+    // A library edit can change what a smart playlist holds.
+    const version = computed(
+      () =>
+        this.invalidation.version('playlists') +
+        this.invalidation.version('tracks'),
+    );
     let shown: string | null = null;
     effect(() => {
       const id = this.id();
@@ -154,7 +174,8 @@ export class PlaylistPage {
   }
 
   protected meta(playlist: PlaylistDetailOut): string {
-    return `Manual playlist · ${counted(playlist.trackCount, 'track')}`;
+    const kind = playlist.kind === 'smart' ? 'Smart' : 'Manual';
+    return `${kind} playlist · ${counted(playlist.trackCount, 'track')}`;
   }
 
   private async fetch(id: string): Promise<void> {

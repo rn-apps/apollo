@@ -21,6 +21,8 @@ export interface MediaListSource {
   readonly kind: MediaTarget['kind'];
   /** Further keys, beside the kind's own, whose change reloads the list. */
   readonly refreshOn?: readonly ApolloKey[];
+  /** Whether a search of this list is a plain library query a smart playlist can store. */
+  readonly storesQuery?: boolean;
   fetch(
     pageToken: string | null,
     pageSize: number,

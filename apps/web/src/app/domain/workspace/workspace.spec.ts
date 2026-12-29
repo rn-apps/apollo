@@ -2537,5 +2537,157 @@ describe('workspace', () => {
         document.body.querySelector('app-add-to-playlist-dialog')!.textContent,
       ).toContain('Add 1 track to a playlist');
     });
+
+    const saveButton = (fixture: ComponentFixture<unknown>) =>
+      Array.from<HTMLButtonElement>(
+        (fixture.nativeElement as HTMLElement).querySelectorAll(
+          '[data-testid=workspace-bar] button',
+        ),
+      ).find((b) => b.textContent?.trim() === 'Save as playlist');
+    const saveDialog = 'app-save-as-playlist-dialog';
+    const dialogEl = () => document.body.querySelector(saveDialog)!;
+    const radios = () => [
+      ...dialogEl().querySelectorAll<HTMLInputElement>('input[type=radio]'),
+    ];
+    const nameIt = async (
+      fixture: ComponentFixture<unknown>,
+      value: string,
+    ) => {
+      const input = dialogEl().querySelector<HTMLInputElement>(
+        'input:not([type=radio])',
+      )!;
+      input.value = value;
+      input.dispatchEvent(new Event('input'));
+      await next(fixture);
+    };
+    const isCreate = { method: 'POST', url: '/v1/playlists' };
+    const planned = {
+      affected: 1,
+      truncated: false,
+      planToken: 'tok',
+      refusals: [],
+      items: [
+        {
+          id: 0,
+          path: 'Playlist: All',
+          before: { name: null },
+          after: { name: 'All' },
+        },
+      ],
+    };
+    const applyPlan = async (
+      fixture: ComponentFixture<unknown>,
+      http: HttpTestingController,
+    ) => {
+      dialogButton('app-dry-run-dialog', 'Apply').click();
+      await next(fixture);
+      http.expectOne(isCreate).flush({ batchId: 'b1', playlistId: 'p9' });
+      await next(fixture);
+    };
+
+    it('S13.2.1: snapshot', async () => {
+      const source = createFakeMediaList({
+        rows: fakeMediaRows('track', 1200),
+      });
+      const { fixture, http } = await mountWithHttp({ source });
+      const show = vi.spyOn(TestBed.inject(RnfToasts), 'show');
+      const navigate = vi
+        .spyOn(TestBed.inject(Router), 'navigate')
+        .mockResolvedValue(true);
+      saveButton(fixture)!.click();
+      await next(fixture);
+      expect(dialogEl().textContent).toContain(
+        'Manual — a snapshot of the 1,200 tracks matching now',
+      );
+      expect(dialogButton(saveDialog, 'Create').disabled).toBe(true);
+      await nameIt(fixture, ' All ');
+      const loaded = source.calls.length;
+      dialogButton(saveDialog, 'Create').click();
+      await next(fixture);
+      expect(
+        source.calls.slice(loaded).map((c) => [c.pageToken, c.pageSize]),
+      ).toEqual([
+        [null, 500],
+        ['500', 500],
+        ['1000', 500],
+      ]);
+      const preview = http.expectOne(isCreate);
+      expect(preview.request.body).toEqual({
+        name: 'All',
+        ids: Array.from({ length: 1200 }, (_, i) => i + 1),
+        dryRun: true,
+      });
+      preview.flush(planned);
+      await next(fixture);
+      await applyPlan(fixture, http);
+      const open = show.mock.calls
+        .map(([toast]) => toast.action)
+        .find((action) => action?.label === 'Open');
+      open!.run();
+      expect(navigate).toHaveBeenCalledWith(['/playlists', 'p9']);
+      http.verify();
+    });
+
+    it('S13.2.1: smart', async () => {
+      const library = { ...createFakeMediaList(), storesQuery: true };
+      TestBed.resetTestingModule();
+      const reason =
+        'Only a search of the whole library can be kept as a query';
+      const cases: [Partial<Host>, string][] = [
+        [{ source: createFakeMediaList() }, '/library?q=genres%3AJazz'],
+        [{ source: library }, '/library'],
+        [
+          { source: library, exactFilters: ['genre'] },
+          '/library?q=genres%3AJazz&genre=Rock',
+        ],
+      ];
+      for (const [setup, url] of cases) {
+        TestBed.resetTestingModule();
+        const { fixture } = await mount(setup, url);
+        saveButton(fixture)!.click();
+        await next(fixture);
+        expect(radios()[1].disabled).toBe(true);
+        expect(dialogEl().textContent).toContain(reason);
+        TestBed.inject(Dialog).closeAll();
+      }
+
+      TestBed.resetTestingModule();
+      const empty = await mount({
+        source: createFakeMediaList({ rows: [] }),
+      });
+      expect(saveButton(empty.fixture)!.disabled).toBe(true);
+
+      TestBed.resetTestingModule();
+      const { fixture, http } = await mountWithHttp({ source: library });
+      await TestBed.inject(Router).navigateByUrl('/library?q=genres%3AJazz');
+      await next(fixture);
+      const registry = TestBed.inject(CommandRegistry);
+      const command = registry
+        .commands()
+        .find((c) => c.id === 'save-query-playlist')!;
+      expect(command.label).toBe('Save query as playlist');
+      expect(command.enabled!()).toBe(true);
+      registry.run('save-query-playlist');
+      await next(fixture);
+      expect(dialogEl().textContent).toContain(
+        'Smart — re-evaluates genres:Jazz each time it is opened',
+      );
+      expect(dialogEl().textContent).not.toContain(reason);
+      radios()[1].click();
+      await nameIt(fixture, 'Jazz');
+      dialogButton(saveDialog, 'Create').click();
+      await next(fixture);
+      const preview = http.expectOne(isCreate);
+      expect(preview.request.body).toEqual({
+        name: 'Jazz',
+        kind: 'smart',
+        query: 'genres:Jazz',
+        dryRun: true,
+      });
+      preview.flush(planned);
+      await next(fixture);
+      await applyPlan(fixture, http);
+      http.verify();
+    });
   });
 });

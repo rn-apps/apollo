@@ -614,7 +614,7 @@ export const playlistsGet = <ThrowOnError extends boolean = false>(options: Opti
 /**
  * Patch Playlist
  *
- * Dry-run renaming or reordering a playlist, or apply it against the plan's token.
+ * Dry-run renaming, reordering or requerying a playlist, or apply the plan's token.
  */
 export const playlistsPatch = <ThrowOnError extends boolean = false>(options: Options<PlaylistsPatchData, ThrowOnError>): RequestResult<PlaylistsPatchResponses, PlaylistsPatchErrors, ThrowOnError> => (options.client ?? client).patch<PlaylistsPatchResponses, PlaylistsPatchErrors, ThrowOnError>({
     url: '/v1/playlists/{playlist_id}',

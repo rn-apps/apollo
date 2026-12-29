@@ -163,8 +163,8 @@ describe('playlists page', () => {
       .flush({ items, nextPageToken: null, totalSize: items.length });
     await next();
   };
-  const answerOne = async () => {
-    for (const req of http.match(isOne)) req.flush({ ...p1, ids: [1, 2] });
+  const answerOne = async (detail: PlaylistOut = p1) => {
+    for (const req of http.match(isOne)) req.flush({ ...detail, ids: [1, 2] });
     await next();
   };
   const visit = async () => {
@@ -324,5 +324,134 @@ describe('playlists page', () => {
         action: expect.objectContaining({ label: 'Undo' }),
       }),
     );
+  });
+
+  const isTracks = (r: { method: string; url: string }) =>
+    r.method === 'GET' && /\/v1\/tracks(\?|$)/.test(r.url);
+  const answerCount = async (query: string, totalSize: number) => {
+    const req = http.expectOne(isTracks);
+    expect(req.request.urlWithParams).toContain('pageSize=1');
+    const url = new URL(req.request.urlWithParams, 'http://localhost');
+    expect(url.searchParams.get('q')).toBe(query);
+    req.flush({ items: [], nextPageToken: null, totalSize });
+    await next();
+  };
+
+  it('S13.2.1: create', async () => {
+    await visit();
+    button('app-playlists-page', 'New smart playlist').click();
+    await next();
+    const dialog = 'app-smart-playlist-dialog';
+    const inputs = () => [
+      ...body(dialog).querySelectorAll<HTMLInputElement>('input'),
+    ];
+    expect(body(dialog).textContent).toContain(
+      'Use the same beets query syntax as Library search.',
+    );
+    expect(inputs()[1].placeholder).toBe('genres:jazz year:2000..');
+    expect(button(dialog, 'Create').disabled).toBe(true);
+    await type(inputs()[0], 'Jazz');
+    expect(button(dialog, 'Create').disabled).toBe(true);
+    await type(inputs()[1], 'year:abc..');
+
+    button(dialog, 'Validate').click();
+    await next();
+    http.expectOne(isTracks).flush(
+      {
+        type: '/problems/invalid-query',
+        title: 'Error',
+        status: 422,
+        detail: 'bad year',
+      },
+      {
+        status: 422,
+        statusText: 'Error',
+        headers: { 'Content-Type': 'application/problem+json' },
+      },
+    );
+    await next();
+    expect(body(dialog).textContent).toContain('bad year');
+
+    await type(inputs()[1], ' genres:jazz ');
+    expect(body(dialog).textContent).not.toContain('bad year');
+    button(dialog, 'Validate').click();
+    await next();
+    await answerCount('genres:jazz', 1234);
+    expect(body(dialog).textContent).toContain('Valid query · 1,234 matches');
+
+    button(dialog, 'Create').click();
+    await next();
+    await answerCount('genres:jazz', 1234);
+    const isCreate = { method: 'POST', url: '/v1/playlists' };
+    const preview = http.expectOne(isCreate);
+    expect(preview.request.body).toEqual({
+      name: 'Jazz',
+      kind: 'smart',
+      query: 'genres:jazz',
+      dryRun: true,
+    });
+    preview.flush(plan('Jazz', {}, { name: 'Jazz' }));
+    await next();
+    button('app-dry-run-dialog', 'Apply').click();
+    await next();
+    http.expectOne(isCreate).flush({ batchId: 'b1', playlistId: 'p3' });
+    await next();
+    expect(TestBed.inject(Router).url).toBe('/playlists/p3');
+  });
+
+  it('S13.2.1: edit', async () => {
+    const smart = playlist('p1', 'Late night', {
+      kind: 'smart',
+      query: 'loved:true',
+    });
+    await harness.navigateByUrl('/playlists');
+    await next();
+    await answerList([smart]);
+    await (await (await grid()).getRows())[0].doubleClickCell(1);
+    await delayed();
+    await answerOne(smart);
+    await delayed();
+    await answerOne(smart);
+
+    const drawer = 'app-media-editor-panel';
+    const form = 'app-playlist-form';
+    const query = () =>
+      body(form).querySelectorAll<HTMLInputElement>('input')[1];
+    expect(body(form).textContent).toContain('Smart query');
+    expect(query().value).toBe('loved:true');
+    expect(button(drawer, 'Save').disabled).toBe(true);
+
+    await type(query(), ' ');
+    expect(body(form).textContent).toContain(
+      'A smart playlist requires a query.',
+    );
+    expect(button(drawer, 'Save').disabled).toBe(true);
+
+    await type(query(), 'genres:jazz');
+    button(form, 'Validate').click();
+    await next();
+    await answerCount('genres:jazz', 7);
+    expect(body(form).textContent).toContain('Valid query · 7 matches');
+
+    button(drawer, 'Save').click();
+    await next();
+    const isPatch = { method: 'PATCH', url: '/v1/playlists/p1' };
+    const preview = http.expectOne(isPatch);
+    expect(preview.request.body).toEqual({
+      query: 'genres:jazz',
+      dryRun: true,
+    });
+    preview.flush(
+      plan('Late night', { query: 'loved:true' }, { query: 'genres:jazz' }),
+    );
+    await next();
+    button('app-dry-run-dialog', 'Apply').click();
+    await next();
+    http.expectOne(isPatch).flush({ batchId: 'b1', playlistId: 'p1' });
+    await next();
+    const saved = { ...smart, query: 'genres:jazz' };
+    await answerList([saved]);
+    await delayed();
+    await answerOne(saved);
   });
 });
