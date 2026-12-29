@@ -30,12 +30,7 @@ Jump to:
 | [E12 — Home, status and settings](E11-E20/E12-home-status-settings/index.md) | Active | 2 Active · 2 Closed | release-1 |
 | [E13 — Playlists and Apple Music](E11-E20/E13-playlists-and-apple-music/index.md) | Active | 2 Active · 5 New | release-1 |
 | [E14 — Audit and maintenance](E11-E20/E14-audit-and-maintenance/index.md) | Active | 2 Active · 2 New · 1 Closed | release-1 |
-
-### New
-
-| Epic | State | Features | Iterations |
-| -- | -- | -- | -- |
-| [E15 — Acceptance and cutover](E11-E20/E15-acceptance-and-cutover/index.md) | New | 3 New | release-1 |
+| [E15 — Acceptance and cutover](E11-E20/E15-acceptance-and-cutover/index.md) | Active | 1 Active · 2 New | release-1 |
 
 ## By number
 
@@ -62,6 +57,6 @@ Jump to:
 | [E12 — Home, status and settings](E11-E20/E12-home-status-settings/index.md) | Active | 2 Active · 2 Closed | release-1 |
 | [E13 — Playlists and Apple Music](E11-E20/E13-playlists-and-apple-music/index.md) | Active | 2 Active · 5 New | release-1 |
 | [E14 — Audit and maintenance](E11-E20/E14-audit-and-maintenance/index.md) | Active | 2 Active · 2 New · 1 Closed | release-1 |
-| [E15 — Acceptance and cutover](E11-E20/E15-acceptance-and-cutover/index.md) | New | 3 New | release-1 |
+| [E15 — Acceptance and cutover](E11-E20/E15-acceptance-and-cutover/index.md) | Active | 1 Active · 2 New | release-1 |
 
 <!-- END derived epics -->
