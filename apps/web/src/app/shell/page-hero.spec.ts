@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { Component } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
@@ -20,6 +20,16 @@ class Host {}
   </app-page-hero>`,
 })
 class Filled {}
+
+@Component({
+  imports: [PageHero],
+  template: `<app-page-hero title="Björk">
+    <div heroActions>
+      <button type="button">A</button><button type="button">B</button>
+    </div>
+  </app-page-hero>`,
+})
+class Grouped {}
 
 async function mount(component: typeof Host) {
   TestBed.configureTestingModule({
@@ -109,5 +119,40 @@ describe('page hero', () => {
         `[&_[data-variant=secondary]]:[${name}:var(${token})]`,
       );
     }
+  });
+
+  it('S2.9.5: spacing', async () => {
+    const el = await mount(Grouped);
+    const slot = el.querySelector('[data-testid=hero-actions]') as HTMLElement;
+    for (const name of [
+      'flex',
+      'flex-wrap',
+      'items-center',
+      'gap-3',
+      '[&>div]:contents',
+    ]) {
+      expect(slot.classList).toContain(name);
+    }
+    expect(slot.children).toHaveLength(1);
+    const group = slot.children[0];
+    expect(group.tagName).toBe('DIV');
+    expect(group.hasAttribute('class')).toBe(false);
+    expect(group.querySelectorAll('button')).toHaveLength(2);
+  });
+
+  it('S2.9.5: one place', () => {
+    const root = join(process.cwd(), 'apps/web/src/app');
+    const tags = readdirSync(root, { recursive: true, encoding: 'utf8' })
+      .filter((file) => /\.(ts|html)$/.test(file) && !file.endsWith('.spec.ts'))
+      .flatMap(
+        (file) =>
+          readFileSync(join(root, file), 'utf8').match(
+            /<[\w-]+[^<>]*\sheroActions\b[^<>]*>/g,
+          ) ?? [],
+      );
+    expect(tags.length).toBeGreaterThan(10);
+    expect(
+      tags.filter((tag) => /\s(\[class[^\]]*\]|\[ngClass\]|class)=/.test(tag)),
+    ).toEqual([]);
   });
 });

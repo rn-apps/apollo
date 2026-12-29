@@ -227,7 +227,7 @@ export class AppleStats {
         >Statistics and playlists come in from a Music.app export; playlists go
         out only when you press Send to Music.app on a playlist.</span
       >
-      <div heroActions class="flex flex-wrap items-center gap-3">
+      <div heroActions>
         <button
           type="button"
           rnfButton

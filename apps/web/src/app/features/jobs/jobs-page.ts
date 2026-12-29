@@ -57,7 +57,7 @@ export const JOBS_PAGE_SIZE = 50;
   template: `
     <app-page-hero title="Jobs">
       <span heroMeta>Scans, imports, edits and promotions, newest first</span>
-      <div heroActions class="flex flex-wrap items-center gap-3">
+      <div heroActions>
         <app-scan-action [busy]="scanBusy()" (submitted)="list.reload()" />
         @if (workerBadge(); as badge) {
           <rnf-status-badge

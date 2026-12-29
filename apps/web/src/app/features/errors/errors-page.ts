@@ -45,7 +45,7 @@ const trackIds = (targets: readonly MediaTarget[]) =>
   template: `
     <app-page-hero title="Errors">
       <span heroMeta>Blocking validation failures in the indexed library.</span>
-      <div heroActions class="flex flex-wrap items-center gap-3">
+      <div heroActions>
         <button
           type="button"
           rnfButton

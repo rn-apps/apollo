@@ -35,7 +35,7 @@ import { Promotion } from './promotion';
   template: `
     <app-page-hero title="Inbox">
       <span heroMeta>Files waiting to join the library</span>
-      <div heroActions class="flex flex-wrap items-center gap-3">
+      <div heroActions>
         <button
           type="button"
           rnfButton

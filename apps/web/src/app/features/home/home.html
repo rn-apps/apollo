@@ -1,6 +1,6 @@
 <app-page-hero title="Your library">
   <span heroMeta>{{ meta() }}</span>
-  <div heroActions class="flex flex-wrap items-center gap-3">
+  <div heroActions>
     <app-scan-action (submitted)="scanStarted($event)" />
     <a rnfButton routerLink="/inbox" [queryParams]="{ action: 'import' }"
       >Import to inbox</a
