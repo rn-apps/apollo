@@ -13,6 +13,12 @@ Paths are relative to `/v1`. Deprecated routes of the old app (`/searches*`,
 ([ADR-0015](../adr/ADR-0015.md)). Every mutating route accepts `dry_run`
 ([ADR-0009](../adr/ADR-0009.md)).
 
+The dry run of `POST /apple/import-playlists` reads the export named by
+`xmlPath`, else `APOLLO_MUSIC_XML_PATH`, else asks Music.app for a new one. It
+returns the playlists that would be created or changed and, as refusals, the
+tracks apollo does not have. Applying its token queues an `apple_sync` job that
+reads the same file.
+
 | Area | Routes |
 | -- | -- |
 | Tracks | `GET /tracks`, `GET /tracks/{id}`, `GET /tracks/{id}/audio`, `PATCH /tracks/{id}`, `POST /tracks/bulk-edit`, `POST /tracks/common-tags`, `POST /tracks/{id}/clean-tags`, `GET /tracks/{id}/check` |

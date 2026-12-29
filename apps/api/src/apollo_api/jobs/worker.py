@@ -14,7 +14,7 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 from apollo_api.apple.music import MusicApp
 from apollo_api.index.actor import LibraryActor
 from apollo_api.index.snapshot import invalidate_all
-from apollo_api.jobs.apple import apple_stats
+from apollo_api.jobs.apple import apple_stats, apple_sync
 from apollo_api.jobs.audit import undo_job
 from apollo_api.jobs.check import check, scan_then_check
 from apollo_api.jobs.download import download
@@ -67,6 +67,7 @@ JOB_SPECS: Final[dict[JobType, JobSpec]] = {
     JobType.DOWNLOAD: JobSpec(download, mutates_library=False),
     JobType.INBOX_PROMOTE: JobSpec(inbox_promote, mutates_library=True),
     JobType.APPLE_STATS: JobSpec(apple_stats, mutates_library=False),
+    JobType.APPLE_SYNC: JobSpec(apple_sync, mutates_library=False),
 }
 
 

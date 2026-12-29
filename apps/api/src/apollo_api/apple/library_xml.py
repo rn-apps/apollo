@@ -6,9 +6,9 @@ import os
 import plistlib
 import unicodedata
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import UTC, datetime
 from pathlib import Path
-from typing import Any, cast
+from typing import Any, Final, cast
 from urllib.parse import unquote, urlparse
 
 from rn_forge.web import ValidationFailed
@@ -26,6 +26,22 @@ class AppleTrackStat:
     loved: bool
     skip_count: int
     date_added: str | None
+
+
+@dataclass(frozen=True)
+class ApplePlaylist:
+    """One user playlist of the export, its files in order by `path_key`."""
+
+    name: str
+    persistent_id: str | None
+    smart: bool
+    paths: tuple[str, ...]
+    #: Members without a file.
+    missing: int
+
+
+#: Keys that mark an entry Music.app keeps for itself, or a folder.
+_BUILT_IN: Final = ("Master", "Distinguished Kind", "Folder")
 
 
 def path_key(path: str | Path) -> str:
@@ -78,3 +94,56 @@ def read_stats(xml: Path) -> list[AppleTrackStat]:
     except Exception as exc:  # plistlib raises many unrelated types on a bad file
         raise ValidationFailed("{} is not a Music.app library export", xml) from exc
     return list(stats.values())
+
+
+def _playlist(entry: dict[str, Any], tracks: dict[str, Any]) -> ApplePlaylist:
+    members = entry.get("Playlist Items", [])
+    found = [
+        location_path(tracks.get(str(m["Track ID"]), {}).get("Location", ""))
+        for m in members
+    ]
+    paths = tuple(path for path in found if path is not None)
+    return ApplePlaylist(
+        name=entry["Name"],
+        persistent_id=entry.get("Playlist Persistent ID"),
+        smart="Smart Info" in entry,
+        paths=paths,
+        missing=len(members) - len(paths),
+    )
+
+
+def _is_user_playlist(entry: dict[str, Any]) -> bool:
+    return (
+        not any(key in entry for key in _BUILT_IN)
+        and entry.get("Visible", True)
+        and bool(entry.get("Name", "").strip())
+    )
+
+
+def read_export(xml: Path) -> tuple[str, list[ApplePlaylist]]:
+    """Read the export's date (`YYYY-MM-DD`) and the user's playlists.
+
+    Raises:
+        ValidationFailed: The file is not a readable library export.
+    """
+    try:
+        with xml.open("rb") as handle:
+            plist = cast(dict[str, Any], plistlib.load(handle))
+        exported = plist.get("Date") or datetime.fromtimestamp(xml.stat().st_mtime, UTC)
+        playlists = [
+            _playlist(entry, plist["Tracks"])
+            for entry in plist.get("Playlists", [])
+            if _is_user_playlist(entry)
+        ]
+    except Exception as exc:  # plistlib raises many unrelated types on a bad file
+        raise ValidationFailed("{} is not a Music.app library export", xml) from exc
+    return f"{exported:%Y-%m-%d}", playlists
+
+
+def read_playlists(xml: Path) -> list[ApplePlaylist]:
+    """Read the user's playlists, without folders and Music.app's own.
+
+    Raises:
+        ValidationFailed: The file is not a readable library export.
+    """
+    return read_export(xml)[1]

@@ -1,4 +1,5 @@
 import { provideHttpClient } from '@angular/common/http';
+import { Dialog } from '@angular/cdk/dialog';
 import {
   HttpTestingController,
   provideHttpClientTesting,
@@ -7,11 +8,14 @@ import {
 import { ApplicationInitStatus, signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
-import { provideRnfToasts } from '@rn-forge/ng-tailwind';
+import { injectInvalidation } from '@rn-forge/ng/core';
+import { provideRnfToasts, RnfToasts } from '@rn-forge/ng-tailwind';
 import type { AppleStatOut, AppleStatusOut } from '../../api/client';
 import { provideApiClient } from '../../core/api-client';
 import type { JobFrame } from '../../core/live/frames';
 import { LiveState } from '../../core/live/live-state';
+import { ApiUndoAdapter } from '../../domain/dry-run/api-undo-adapter';
+import { UNDO_ADAPTER } from '../../domain/dry-run/dry-run-flow';
 import { BUILT_SECTIONS } from '../../shell/navigation';
 import { ApplePage } from './apple-page';
 
@@ -76,13 +80,17 @@ describe('apple page', () => {
         ...provideApiClient(),
         provideRnfToasts({ closeLabel: 'Dismiss' }),
         { provide: LiveState, useValue: fake },
+        { provide: UNDO_ADAPTER, useClass: ApiUndoAdapter },
       ],
     });
     await TestBed.inject(ApplicationInitStatus).donePromise;
     http = TestBed.inject(HttpTestingController);
   });
 
-  afterEach(() => http.verify());
+  afterEach(() => {
+    TestBed.inject(Dialog).closeAll();
+    http.verify();
+  });
 
   const settle = async () => {
     for (let i = 0; i < 4; i++) {
@@ -269,5 +277,94 @@ describe('apple page', () => {
       paths('apollo').slice(0, 25),
       paths('music').slice(0, 25),
     ]);
+  });
+
+  it('S13.6.1: import', async () => {
+    await mount(appleStatus());
+    const invalidate = vi.spyOn(
+      TestBed.runInInjectionContext(() => injectInvalidation()),
+      'invalidate',
+    );
+    const dialog = (selector: string, label: string) =>
+      [
+        ...document.body.querySelectorAll<HTMLButtonElement>(
+          `${selector} button`,
+        ),
+      ].find((b) => b.textContent?.trim() === label) as HTMLButtonElement;
+    const toasts = () => TestBed.inject(RnfToasts).toasts();
+    const url = '/v1/apple/import-playlists';
+
+    button('Import playlists').click();
+    (await request(url)).flush(
+      { title: 'Music XML export x was not found' },
+      { status: 404, statusText: 'Not Found' },
+    );
+    await new Promise((r) => setTimeout(r));
+    await settle();
+    expect(toasts().slice(-1)[0].options.tone).toBe('danger');
+
+    button('Import playlists').click();
+    const preview = await request(url);
+    expect(preview.request.body).toEqual({ dryRun: true });
+    preview.flush({
+      items: [
+        {
+          id: 0,
+          path: 'Playlist: Mix',
+          before: { tracks: null },
+          after: { tracks: 2 },
+          relocation: null,
+        },
+      ],
+      refusals: [],
+      affected: 1,
+      truncated: false,
+      planToken: 't1',
+    });
+    await settle();
+    expect(document.body.textContent).toContain('1 playlist will change');
+    dialog('app-dry-run-dialog', 'Apply').click();
+    const apply = await request(url);
+    expect(apply.request.body).toEqual({ dryRun: false, planToken: 't1' });
+    apply.flush({ jobId: 'j1' }, { status: 202, statusText: 'Accepted' });
+    await settle();
+    expect(
+      document.body.querySelector('app-job-dialog')?.textContent,
+    ).toContain('Import playlists');
+    dialog('app-job-dialog', 'Close').click();
+
+    fake.lastFrames.set(
+      new Map([['j1', { id: 'j1', state: 'succeeded' } as JobFrame]]),
+    );
+    await settle();
+    await answer('/v1/jobs/j1', {
+      id: 'j1',
+      state: 'succeeded',
+      result: {
+        batchId: 'b1',
+        imported: 2,
+        created: 1,
+        overwritten: 1,
+        unmatched: 3,
+      },
+    });
+    const toast = toasts().slice(-1)[0].options;
+    expect(toast.message).toBe('Imported 2 playlists · 3 tracks unmatched');
+    expect(toast.action?.label).toBe('Undo');
+    expect(invalidate).toHaveBeenCalledWith('playlists', 'audit');
+
+    toast.action!.run();
+    const undo = await request('/v1/audit/batches/b1/undo');
+    expect(undo.request.body).toEqual({ dryRun: true });
+    undo.flush({
+      items: [],
+      refusals: [],
+      affected: 0,
+      truncated: false,
+      planToken: 'u1',
+    });
+    await settle();
+    dialog('app-dry-run-dialog', 'Close').click();
+    await settle();
   });
 });

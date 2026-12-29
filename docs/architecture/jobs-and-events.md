@@ -80,6 +80,10 @@ that changed, and `relocate` rechecks the tracks it moved.
 `trim` and `replace` are queued only by their own routes, for tracks and staged
 files.
 
+`apple_sync` is queued only by `POST /apple/import-playlists`. It plans the
+import again and fails if the export or the playlists changed since the preview,
+else writes the changes as one audit batch that can be undone.
+
 Adding a handler: add a `JobType`, write `handler(context) -> dict`, register it
 in `JOB_SPECS` (`jobs/worker.py`), and set its mutation flag.
 

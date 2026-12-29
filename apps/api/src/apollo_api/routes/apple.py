@@ -1,4 +1,4 @@
-"""The Apple Music API: statistics read one way from Music.app (ADR-0017)."""
+"""The Apple Music API: statistics and playlists read one way from Music.app (ADR-0017)."""
 
 from __future__ import annotations
 
@@ -7,7 +7,7 @@ from datetime import datetime
 from pathlib import Path
 from typing import Annotated, Final, Literal
 
-from fastapi import APIRouter, Depends, Query, Request
+from fastapi import APIRouter, Depends, Query, Request, Response
 from rn_forge.fastapi import page_params
 from rn_forge.sqlalchemy.pagination import keyset, next_page_token
 from rn_forge.web import Cursor, NotFound, OrderField, Page, WireModel
@@ -16,11 +16,19 @@ from sqlalchemy import func, select
 from apollo_api.apple.library_xml import read_stats
 from apollo_api.apple.models import AppleStat
 from apollo_api.apple.music import MusicApp
+from apollo_api.index.actor import LibraryActor
 from apollo_api.jobs.worker import JobType
 from apollo_api.platform.db import Session
+from apollo_api.platform.errors import PlanStaleError
 from apollo_api.platform.settings import get_settings
 from apollo_api.routes.jobs import JobSubmitted, Worker
+from apollo_api.workflows.apple_playlists import (
+    import_token,
+    plan_import,
+    plan_items,
+)
 from apollo_api.workflows.apple_stats import library_paths
+from apollo_api.workflows.plans import PlanOut
 
 router = APIRouter(prefix="/v1/apple", tags=["apple"])
 
@@ -55,6 +63,14 @@ class ImportStats(WireModel):
     """A request to import statistics, optionally from a given export."""
 
     xml_path: str | None = None
+
+
+class ImportPlaylists(WireModel):
+    """A request to import playlists; a dry run unless `dry_run` is false."""
+
+    xml_path: str | None = None
+    dry_run: bool = True
+    plan_token: str | None = None
 
 
 class AppleStatOut(WireModel):
@@ -118,6 +134,51 @@ async def import_stats(body: ImportStats, worker: Worker) -> JobSubmitted:
         raise NotFound("Music XML export {} was not found", path)
     payload = {"xmlPath": body.xml_path} if body.xml_path else {}
     return JobSubmitted(job_id=await worker.enqueue(JobType.APPLE_STATS, payload))
+
+
+async def _import_source(request: Request, body: ImportPlaylists) -> Path:
+    """The named export, else apollo's own, which only the dry run writes."""
+    settings = get_settings()
+    named = body.xml_path or settings.music_xml_path
+    if named is not None:
+        xml = Path(named).expanduser()
+        if not xml.is_file():
+            raise NotFound("Music XML export {} was not found", xml)
+        return xml
+    xml = settings.reports_path.resolve() / "apple-library.xml"
+    if body.dry_run:
+        await asyncio.to_thread(MusicApp(request.app.state.runner).export_library, xml)
+    elif not xml.is_file():
+        raise PlanStaleError("the export is gone; preview the import again")
+    return xml
+
+
+@router.post(
+    "/import-playlists",
+    operation_id="appleImportPlaylists",
+    responses={202: {"model": JobSubmitted, "description": "The import is queued."}},
+)
+async def import_playlists(
+    request: Request, response: Response, body: ImportPlaylists, worker: Worker
+) -> PlanOut | JobSubmitted:
+    """Preview the import of Music.app's playlists, or queue it as an `apple_sync` job."""
+    xml = await _import_source(request, body)
+    if not body.dry_run:
+        job_id = await worker.enqueue(
+            JobType.APPLE_SYNC, {"source": str(xml), "planToken": body.plan_token}
+        )
+        response.status_code = 202
+        return JobSubmitted(job_id=job_id)
+    library: LibraryActor = request.app.state.library
+    plan = await plan_import(request.app.state.sessions, library, xml)
+    items = await plan_items(library, plan.changes)
+    return PlanOut(
+        items=items,
+        refusals=plan.refusals,
+        affected=len(items),
+        truncated=False,
+        plan_token=import_token(xml, plan.states),
+    )
 
 
 @router.get("/stats", operation_id="appleStatsList")

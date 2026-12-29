@@ -23,23 +23,30 @@ import {
   RnfStateHeading,
   RnfToasts,
 } from '@rn-forge/ng-tailwind';
-import { problemMessage } from '@rn-forge/ng/core';
+import { injectInvalidation, problemMessage } from '@rn-forge/ng/core';
 import { createWindowedList, SortState } from '@rn-forge/ng/data';
 import {
+  appleImportPlaylists,
   appleImportStats,
   appleReconcileGet,
   appleStatsList,
   appleStatusGet,
+  jobsGet,
   type AppleStatOut,
   type AppleStatsListData,
   type AppleStatusOut,
+  type JobSubmitted,
+  type PlanOut,
   type ReconcileOut,
 } from '../../api/client';
 import { fromCursorPages } from '../../core/cursor-source';
 import { MISSING } from '../../core/format';
 import { TERMINAL_STATES } from '../../core/live/frames';
+import type { ApolloKey } from '../../core/live/invalidation-keys';
 import { LiveState } from '../../core/live/live-state';
+import { DryRunFlow } from '../../domain/dry-run/dry-run-flow';
 import { JobDialog, JobDialogData } from '../../domain/dry-run/job-dialog';
+import { toPlan } from '../../domain/media/plan';
 import { PageCard } from '../../shell/page-card';
 import { PageHero } from '../../shell/page-hero';
 
@@ -56,6 +63,13 @@ const DEFAULT_SORT: Record<View, readonly SortState[]> = {
   played: [{ key: 'playCount', direction: 'desc' }],
   loved: [{ key: 'rating', direction: 'desc' }],
 };
+
+/** The result of an `apple_sync` job. */
+interface PlaylistImport {
+  batchId: string;
+  imported: number;
+  unmatched: number;
+}
 
 const onOff = (value: boolean | null) => {
   if (value === null) return 'Unknown';
@@ -222,6 +236,13 @@ export class AppleStats {
           (click)="importStats()">
           Import statistics
         </button>
+        <button
+          type="button"
+          rnfButton
+          [disabled]="busy()"
+          (click)="importPlaylists()">
+          Import playlists
+        </button>
         <button type="button" rnfButton [disabled]="busy()" (click)="compare()">
           Reconcile paths
         </button>
@@ -311,6 +332,8 @@ export class ApplePage {
   private readonly live = inject(LiveState);
   private readonly modals = inject(RnfModals);
   private readonly toasts = inject(RnfToasts);
+  private readonly flow = inject(DryRunFlow);
+  private readonly invalidation = injectInvalidation<ApolloKey>();
   private readonly stats = viewChild(AppleStats);
 
   protected readonly message = problemMessage;
@@ -321,6 +344,7 @@ export class ApplePage {
   protected readonly busy = signal(false);
   /** The queued import whose end the page is waiting for. */
   private readonly job = signal<string | null>(null);
+  private readonly playlistJob = signal<string | null>(null);
 
   constructor() {
     void this.loadStatus();
@@ -336,6 +360,39 @@ export class ApplePage {
           this.stats()?.list.reload();
         });
       }
+    });
+    effect(() => {
+      const id = this.playlistJob();
+      if (id === null) return;
+      const state = this.live.lastFrames().get(id)?.state;
+      if (state === undefined || !TERMINAL_STATES.has(state)) return;
+      this.playlistJob.set(null);
+      if (state === 'succeeded') {
+        untracked(() => void this.reportPlaylists(id));
+      }
+    });
+  }
+
+  protected async importPlaylists(): Promise<void> {
+    await this.run(async () => {
+      const result = await this.flow.run({
+        title: 'Import playlists',
+        preview: async () => {
+          const { data } = await appleImportPlaylists({
+            body: { dryRun: true },
+            throwOnError: true,
+          });
+          return toPlan(data as PlanOut);
+        },
+        apply: async (planToken) => {
+          const { data } = await appleImportPlaylists({
+            body: { dryRun: false, planToken },
+            throwOnError: true,
+          });
+          return { jobId: (data as JobSubmitted).jobId };
+        },
+      });
+      if (result && 'jobId' in result) this.playlistJob.set(result.jobId);
     });
   }
 
@@ -378,12 +435,41 @@ export class ApplePage {
     ];
   }
 
+  private async reportPlaylists(jobId: string): Promise<void> {
+    try {
+      const { data } = await jobsGet({
+        path: { job_id: jobId },
+        throwOnError: true,
+      });
+      const result = data.result as PlaylistImport | null;
+      if (!result) return;
+      this.invalidation.invalidate('playlists', 'audit');
+      this.toasts.show({
+        message: `Imported ${result.imported} playlists · ${result.unmatched} tracks unmatched`,
+        tone: 'success',
+        action: {
+          label: 'Undo',
+          run: () =>
+            void this.flow
+              .undo(result.batchId)
+              .catch((error: unknown) => this.fail(error)),
+        },
+      });
+    } catch (error) {
+      this.fail(error);
+    }
+  }
+
+  private fail(error: unknown): void {
+    this.toasts.show({ message: problemMessage(error), tone: 'danger' });
+  }
+
   private async run(request: () => Promise<void>): Promise<void> {
     this.busy.set(true);
     try {
       await request();
     } catch (error) {
-      this.toasts.show({ message: problemMessage(error), tone: 'danger' });
+      this.fail(error);
     } finally {
       this.busy.set(false);
     }

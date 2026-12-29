@@ -1237,6 +1237,26 @@ export type HealthReport = {
 };
 
 /**
+ * ImportPlaylists
+ *
+ * A request to import playlists; a dry run unless `dry_run` is false.
+ */
+export type ImportPlaylists = {
+    /**
+     * Dryrun
+     */
+    dryRun?: boolean;
+    /**
+     * Plantoken
+     */
+    planToken?: string | null;
+    /**
+     * Xmlpath
+     */
+    xmlPath?: string | null;
+};
+
+/**
  * ImportStats
  *
  * A request to import statistics, optionally from a given export.
@@ -4946,6 +4966,89 @@ export type AnnotationsDeleteResponses = {
 };
 
 export type AnnotationsDeleteResponse = AnnotationsDeleteResponses[keyof AnnotationsDeleteResponses];
+
+export type AppleImportPlaylistsData = {
+    body: ImportPlaylists;
+    path?: never;
+    query?: never;
+    url: '/v1/apple/import-playlists';
+};
+
+export type AppleImportPlaylistsErrors = {
+    /**
+     * Bad Request
+     */
+    400: ProblemDetail;
+    /**
+     * Unauthorized
+     */
+    401: ProblemDetail;
+    /**
+     * Forbidden
+     */
+    403: ProblemDetail;
+    /**
+     * Not Found
+     */
+    404: ProblemDetail;
+    /**
+     * Conflict
+     */
+    409: ProblemDetail;
+    /**
+     * Precondition Failed
+     */
+    412: ProblemDetail;
+    /**
+     * Content Too Large
+     */
+    413: ProblemDetail;
+    /**
+     * Unsupported Media Type
+     */
+    415: ProblemDetail;
+    /**
+     * Unprocessable Content
+     */
+    422: ProblemDetail;
+    /**
+     * Precondition Required
+     */
+    428: ProblemDetail;
+    /**
+     * Too Many Requests
+     */
+    429: ProblemDetail;
+    /**
+     * Internal Server Error
+     */
+    500: ProblemDetail;
+    /**
+     * Bad Gateway
+     */
+    502: ProblemDetail;
+    /**
+     * Service Unavailable
+     */
+    503: ProblemDetail;
+};
+
+export type AppleImportPlaylistsError = AppleImportPlaylistsErrors[keyof AppleImportPlaylistsErrors];
+
+export type AppleImportPlaylistsResponses = {
+    /**
+     * Response Appleimportplaylists
+     *
+     * Successful Response
+     */
+    200: PlanOut | JobSubmitted;
+    /**
+     * The import is queued.
+     */
+    202: JobSubmitted;
+};
+
+export type AppleImportPlaylistsResponse = AppleImportPlaylistsResponses[keyof AppleImportPlaylistsResponses];
 
 export type AppleImportStatsData = {
     body: ImportStats;
