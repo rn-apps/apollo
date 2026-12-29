@@ -3,31 +3,66 @@ import {
   Component,
   computed,
   inject,
+  signal,
 } from '@angular/core';
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
-import { injectInvalidation } from '@rn-forge/ng/core';
-import { RnfSegmentedControl } from '@rn-forge/ng-tailwind';
+import { Router } from '@angular/router';
+import { injectInvalidation, problemMessage } from '@rn-forge/ng/core';
+import {
+  RnfButton,
+  RnfSegmentedControl,
+  RnfToasts,
+} from '@rn-forge/ng-tailwind';
 import { catchError, from, map, of, switchMap } from 'rxjs';
-import { errorsSummary } from '../../api/client';
+import { errorsRecheck, errorsSummary, RecheckIn } from '../../api/client';
 import { grouped, relative } from '../../core/format';
 import type { ApolloKey } from '../../core/live/invalidation-keys';
+import { LiveState } from '../../core/live/live-state';
 import { urlState } from '../../core/url-state';
+import { JobProgress } from '../../domain/job-progress/job-progress';
 import { ExactFilters } from '../../domain/workspace/media-list';
-import { Workspace } from '../../domain/workspace/workspace';
+import { Workspace, WorkspaceAction } from '../../domain/workspace/workspace';
 import { PageHero } from '../../shell/page-hero';
 import { createErrorsSource, knownRule, RULES } from './errors-source';
+
+const ALREADY_RUNNING = 'A re-check is already running';
 
 /** The Errors page: the tracks failing a check, in the workspace grid. */
 @Component({
   selector: 'app-errors-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'flex h-full min-h-0 flex-col' },
-  imports: [PageHero, RnfSegmentedControl, Workspace],
+  imports: [JobProgress, PageHero, RnfButton, RnfSegmentedControl, Workspace],
   template: `
     <app-page-hero title="Errors">
       <span heroMeta>Blocking validation failures in the indexed library.</span>
+      <div heroActions class="flex flex-wrap items-center gap-3">
+        <button
+          type="button"
+          rnfButton
+          [disabled]="busy()"
+          [disabledReason]="busyReason()"
+          (click)="recheck({ staleOnly: true })">
+          Re-check stale
+        </button>
+        <button
+          type="button"
+          rnfButton
+          variant="primary"
+          [disabled]="busy()"
+          [disabledReason]="busyReason()"
+          (click)="recheck({})">
+          Re-check all
+        </button>
+      </div>
     </app-page-hero>
     <div class="flex flex-col gap-1 px-4 pt-4 text-xs text-muted md:px-8">
+      @if (running(); as job) {
+        <app-job-progress
+          variant="row"
+          [job]="job"
+          [link]="'/jobs/' + job.id" />
+      }
       @if (summaryLine(); as line) {
         <p data-testid="errors-summary" class="text-sm text-fg">{{ line }}</p>
       }
@@ -41,6 +76,7 @@ import { createErrorsSource, knownRule, RULES } from './errors-source';
       [source]="source"
       columns="errors"
       [exact]="exact()"
+      [bulkActions]="actions"
       [emptyText]="rule() ? 'No tracks match' : 'No blocking errors'"
       [emptyHint]="rule() ? null : hint">
       <rnf-segmented-control
@@ -55,6 +91,35 @@ import { createErrorsSource, knownRule, RULES } from './errors-source';
 export class ErrorsPage {
   private readonly url = urlState();
   private readonly invalidation = injectInvalidation<ApolloKey>();
+  private readonly live = inject(LiveState);
+  private readonly router = inject(Router);
+  private readonly toasts = inject(RnfToasts);
+  private readonly submitting = signal(false);
+
+  /** The check job now queued or running, if any. */
+  protected readonly running = computed(() =>
+    [...this.live.jobs().values()].find((job) => job.type === 'check'),
+  );
+  protected readonly busy = computed(
+    () => !!this.running() || this.submitting(),
+  );
+  protected readonly busyReason = computed(() =>
+    this.busy() ? ALREADY_RUNNING : undefined,
+  );
+  protected readonly actions: readonly WorkspaceAction[] = [
+    {
+      id: 'recheck',
+      label: (count) => `Re-check ${grouped(count)}`,
+      capability: () =>
+        this.running()
+          ? { available: false, reason: ALREADY_RUNNING }
+          : { available: true },
+      run: (targets) =>
+        void this.recheck({
+          ids: targets.flatMap((t) => (t.kind === 'track' ? [t.id] : [])),
+        }),
+    },
+  ];
 
   protected readonly source = createErrorsSource();
   protected readonly hint = 'Indexed tracks pass tag, file, and audio checks.';
@@ -110,6 +175,27 @@ export class ErrorsPage {
       ...RULES.map(({ key, label }) => option(key, label, summary?.rules[key])),
     ];
   });
+
+  /** Queues a check job; the live stream then shows it run. */
+  protected async recheck(body: RecheckIn): Promise<void> {
+    if (this.busy()) return;
+    this.submitting.set(true);
+    try {
+      const { data } = await errorsRecheck({ body, throwOnError: true });
+      this.toasts.show({
+        message: 'Re-check queued',
+        tone: 'success',
+        action: {
+          label: 'View job',
+          run: () => void this.router.navigate(['/jobs', data.jobId]),
+        },
+      });
+    } catch (error) {
+      this.toasts.show({ message: problemMessage(error), tone: 'danger' });
+    } finally {
+      this.submitting.set(false);
+    }
+  }
 
   protected choose(rule: string): void {
     this.url.rule.set(rule === 'all' ? null : rule);

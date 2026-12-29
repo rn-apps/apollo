@@ -5,10 +5,13 @@ from __future__ import annotations
 from typing import Annotated
 
 from fastapi import APIRouter, Query, Request
+from pydantic import Field
+from rn_forge.sqlalchemy.jobs import JobWorker
 from rn_forge.web import (
     DEFAULT_PAGE_SIZE_PARAM,
     DEFAULT_PAGE_TOKEN_PARAM,
     Page,
+    WireModel,
     clamp_page_size,
 )
 
@@ -19,6 +22,8 @@ from apollo_api.index.paging import (
     encode_page_token,
 )
 from apollo_api.index.reads import TRACK_COUNT, page_members
+from apollo_api.jobs.worker import JobType
+from apollo_api.routes.jobs import JobSubmitted
 from apollo_api.validation.library import Rule, rules_of
 from apollo_api.workflows.checks import (
     ErrorOut,
@@ -28,6 +33,13 @@ from apollo_api.workflows.checks import (
 )
 
 router = APIRouter(prefix="/v1/errors", tags=["errors"])
+
+
+class RecheckIn(WireModel):
+    """The tracks to check again: `ids`, or every track; `stale_only` skips unchanged files."""
+
+    ids: list[int] | None = Field(None, min_length=1, max_length=5000)
+    stale_only: bool = False
 
 
 @router.get("", operation_id="errorsList")
@@ -73,3 +85,13 @@ async def get_errors_summary(request: Request) -> ErrorSummaryOut:
     return await errors_summary(
         request.app.state.sessions, await TRACK_COUNT.get(library)
     )
+
+
+@router.post("/recheck", status_code=202, operation_id="errorsRecheck")
+async def recheck(request: Request, body: RecheckIn) -> JobSubmitted:
+    """Queue a `check` job over the chosen, stale or all tracks."""
+    payload: dict[str, object] = {"staleOnly": body.stale_only}
+    if body.ids is not None:
+        payload["ids"] = body.ids
+    worker: JobWorker = request.app.state.jobs
+    return JobSubmitted(job_id=await worker.enqueue(JobType.CHECK, payload))

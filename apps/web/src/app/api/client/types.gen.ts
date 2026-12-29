@@ -2519,6 +2519,22 @@ export type ProposedFieldOut = {
 };
 
 /**
+ * RecheckIn
+ *
+ * The tracks to check again: `ids`, or every track; `stale_only` skips unchanged files.
+ */
+export type RecheckIn = {
+    /**
+     * Ids
+     */
+    ids?: Array<number> | null;
+    /**
+     * Staleonly
+     */
+    staleOnly?: boolean;
+};
+
+/**
  * RefusalOut
  *
  * A target the plan will not touch, and why.
@@ -4715,6 +4731,83 @@ export type ErrorsListResponses = {
 };
 
 export type ErrorsListResponse = ErrorsListResponses[keyof ErrorsListResponses];
+
+export type ErrorsRecheckData = {
+    body: RecheckIn;
+    path?: never;
+    query?: never;
+    url: '/v1/errors/recheck';
+};
+
+export type ErrorsRecheckErrors = {
+    /**
+     * Bad Request
+     */
+    400: ProblemDetail;
+    /**
+     * Unauthorized
+     */
+    401: ProblemDetail;
+    /**
+     * Forbidden
+     */
+    403: ProblemDetail;
+    /**
+     * Not Found
+     */
+    404: ProblemDetail;
+    /**
+     * Conflict
+     */
+    409: ProblemDetail;
+    /**
+     * Precondition Failed
+     */
+    412: ProblemDetail;
+    /**
+     * Content Too Large
+     */
+    413: ProblemDetail;
+    /**
+     * Unsupported Media Type
+     */
+    415: ProblemDetail;
+    /**
+     * Unprocessable Content
+     */
+    422: ProblemDetail;
+    /**
+     * Precondition Required
+     */
+    428: ProblemDetail;
+    /**
+     * Too Many Requests
+     */
+    429: ProblemDetail;
+    /**
+     * Internal Server Error
+     */
+    500: ProblemDetail;
+    /**
+     * Bad Gateway
+     */
+    502: ProblemDetail;
+    /**
+     * Service Unavailable
+     */
+    503: ProblemDetail;
+};
+
+export type ErrorsRecheckError = ErrorsRecheckErrors[keyof ErrorsRecheckErrors];
+
+export type ErrorsRecheckResponses = {
+    /**
+     * Successful Response
+     */
+    202: JobSubmitted;
+};
+
+export type ErrorsRecheckResponse = ErrorsRecheckResponses[keyof ErrorsRecheckResponses];
 
 export type ErrorsSummaryData = {
     body?: never;

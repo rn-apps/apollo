@@ -12,15 +12,17 @@ import {
   provideCommandRegistry,
   provideRnForgeCoreConfig,
 } from '@rn-forge/ng/core';
-import { provideRnfToasts } from '@rn-forge/ng-tailwind';
+import { provideRnfToasts, RnfToasts } from '@rn-forge/ng-tailwind';
 import { GridHarness } from '@rn-forge/ng-tailwind/testing';
+import { injectInvalidation } from '@rn-forge/ng/core';
 import type {
   ErrorOut,
   ErrorSummaryOut,
   TrackCheckOut,
 } from '../../api/client';
 import { provideApiClient } from '../../core/api-client';
-import type { StatusFrame } from '../../core/live/frames';
+import type { JobFrame, StatusFrame } from '../../core/live/frames';
+import type { ApolloKey } from '../../core/live/invalidation-keys';
 import { LiveState } from '../../core/live/live-state';
 import { trackEditorProviders } from '../../domain/media-editor/track-editor-providers';
 import { provideCheckedDetails } from './errors-details';
@@ -80,8 +82,23 @@ const live = {
     capabilities: { library_mutation: { available: true, reason: null } },
   }),
   lastFrames: signal(new Map()),
-  jobs: signal(new Map()),
+  jobs: signal(new Map<string, JobFrame>()),
 };
+
+const running: JobFrame = {
+  id: 'j9',
+  type: 'check',
+  state: 'running',
+  progress: 40,
+  progressNote: 'Checking 4 of 10',
+  error: null,
+  createdAt: '2026-12-29T00:00:00Z',
+  startedAt: '2026-12-29T00:00:00Z',
+  finishedAt: null,
+};
+
+const isRecheck = (r: { method: string; url: string }) =>
+  r.method === 'POST' && r.url.endsWith('/v1/errors/recheck');
 
 describe('errors page', () => {
   let http: HttpTestingController;
@@ -101,6 +118,7 @@ describe('errors page', () => {
 
   beforeEach(async () => {
     localStorage.clear();
+    live.jobs.set(new Map());
     setWidth(1280);
     TestBed.configureTestingModule({
       providers: [
@@ -289,5 +307,84 @@ describe('errors page', () => {
     await answerTrack(harness);
     expect(issues(drawer)).toEqual(expected);
     expect(drawer.textContent).toContain('Check errors');
+  });
+
+  const button = (root: Element, label: string) =>
+    Array.from(root.querySelectorAll('button')).find((b) => text(b) === label)!;
+
+  const reason = (el: Element) =>
+    (el.getAttribute('aria-describedby') ?? '')
+      .split(' ')
+      .map((id) => text(document.getElementById(id)))
+      .join(' ');
+
+  /** Clicks the button and answers the recheck it sends; returns the body. */
+  const recheck = async (
+    harness: RouterTestingHarness,
+    el: Element,
+    label: string,
+  ) => {
+    button(el, label).click();
+    await settle(harness.fixture);
+    const req = http.expectOne(isRecheck);
+    req.flush({ jobId: 'j1' }, { status: 202, statusText: 'Accepted' });
+    await settle(harness.fixture);
+    return req.request.body;
+  };
+
+  it('S11.3.1: hero', async () => {
+    const { harness, el } = await open();
+    const navigate = vi
+      .spyOn(TestBed.inject(Router), 'navigate')
+      .mockResolvedValue(true);
+    expect(await recheck(harness, el, 'Re-check stale')).toEqual({
+      staleOnly: true,
+    });
+    const toast = TestBed.inject(RnfToasts).toasts()[0].options;
+    expect(toast.message).toBe('Re-check queued');
+    expect(toast.action?.label).toBe('View job');
+    toast.action!.run();
+    expect(navigate).toHaveBeenCalledWith(['/jobs', 'j1']);
+    expect(await recheck(harness, el, 'Re-check all')).toEqual({});
+  });
+
+  it('S11.3.1: selection', async () => {
+    const { harness, el, grid } = await open();
+    const rows = await grid.getRows();
+    await rows[0].toggleCheckbox();
+    await rows[2].toggleCheckbox();
+    await settle(harness.fixture);
+    expect(await recheck(harness, el, 'Re-check 2')).toEqual({ ids: [1, 3] });
+  });
+
+  it('S11.3.1: progress', async () => {
+    const { harness, el, grid } = await open();
+    await (await grid.getRows())[0].toggleCheckbox();
+    live.jobs.set(new Map([[running.id, running]]));
+    await settle(harness.fixture);
+    const progress = el.querySelector('app-job-progress')!;
+    expect(progress.textContent).toContain('Checking 4 of 10');
+    expect(progress.querySelector('a')?.getAttribute('href')).toBe('/jobs/j9');
+    for (const label of ['Re-check stale', 'Re-check all', 'Re-check 1']) {
+      const action = button(el, label);
+      expect(action.getAttribute('aria-disabled')).toBe('true');
+      expect(reason(action)).toContain('A re-check is already running');
+      action.click();
+    }
+    await settle(harness.fixture);
+    http.expectNone(isRecheck);
+
+    live.jobs.set(new Map());
+    TestBed.runInInjectionContext(() =>
+      injectInvalidation<ApolloKey>(),
+    ).invalidate('errors', 'tracks');
+    await settle(harness.fixture);
+    expect(el.querySelector('app-job-progress')).toBeNull();
+    http.expectOne(isSummary).flush(summary);
+    http.expectOne(isList).flush(page([e2]));
+    await settle(harness.fixture);
+    expect(button(el, 'Re-check all').getAttribute('aria-disabled')).not.toBe(
+      'true',
+    );
   });
 });
