@@ -1122,6 +1122,86 @@ describe('MediaEditor', () => {
     expect(loads()).toBe(opened + 1);
   });
 
+  const forceBox = () =>
+    element<HTMLInputElement>('app-media-replace-form input[type="checkbox"]');
+
+  it('S10.2.2: force', async () => {
+    const fakes = adapters();
+    vi.spyOn(fakes.track, 'replace').mockImplementation(((
+      target: MediaTarget,
+      source: unknown,
+      dryRun: boolean,
+    ) => {
+      fakes.track.calls.push({
+        op: 'replace',
+        target,
+        args: [source, dryRun],
+      });
+      return of({
+        items: [],
+        refusals: [{ target, code: 'duration', message: 'Duration differs' }],
+        token: 'plan',
+      });
+    }) as never);
+    await openTab('Replace', fakes);
+    await type(sourceInput(), '/in/x.flac');
+    await press('replace', 'Check quality');
+    expect(forceBox().closest('[title]')?.getAttribute('title')).toBe(
+      'Allows a duration mismatch or lower-quality replacement',
+    );
+    expect(replaceText()).toContain('Allow mismatch / downgrade');
+    forceBox().click();
+    await settle();
+    await press('replace', 'Replace');
+    expect(calls(fakes, 'replace')).toEqual([
+      [{ path: '/in/x.flac', force: true }, true],
+    ]);
+    expect(text()).toContain('Duration differs');
+    expect(
+      Array.from(
+        document.body.querySelectorAll('app-dry-run-dialog button'),
+      ).map((b) => b.textContent?.trim()),
+    ).not.toContain('Apply');
+  });
+
+  it('S10.2.2: url note', async () => {
+    await openTab('Replace');
+    const note = 'A URL is downloaded and checked when you replace.';
+    await type(sourceInput(), '/in/x.flac');
+    await press('replace', 'Check quality');
+    expect(replaceText()).not.toContain(note);
+    await type(sourceInput(), 'https://host/x');
+    await press('replace', 'Check quality');
+    expect(replaceText()).toContain(note);
+  });
+
+  it('S10.2.2: moved', async () => {
+    const fakes = adapters();
+    const load = fakes.inbox.load.bind(fakes.inbox);
+    let loads = 0;
+    vi.spyOn(fakes.inbox, 'load').mockImplementation((target) =>
+      ++loads === 1 ? load(target) : throwError(() => new Error('gone')),
+    );
+    const lastFrames = signal<ReadonlyMap<string, JobFrame>>(new Map());
+    TestBed.configureTestingModule({
+      providers: [{ provide: LiveState, useValue: { lastFrames } }],
+    });
+    configure(fakes);
+    void TestBed.inject(MediaEditor).open(inboxItem.target);
+    await settle();
+    tabNamed('Replace').click();
+    await settle();
+    await type(sourceInput(), '/in/x.flac');
+    await press('replace', 'Check quality');
+    await press('replace', 'Replace');
+    await applyInDialog();
+    expect(panels().length).toBe(1);
+    TestBed.inject(Invalidation).invalidate('inbox');
+    await settle();
+    await settle();
+    expect(panels().length).toBe(0);
+  });
+
   const featuring = {
     ...track42,
     tags: { ...track42.tags, artist: 'A feat. B' },

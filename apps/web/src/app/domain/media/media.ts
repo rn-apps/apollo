@@ -137,7 +137,9 @@ export interface TrimRange {
   endMs: number;
 }
 
-export type ReplaceSource = { path: string } | { url: string };
+export type ReplaceSource = ({ path: string } | { url: string }) & {
+  force?: boolean;
+};
 
 /** New artwork from a file or a URL; null removes it. */
 export type ArtworkSource = { file: File } | { url: string } | null;

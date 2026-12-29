@@ -10,7 +10,7 @@ import type { StatusFrame } from '../../core/live/frames';
 import { LiveState } from '../../core/live/live-state';
 import { WAITING_FOR_API } from './capabilities';
 import { ApplyResult, MediaItem, Plan } from './media';
-import { NOT_AVAILABLE_YET, TrackMediaAdapter } from './track-adapter';
+import { TrackMediaAdapter } from './track-adapter';
 
 const status = signal<StatusFrame | null>(null);
 
@@ -105,10 +105,6 @@ describe('track adapter', () => {
     expect(loaded?.quality.bitrateKbps).toBe(320);
     const caps = adapter.capabilities(target)();
     expect(Object.keys(caps)).toHaveLength(6);
-    expect(caps.replace).toEqual({
-      available: false,
-      reason: NOT_AVAILABLE_YET,
-    });
     expect(caps.check).toEqual({ available: true });
     expect(caps.tags).toEqual({ available: false, reason: WAITING_FOR_API });
     expect(caps.clean).toEqual({ available: false, reason: WAITING_FOR_API });
@@ -116,11 +112,6 @@ describe('track adapter', () => {
       available: false,
       reason: WAITING_FOR_API,
     });
-    let error: Error | undefined;
-    adapter
-      .replace(target, { path: '/x' }, true)
-      .subscribe({ error: (e) => (error = e) });
-    expect(error?.message).toBe('Not available yet');
     http.verify();
   });
 
@@ -194,10 +185,7 @@ describe('track adapter', () => {
     expect(caps().tags).toEqual({ available: false, reason });
     status.set(statusWith(true, null));
     expect(caps().tags).toEqual({ available: true });
-    expect(caps().replace).toEqual({
-      available: false,
-      reason: NOT_AVAILABLE_YET,
-    });
+    expect(caps().artwork).toEqual({ available: true });
   });
   it('S4.1.6: duration and probe', async () => {
     const { http, adapter } = await create();
@@ -210,11 +198,6 @@ describe('track adapter', () => {
     http.expectOne((r) => r.url.includes('/v1/fields')).flush({ items: [] });
     await tick();
     expect(loaded?.duration).toBe(225.4);
-    let error: Error | undefined;
-    adapter
-      .probe(target, { path: '/in/x.flac' })
-      .subscribe({ error: (e) => (error = e) });
-    expect(error?.message).toBe(NOT_AVAILABLE_YET);
     http.verify();
   });
 
@@ -431,5 +414,111 @@ describe('track adapter', () => {
     expect(caps().trim).toEqual({ available: false, reason });
     status.set(statusWith(true, null));
     expect(caps().trim).toEqual({ available: true });
+  });
+
+  const candidate = {
+    bitdepth: 24,
+    bitrate: 900400,
+    channels: 2,
+    format: 'FLAC',
+    length: 200,
+    samplerate: 96000,
+  };
+  const replaceOut = { ...planOut, candidate };
+
+  it('S10.2.2: track', async () => {
+    const { http, adapter } = await create();
+    const sources = [
+      [{ path: '/in/x.flac' }, { sourcePath: '/in/x.flac' }],
+      [{ url: 'https://host/x' }, { sourceUrl: 'https://host/x' }],
+    ] as const;
+    for (const [source, sent] of sources) {
+      let plan: Plan | undefined;
+      adapter.replace(target, source, true).subscribe((p) => (plan = p));
+      await tick();
+      const preview = http.expectOne('/v1/tracks/7/replace');
+      expect(preview.request.method).toBe('POST');
+      expect(preview.request.body).toEqual({
+        ...sent,
+        force: false,
+        dryRun: true,
+      });
+      preview.flush(replaceOut);
+      await tick();
+      expect(plan).toEqual(mapped);
+
+      let result: ApplyResult | undefined;
+      adapter
+        .replace(target, { ...source, force: true }, false, 'tok')
+        .subscribe((r) => (result = r));
+      await tick();
+      const apply = http.expectOne('/v1/tracks/7/replace');
+      expect(apply.request.body).toEqual({
+        ...sent,
+        force: true,
+        dryRun: false,
+        planToken: 'tok',
+      });
+      apply.flush({ jobId: 'j1' });
+      await tick();
+      expect(result).toEqual({ jobId: 'j1' });
+    }
+    http.verify();
+  });
+
+  it('S10.2.2: quality', async () => {
+    const { http, adapter } = await create();
+    const answers: unknown[] = [];
+    adapter
+      .probe(target, { path: '/in/x.flac' })
+      .subscribe((q) => answers.push(q));
+    await tick();
+    const file = http.expectOne('/v1/tracks/7/replace');
+    expect(file.request.body).toEqual({
+      sourcePath: '/in/x.flac',
+      force: true,
+      dryRun: true,
+    });
+    file.flush(replaceOut);
+    await tick();
+    adapter
+      .probe(target, { url: 'https://host/x' })
+      .subscribe((q) => answers.push(q));
+    await tick();
+    http
+      .expectOne('/v1/tracks/7/replace')
+      .flush({ ...planOut, candidate: null });
+    await tick();
+    expect(answers).toEqual([
+      { format: 'FLAC', bitrateKbps: 900, sampleRateHz: 96000 },
+      { format: '', bitrateKbps: null, sampleRateHz: null },
+    ]);
+    http.verify();
+  });
+
+  it('S10.2.2: capability', async () => {
+    const { adapter } = await create();
+    const reason = 'No ffprobe';
+    const caps = adapter.capabilities(target);
+    expect(caps().replace).toEqual({
+      available: false,
+      reason: WAITING_FOR_API,
+    });
+    status.set({
+      ...statusWith(true, null),
+      capabilities: {
+        ...statusWith(true, null).capabilities,
+        replace: { available: false, reason },
+      },
+    });
+    expect(caps().replace).toEqual({ available: false, reason });
+    status.set({
+      ...statusWith(true, null),
+      capabilities: {
+        ...statusWith(true, null).capabilities,
+        replace: { available: true, reason: null },
+      },
+    });
+    expect(caps().replace).toEqual({ available: true });
   });
 });

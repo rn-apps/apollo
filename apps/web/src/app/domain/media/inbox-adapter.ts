@@ -8,14 +8,19 @@ import {
   inboxEdit,
   InboxPlanOut,
   inboxProbe,
+  inboxReplace,
   inboxTrim,
   JobSubmitted,
   PlanOut,
+  ReplacePlanOut,
 } from '../../api/client';
 import { LiveState } from '../../core/live/live-state';
 import {
   camel,
+  candidateQuality,
   NOT_AVAILABLE_YET,
+  replaceBody,
+  toReplaceOutcome,
   toTagValue,
   unavailable,
 } from './adapter-common';
@@ -42,22 +47,13 @@ import {
 import { toInboxPlan, toPlan } from './plan';
 
 /** The operations with no inbox route. */
-const PENDING: MediaOp[] = ['replace', 'check'];
+const PENDING: MediaOp[] = ['check'];
 
-// The tag and artwork routes need no server capability; trim adds its own.
-const CAPABILITIES: Omit<Capabilities, 'trim'> = {
+// The tag and artwork routes need no server capability; trim and replace add theirs.
+const CAPABILITIES: Omit<Capabilities, 'trim' | 'replace'> = {
   ...(Object.fromEntries(
-    PENDING.map((op) => [
-      op,
-      {
-        available: false,
-        reason:
-          op === 'replace'
-            ? 'Replace works on library tracks only'
-            : NOT_AVAILABLE_YET,
-      },
-    ]),
-  ) as Capabilities),
+    PENDING.map((op) => [op, { available: false, reason: NOT_AVAILABLE_YET }]),
+  ) as Pick<Capabilities, 'check'>),
   tags: { available: true },
   clean: { available: true },
   artwork: { available: true },
@@ -120,6 +116,7 @@ export class InboxMediaAdapter implements MediaAdapter {
   private readonly caps = computed<Capabilities>(() => ({
     ...CAPABILITIES,
     trim: serverCapability(this.live.status(), ['trim']),
+    replace: serverCapability(this.live.status(), ['replace']),
   }));
 
   readonly artworkFromUrl = signal<Capability>({
@@ -203,9 +200,16 @@ export class InboxMediaAdapter implements MediaAdapter {
     return this.caps;
   }
 
-  probe(t: MediaTarget, s: ReplaceSource): Observable<MediaQuality>;
-  probe(): Observable<MediaQuality> {
-    return unavailable();
+  probe(target: MediaTarget, source: ReplaceSource): Observable<MediaQuality> {
+    const path = pathOf(target);
+    return defer(() =>
+      from(
+        inboxReplace({
+          body: { path, ...replaceBody({ ...source, force: true }, true) },
+          throwOnError: true,
+        }),
+      ).pipe(map((res) => candidateQuality(res.data as ReplacePlanOut))),
+    );
   }
 
   saveTags(t: MediaTarget, c: TagValues, dryRun: true): Observable<Plan>;
@@ -309,7 +313,20 @@ export class InboxMediaAdapter implements MediaAdapter {
     dryRun: false,
     token: string,
   ): Observable<ApplyResult>;
-  replace(): Observable<Plan | ApplyResult> {
-    return unavailable();
+  replace(
+    target: MediaTarget,
+    source: ReplaceSource,
+    dryRun: boolean,
+    token?: string,
+  ): Observable<Plan | ApplyResult> {
+    const path = pathOf(target);
+    return defer(() =>
+      from(
+        inboxReplace({
+          body: { path, ...replaceBody(source, dryRun, token) },
+          throwOnError: true,
+        }),
+      ).pipe(map((res) => toReplaceOutcome(res.data, dryRun))),
+    );
   }
 }

@@ -43,6 +43,7 @@ import {
   defer,
   firstValueFrom,
   map,
+  Observable,
   of,
   startWith,
   Subject,
@@ -567,11 +568,27 @@ export class MediaEditorPanel {
       switchMap(({ target: t }) =>
         t.kind === 'album' || t.kind === 'artist'
           ? of(null)
-          : concat(of(null), this.data.adapters[t.kind].load(t)),
+          : concat(of(null), this.load(t)),
       ),
     ),
     { initialValue: null },
   );
+
+  /**
+   * A staged file that a job replaced has another path, as its extension
+   * follows the new file, so its drawer closes.
+   */
+  private load(target: MediaTarget): Observable<MediaItem | null> {
+    const loaded = this.data.adapters[target.kind].load(target);
+    if (this.jobTarget() !== encodeTarget(target)) return loaded;
+    return loaded.pipe(
+      catchError((error: unknown) => {
+        if (target.kind !== 'inbox') throw error;
+        this.ref.close();
+        return of(null);
+      }),
+    );
+  }
 
   /** The open album; null for anything else. */
   protected readonly album = toSignal(

@@ -7,6 +7,8 @@ import {
   cleanTagsCreate,
   JobSubmitted,
   PlanOut,
+  replaceCreate,
+  ReplacePlanOut,
   tracksCheck,
   tracksGet,
   tracksPatch,
@@ -15,9 +17,10 @@ import {
 import { LiveState } from '../../core/live/live-state';
 import {
   camel,
-  NOT_AVAILABLE_YET,
+  candidateQuality,
+  replaceBody,
+  toReplaceOutcome,
   toTagValue,
-  unavailable,
 } from './adapter-common';
 import { trackArtworkUrl } from './artwork';
 import { artworkUrlCapability, mediaCapabilities } from './capabilities';
@@ -30,7 +33,6 @@ import {
   Capability,
   MediaAdapter,
   MediaItem,
-  MediaOp,
   MediaQuality,
   MediaTarget,
   Plan,
@@ -40,11 +42,6 @@ import {
 } from './media';
 import { toPlan } from './plan';
 import { TagsFromPath } from './tags-from-path';
-
-export { NOT_AVAILABLE_YET };
-
-/** The operations with no track route yet. */
-const PENDING: MediaOp[] = ['replace'];
 
 const notATrack = <T>(): Observable<T> =>
   throwError(() => new Error('Songs opens library tracks only'));
@@ -59,24 +56,9 @@ export class TrackMediaAdapter implements MediaAdapter {
   private readonly fields = inject(TrackFields);
   private readonly live = inject(LiveState);
   private readonly pathTags = inject(TagsFromPath);
-  private readonly caps = computed<Capabilities>(() => {
-    const { tags, clean, artwork, trim, check } = mediaCapabilities(
-      this.live.status(),
-    );
-    return {
-      ...(Object.fromEntries(
-        PENDING.map((op) => [
-          op,
-          { available: false, reason: NOT_AVAILABLE_YET },
-        ]),
-      ) as Capabilities),
-      tags,
-      clean,
-      artwork,
-      trim,
-      check,
-    };
-  });
+  private readonly caps = computed<Capabilities>(() =>
+    mediaCapabilities(this.live.status()),
+  );
 
   readonly artworkFromUrl = computed(() =>
     artworkUrlCapability(this.live.status()),
@@ -162,9 +144,17 @@ export class TrackMediaAdapter implements MediaAdapter {
     return this.caps;
   }
 
-  probe(t: MediaTarget, s: ReplaceSource): Observable<MediaQuality>;
-  probe(): Observable<MediaQuality> {
-    return unavailable();
+  probe(target: MediaTarget, source: ReplaceSource): Observable<MediaQuality> {
+    return defer(() => {
+      if (target.kind !== 'track') return notATrack<MediaQuality>();
+      return from(
+        replaceCreate({
+          path: { track_id: target.id },
+          body: replaceBody({ ...source, force: true }, true),
+          throwOnError: true,
+        }),
+      ).pipe(map((res) => candidateQuality(res.data as ReplacePlanOut)));
+    });
   }
 
   saveTags(t: MediaTarget, c: TagValues, dryRun: true): Observable<Plan>;
@@ -279,7 +269,21 @@ export class TrackMediaAdapter implements MediaAdapter {
     dryRun: false,
     token: string,
   ): Observable<ApplyResult>;
-  replace(): Observable<Plan | ApplyResult> {
-    return unavailable();
+  replace(
+    target: MediaTarget,
+    source: ReplaceSource,
+    dryRun: boolean,
+    token?: string,
+  ): Observable<Plan | ApplyResult> {
+    return defer(() => {
+      if (target.kind !== 'track') return notATrack<Plan | ApplyResult>();
+      return from(
+        replaceCreate({
+          path: { track_id: target.id },
+          body: replaceBody(source, dryRun, token),
+          throwOnError: true,
+        }),
+      ).pipe(map((res) => toReplaceOutcome(res.data, dryRun)));
+    });
   }
 }

@@ -10,6 +10,7 @@ import type { CheckOut, InboxPlanOut } from '../../api/client';
 import { provideApiClient } from '../../core/api-client';
 import type { StatusFrame } from '../../core/live/frames';
 import { LiveState } from '../../core/live/live-state';
+import { WAITING_FOR_API } from './capabilities';
 import { InboxMediaAdapter } from './inbox-adapter';
 import { MediaItem, MediaTarget } from './media';
 
@@ -205,12 +206,7 @@ describe('inbox adapter', () => {
       available: false,
       reason: 'Not available yet',
     });
-    const source = { path: '/x' };
-    const calls: Observable<unknown>[] = [
-      adapter.probe(target, source),
-      adapter.tagsFromPath(target, true),
-      adapter.replace(target, source, true),
-    ];
+    const calls: Observable<unknown>[] = [adapter.tagsFromPath(target, true)];
     for (const call of calls) {
       await expect(firstValueFrom(call)).rejects.toThrow('Not available yet');
     }
@@ -363,7 +359,7 @@ describe('inbox adapter', () => {
     const caps = adapter.capabilities(target)();
     expect(caps.replace).toEqual({
       available: false,
-      reason: 'Replace works on library tracks only',
+      reason: WAITING_FOR_API,
     });
     expect(caps.tags).toEqual({ available: true });
     expect(caps.clean).toEqual({ available: true });
@@ -438,5 +434,85 @@ describe('inbox adapter', () => {
       capabilities: { trim: off },
     });
     expect(caps().trim).toEqual(off);
+  });
+
+  it('S10.2.2: inbox', async () => {
+    const { http, adapter } = await create();
+    const out = {
+      affected: 1,
+      truncated: false,
+      planToken: 'tok',
+      refusals: [],
+      candidate: null,
+      items: [
+        { id: 0, path: PATH, before: { length: 200 }, after: { length: 170 } },
+      ],
+    };
+    const sources = [
+      [{ path: '/in/x.flac' }, { sourcePath: '/in/x.flac' }],
+      [{ url: 'https://host/x' }, { sourceUrl: 'https://host/x' }],
+    ] as const;
+    for (const [source, sent] of sources) {
+      const preview = firstValueFrom(adapter.replace(target, source, true));
+      await tick();
+      const dry = http.expectOne('/v1/inbox/replace');
+      expect(dry.request.method).toBe('POST');
+      expect(dry.request.body).toEqual({
+        path: PATH,
+        ...sent,
+        force: false,
+        dryRun: true,
+      });
+      dry.flush(out);
+      expect((await preview).items[0].target).toEqual(target);
+
+      const applied = firstValueFrom(
+        adapter.replace(target, { ...source, force: true }, false, 'tok'),
+      );
+      await tick();
+      const apply = http.expectOne('/v1/inbox/replace');
+      expect(apply.request.body).toEqual({
+        path: PATH,
+        ...sent,
+        force: true,
+        dryRun: false,
+        planToken: 'tok',
+      });
+      apply.flush({ jobId: 'j1' });
+      expect(await applied).toEqual({ jobId: 'j1' });
+    }
+
+    const quality = firstValueFrom(
+      adapter.probe(target, { path: '/in/x.flac' }),
+    );
+    await tick();
+    const probe = http.expectOne('/v1/inbox/replace');
+    expect(probe.request.body).toEqual({
+      path: PATH,
+      sourcePath: '/in/x.flac',
+      force: true,
+      dryRun: true,
+    });
+    probe.flush(out);
+    expect(await quality).toEqual({
+      format: '',
+      bitrateKbps: null,
+      sampleRateHz: null,
+    });
+
+    const caps = adapter.capabilities(target);
+    const reason = 'No ffprobe';
+    const replace = (available: boolean, why: string | null): StatusFrame => ({
+      worker: { state: 'running', held: 0 },
+      capabilities: {
+        library_mutation: { available: false, reason: 'iCloud' },
+        replace: { available, reason: why },
+      },
+    });
+    status.set(replace(false, reason));
+    expect(caps().replace).toEqual({ available: false, reason });
+    status.set(replace(true, null));
+    expect(caps().replace).toEqual({ available: true });
+    http.verify();
   });
 });

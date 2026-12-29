@@ -44,7 +44,9 @@ function cells(q: MediaQuality): string[] {
   imports: [RnfButton, RnfControl, RnfField, RnfStateBlock, RnfStateHeading],
   template: `
     <div class="flex flex-col gap-2">
-      <rnf-field label="Source path or URL">
+      <rnf-field
+        label="Source path or URL"
+        hint="A path on this computer, a file name in the inbox, or a URL. The current file goes to trash.">
         <input
           rnfControl
           [value]="text()"
@@ -69,6 +71,9 @@ function cells(q: MediaQuality): string[] {
             <p>{{ message(result.error) }}</p>
           </rnf-state-block>
         } @else {
+          @if ('url' in result.source) {
+            <p>A URL is downloaded and checked when you replace.</p>
+          }
           <table class="self-start text-left">
             <thead>
               <tr>
@@ -87,13 +92,22 @@ function cells(q: MediaQuality): string[] {
               }
             </tbody>
           </table>
+          <rnf-field
+            label="Allow mismatch / downgrade"
+            title="Allows a duration mismatch or lower-quality replacement">
+            <input
+              type="checkbox"
+              [checked]="force()"
+              [disabled]="disabled()"
+              (change)="force.set($any($event.target).checked)" />
+          </rnf-field>
           <button
             type="button"
             rnfButton
             variant="primary"
             class="self-start"
             [disabled]="disabled()"
-            (click)="replaced.emit(result.source)">
+            (click)="replace(result.source)">
             Replace
           </button>
         }
@@ -114,6 +128,12 @@ export class MediaReplaceForm {
   private readonly source = linkedSignal<MediaItem, ReplaceSource | null>({
     source: this.item,
     computation: () => null,
+  });
+
+  /** Whether to replace despite a mismatch; a new source drops it. */
+  protected readonly force = linkedSignal({
+    source: this.source,
+    computation: () => false,
   });
 
   private readonly answer = toSignal(
@@ -151,6 +171,10 @@ export class MediaReplaceForm {
     this.source.set(
       /^https?:\/\//i.test(value) ? { url: value } : { path: value },
     );
+  }
+
+  protected replace(source: ReplaceSource): void {
+    this.replaced.emit(this.force() ? { ...source, force: true } : source);
   }
 
   protected rows(
