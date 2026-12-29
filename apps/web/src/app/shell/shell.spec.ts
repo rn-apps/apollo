@@ -154,4 +154,65 @@ describe('shell', () => {
       ).toEqual(BUILT_SECTIONS.flatMap((s) => s.items.map((i) => i.icon)));
     });
   });
+
+  it('S2.8.7: full width', () => {
+    for (const width of [1280, 1000]) {
+      TestBed.resetTestingModule();
+      TestBed.configureTestingModule({
+        providers: [
+          provideRouter([]),
+          provideRnfToasts({ closeLabel: 'Dismiss' }),
+        ],
+      });
+      const el = render(width);
+      const root = el.querySelector('[data-layout]')!;
+      const footer = el.querySelector('app-bottom-bar')!;
+      const body = el.querySelector('[data-testid="shell-body"]')!;
+      expect(footer.parentElement).toBe(root);
+      expect(
+        body.compareDocumentPosition(footer) & Node.DOCUMENT_POSITION_FOLLOWING,
+      ).toBeTruthy();
+      expect(body.querySelector('app-rail')).not.toBeNull();
+      expect(body.querySelector('main')).not.toBeNull();
+      expect(body.contains(footer)).toBe(false);
+      expect(el.querySelector('aside')!.classList).not.toContain('h-dvh');
+    }
+  });
+
+  it('S2.8.7: above the tab bar', () => {
+    const el = render(390);
+    const order = [
+      'main',
+      '[data-testid="menu-button"]',
+      'app-bottom-bar',
+      '[data-testid="tab-bar"]',
+    ].map((selector) => el.querySelector(selector)!);
+    for (let i = 1; i < order.length; i++) {
+      expect(
+        order[i - 1].compareDocumentPosition(order[i]) &
+          Node.DOCUMENT_POSITION_FOLLOWING,
+      ).toBeTruthy();
+    }
+  });
+
+  it('S2.8.7: one player', () => {
+    const resize = (width: number) => {
+      Object.defineProperty(window, 'innerWidth', {
+        configurable: true,
+        value: width,
+      });
+      window.dispatchEvent(new Event('resize'));
+    };
+    resize(1280);
+    const fixture = TestBed.createComponent(Shell);
+    fixture.detectChanges();
+    const el = fixture.nativeElement as HTMLElement;
+    const audio = el.querySelector('audio');
+    expect(audio).not.toBeNull();
+    for (const width of [1000, 390, 1280]) {
+      resize(width);
+      fixture.detectChanges();
+      expect(el.querySelector('audio')).toBe(audio);
+    }
+  });
 });
