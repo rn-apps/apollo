@@ -44,7 +44,8 @@ creates every table below.
 
 There is no `saved_search` table ([ADR-0015](../adr/ADR-0015.md)). `AuditOp`
 values are `tag_write`, `file_move`, `file_replace`, `item_add`, `item_remove`,
-`inbox_promote`, `export`, `playlist_write` and `annotation_write`.
+`inbox_promote`, `export`, `playlist_write`, `annotation_write`, `prune` and
+`empty_trash`.
 
 A `playlist_write` entry names `playlist:<id>` as its path and holds partial
 rows in `tags_before` and `tags_after`: only the changed keys among `name`,
@@ -123,3 +124,15 @@ Pruning history deletes audit batches older than a TTL (default 90 days, run
 manually) together with their trash backups in one transaction. Emptying trash
 removes only payloads no audit entry references. Both are audited
 ([ADR-0009](../adr/ADR-0009.md)).
+
+- Prune takes whole batches whose newest entry is older than the cut-off. A
+  backup is deleted only when no kept entry refers to it. A batch with a
+  `pending` or `failed` entry is kept and reported.
+- The entries are removed in one database transaction first, then the files; a
+  file left behind by a crash becomes an orphan.
+- Empty trash keeps a file that any entry refers to, and the whole folder of a
+  batch with a `pending` or `failed` entry.
+- A symlink is removed as a link and never followed. Neither runs when the trash
+  folder is a link or overlaps the library, and apply is refused while a job
+  runs.
+- Neither can be undone.

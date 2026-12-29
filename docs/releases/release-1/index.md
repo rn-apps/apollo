@@ -110,7 +110,7 @@ release is cut.
 | [F14.2 — Batch undo](../../specs/epics/E11-E20/E14-audit-and-maintenance/F14.2-batch-undo.md) | E14 | Closed |
 | [F14.3 — History page](../../specs/epics/E11-E20/E14-audit-and-maintenance/F14.3-history-page.md) | E14 | New |
 | [F14.4 — Maintenance page](../../specs/epics/E11-E20/E14-audit-and-maintenance/F14.4-maintenance-page.md) | E14 | Active |
-| [F14.5 — Prune and empty trash](../../specs/epics/E11-E20/E14-audit-and-maintenance/F14.5-prune-and-empty-trash.md) | E14 | New |
+| [F14.5 — Prune and empty trash](../../specs/epics/E11-E20/E14-audit-and-maintenance/F14.5-prune-and-empty-trash.md) | E14 | Active |
 | [F15.1 — Acceptance gates on a copy](../../specs/epics/E11-E20/E15-acceptance-and-cutover/F15.1-gates-on-a-copy.md) | E15 | Active |
 | [F15.2 — Gates on the real library](../../specs/epics/E11-E20/E15-acceptance-and-cutover/F15.2-gates-on-the-real-library.md) | E15 | New |
 | [F15.3 — Daily use and retiring the old repo](../../specs/epics/E11-E20/E15-acceptance-and-cutover/F15.3-daily-use-and-retire.md) | E15 | New |

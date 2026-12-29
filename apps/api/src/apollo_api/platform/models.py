@@ -61,6 +61,10 @@ class AuditOp(enum.StrEnum):
     PLAYLIST_WRITE = "playlist_write"
     #: One artist or album annotation row replaced; both rows are recorded whole.
     ANNOTATION_WRITE = "annotation_write"
+    #: Old history and its backups deleted; not undoable.
+    PRUNE = "prune"
+    #: Unreferenced trash files deleted; not undoable.
+    EMPTY_TRASH = "empty_trash"
 
 
 class AuditState(enum.StrEnum):

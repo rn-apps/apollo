@@ -28,7 +28,7 @@ Paths are relative to `/v1`. Deprecated routes of the old app (`/searches*`,
 | Events | `GET /events` ([Jobs and events](jobs-and-events.md#the-event-stream)) |
 | Playlists | `GET`, `POST /playlists`; `GET`, `PATCH`, `DELETE /playlists/{id}`; `GET /playlists/{id}/tracks`; `POST /playlists/{id}/tracks` and `/tracks/remove`; `POST /playlists/{id}/export`; writes are dry-run first |
 | Apple Music | `GET /apple/status`, `GET /apple/stats` (paged), `GET /apple/reconcile`, `POST /apple/import-stats`, `POST /apple/import-playlists`, `POST /apple/push-playlist` |
-| Audit and maintenance | `GET /audit`, `GET /audit/batches`, `POST /audit/batches/{id}/undo`; `GET /maintenance`, `GET /maintenance/config`, `GET /maintenance/logs/{name}`, `POST /maintenance/caches/rebuild`; prune history and empty trash (new) |
+| Audit and maintenance | `GET /audit`, `GET /audit/batches`, `POST /audit/batches/{id}/undo`; `GET /maintenance`, `GET /maintenance/config`, `GET /maintenance/logs/{name}`, `POST /maintenance/caches/rebuild`; `POST /maintenance/history/prune`, `POST /maintenance/trash/empty` |
 | System | `GET /status`, `POST /status/refresh`, `GET /dashboard`, `GET`, `PATCH /settings` |
 
 `GET /audit` filters by `batchId` and `itemId`, and `GET /audit/batches` by

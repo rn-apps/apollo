@@ -24,7 +24,7 @@ from apollo_api.workflows.annotation_rows import (
     label,
     load_row,
 )
-from apollo_api.workflows.audit import EXPORT_UNDO_REFUSED
+from apollo_api.workflows.audit import CLEANUP_UNDO_REFUSED, EXPORT_UNDO_REFUSED
 from apollo_api.workflows.inbox import read_tags
 from apollo_api.workflows.plans import PlanItemOut, RefusalOut, Relocation, TargetState
 from apollo_api.workflows.playlists import titles
@@ -32,9 +32,15 @@ from apollo_api.workflows.playlists import titles
 CHANGED_SINCE: Final = "changed-since"
 NOT_UNDOABLE: Final = "not-undoable"
 
-#: Ops that, with no item id, act on a staged file and not on the library.
+#: Ops that, with no item id, do not act on the library (a staged file, or a cleanup).
 _STAGED_OPS: Final = frozenset(
-    {AuditOp.TAG_WRITE, AuditOp.FILE_REPLACE, AuditOp.ITEM_REMOVE}
+    {
+        AuditOp.TAG_WRITE,
+        AuditOp.FILE_REPLACE,
+        AuditOp.ITEM_REMOVE,
+        AuditOp.PRUNE,
+        AuditOp.EMPTY_TRASH,
+    }
 )
 
 #: Ops whose `path_after` is a file on disk that must still exist.
@@ -95,6 +101,8 @@ def _refusal(
     op = entry.op
     if op == AuditOp.EXPORT:
         return NOT_UNDOABLE, EXPORT_UNDO_REFUSED
+    if op in (AuditOp.PRUNE, AuditOp.EMPTY_TRASH):
+        return NOT_UNDOABLE, CLEANUP_UNDO_REFUSED
     if op in _FILE_OPS and (path is None or not Path(path).exists()):
         return CHANGED_SINCE, f"{path} no longer exists"
     if op == AuditOp.ITEM_REMOVE:

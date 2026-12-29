@@ -16,7 +16,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from apollo_api.platform.models import AuditEntry, AuditOp, AuditState
 
 #: Operations no entry of which can be undone.
-NOT_UNDOABLE_OPS: Final = frozenset[AuditOp]()
+NOT_UNDOABLE_OPS: Final = frozenset({AuditOp.PRUNE, AuditOp.EMPTY_TRASH})
 
 _NEWEST_FIRST: Final = (OrderField("createdAt", descending=True),)
 

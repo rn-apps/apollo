@@ -634,7 +634,7 @@ export type AuditJobOut = {
  *
  * Mutation categories with operation-specific undo behavior.
  */
-export type AuditOp = 'tag_write' | 'file_move' | 'file_replace' | 'item_add' | 'item_remove' | 'inbox_promote' | 'export' | 'playlist_write' | 'annotation_write';
+export type AuditOp = 'tag_write' | 'file_move' | 'file_replace' | 'item_add' | 'item_remove' | 'inbox_promote' | 'export' | 'playlist_write' | 'annotation_write' | 'prune' | 'empty_trash';
 
 /**
  * AuditState
@@ -898,6 +898,30 @@ export type CleanTagsIn = {
 };
 
 /**
+ * CleanupOut
+ *
+ * What a cleanup removed, and how many files it could not.
+ */
+export type CleanupOut = {
+    /**
+     * Batchid
+     */
+    batchId: string;
+    /**
+     * Bytes
+     */
+    bytes: number;
+    /**
+     * Failed
+     */
+    failed: number;
+    /**
+     * Files
+     */
+    files: number;
+};
+
+/**
  * CommonTagOut
  *
  * One field over a selection; `value` is set only when `uniform`.
@@ -1009,6 +1033,22 @@ export type DeleteOp = {
      * Op
      */
     op: 'delete';
+};
+
+/**
+ * EmptyTrashIn
+ *
+ * Empty the trash of unreferenced files; a dry run unless `dry_run` is false.
+ */
+export type EmptyTrashIn = {
+    /**
+     * Dryrun
+     */
+    dryRun?: boolean;
+    /**
+     * Plantoken
+     */
+    planToken?: string | null;
 };
 
 /**
@@ -2882,6 +2922,26 @@ export type ProposedFieldOut = {
      */
     field: string;
     proposed: TagValue;
+};
+
+/**
+ * PruneIn
+ *
+ * The age past which history is pruned; a dry run unless `dry_run` is false.
+ */
+export type PruneIn = {
+    /**
+     * Dryrun
+     */
+    dryRun?: boolean;
+    /**
+     * Olderthandays
+     */
+    olderThanDays?: number;
+    /**
+     * Plantoken
+     */
+    planToken?: string | null;
 };
 
 /**
@@ -8310,6 +8370,85 @@ export type MaintenanceConfigGetResponses = {
 
 export type MaintenanceConfigGetResponse = MaintenanceConfigGetResponses[keyof MaintenanceConfigGetResponses];
 
+export type HistoryPruneData = {
+    body: PruneIn;
+    path?: never;
+    query?: never;
+    url: '/v1/maintenance/history/prune';
+};
+
+export type HistoryPruneErrors = {
+    /**
+     * Bad Request
+     */
+    400: ProblemDetail;
+    /**
+     * Unauthorized
+     */
+    401: ProblemDetail;
+    /**
+     * Forbidden
+     */
+    403: ProblemDetail;
+    /**
+     * Not Found
+     */
+    404: ProblemDetail;
+    /**
+     * Conflict
+     */
+    409: ProblemDetail;
+    /**
+     * Precondition Failed
+     */
+    412: ProblemDetail;
+    /**
+     * Content Too Large
+     */
+    413: ProblemDetail;
+    /**
+     * Unsupported Media Type
+     */
+    415: ProblemDetail;
+    /**
+     * Unprocessable Content
+     */
+    422: ProblemDetail;
+    /**
+     * Precondition Required
+     */
+    428: ProblemDetail;
+    /**
+     * Too Many Requests
+     */
+    429: ProblemDetail;
+    /**
+     * Internal Server Error
+     */
+    500: ProblemDetail;
+    /**
+     * Bad Gateway
+     */
+    502: ProblemDetail;
+    /**
+     * Service Unavailable
+     */
+    503: ProblemDetail;
+};
+
+export type HistoryPruneError = HistoryPruneErrors[keyof HistoryPruneErrors];
+
+export type HistoryPruneResponses = {
+    /**
+     * Response Historyprune
+     *
+     * Successful Response
+     */
+    200: PlanOut | CleanupOut;
+};
+
+export type HistoryPruneResponse = HistoryPruneResponses[keyof HistoryPruneResponses];
+
 export type MaintenanceLogGetData = {
     body?: never;
     path: {
@@ -8396,6 +8535,85 @@ export type MaintenanceLogGetResponses = {
 };
 
 export type MaintenanceLogGetResponse = MaintenanceLogGetResponses[keyof MaintenanceLogGetResponses];
+
+export type TrashEmptyData = {
+    body: EmptyTrashIn;
+    path?: never;
+    query?: never;
+    url: '/v1/maintenance/trash/empty';
+};
+
+export type TrashEmptyErrors = {
+    /**
+     * Bad Request
+     */
+    400: ProblemDetail;
+    /**
+     * Unauthorized
+     */
+    401: ProblemDetail;
+    /**
+     * Forbidden
+     */
+    403: ProblemDetail;
+    /**
+     * Not Found
+     */
+    404: ProblemDetail;
+    /**
+     * Conflict
+     */
+    409: ProblemDetail;
+    /**
+     * Precondition Failed
+     */
+    412: ProblemDetail;
+    /**
+     * Content Too Large
+     */
+    413: ProblemDetail;
+    /**
+     * Unsupported Media Type
+     */
+    415: ProblemDetail;
+    /**
+     * Unprocessable Content
+     */
+    422: ProblemDetail;
+    /**
+     * Precondition Required
+     */
+    428: ProblemDetail;
+    /**
+     * Too Many Requests
+     */
+    429: ProblemDetail;
+    /**
+     * Internal Server Error
+     */
+    500: ProblemDetail;
+    /**
+     * Bad Gateway
+     */
+    502: ProblemDetail;
+    /**
+     * Service Unavailable
+     */
+    503: ProblemDetail;
+};
+
+export type TrashEmptyError = TrashEmptyErrors[keyof TrashEmptyErrors];
+
+export type TrashEmptyResponses = {
+    /**
+     * Response Trashempty
+     *
+     * Successful Response
+     */
+    200: PlanOut | CleanupOut;
+};
+
+export type TrashEmptyResponse = TrashEmptyResponses[keyof TrashEmptyResponses];
 
 export type PlaylistsListData = {
     body?: never;

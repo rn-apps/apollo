@@ -437,6 +437,14 @@ async def _undo_export(entry: AuditEntry, ctx: UndoContext, step: AuditStep) -> 
     raise UndoRefusedError(EXPORT_UNDO_REFUSED)
 
 
+#: Why a `prune` or `empty_trash` entry is never reversed (ADR-0009).
+CLEANUP_UNDO_REFUSED: Final = "Pruned history and emptied trash cannot be restored"
+
+
+async def _undo_cleanup(entry: AuditEntry, ctx: UndoContext, step: AuditStep) -> None:
+    raise UndoRefusedError(CLEANUP_UNDO_REFUSED)
+
+
 async def _undo_annotation(
     entry: AuditEntry, ctx: UndoContext, step: AuditStep
 ) -> None:
@@ -467,6 +475,8 @@ INVERSES: Final[dict[AuditOp, Inverse]] = {
     AuditOp.PLAYLIST_WRITE: _undo_playlist_write,
     AuditOp.EXPORT: _undo_export,
     AuditOp.ANNOTATION_WRITE: _undo_annotation,
+    AuditOp.PRUNE: _undo_cleanup,
+    AuditOp.EMPTY_TRASH: _undo_cleanup,
 }
 
 
