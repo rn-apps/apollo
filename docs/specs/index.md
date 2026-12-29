@@ -27,11 +27,17 @@ the first checkpoint is assigned to a release.
 
 | Release | Status | Features |
 | -- | -- | -- |
-| [Release 1 — Connected home and backend runtime](../releases/release-1/index.md) | in progress | 35 Active · 1 New · 59 Closed |
+| [Release 1 — Connected home and backend runtime](../releases/release-1/index.md) | in progress | 37 Active · 1 New · 57 Closed |
 
 ## Backlog
 
-Every feature is on a release or Removed.
+Features with no Iteration, by State and epic.
+
+### Deferred
+
+| Epic | Features | Entry criteria |
+| -- | -- | -- |
+| [E12 — Home, status and settings](epics/E11-E20/E12-home-status-settings/index.md) | [F12.6](epics/E11-E20/E12-home-status-settings/F12.6-editable-settings.md) | Per feature; see the epic. |
 
 <!-- END derived board -->
 

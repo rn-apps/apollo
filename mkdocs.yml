@@ -190,6 +190,7 @@ nav:
               - F12.2 — Health and capabilities: specs/epics/E11-E20/E12-home-status-settings/F12.2-health-and-capabilities.md
               - F12.3 — Settings page: specs/epics/E11-E20/E12-home-status-settings/F12.3-settings-page.md
               - F12.5 — Jobs page: specs/epics/E11-E20/E12-home-status-settings/F12.5-jobs-page.md
+              - F12.6 — Editable settings: specs/epics/E11-E20/E12-home-status-settings/F12.6-editable-settings.md
           - E13 — Playlists and Apple Music:
               - specs/epics/E11-E20/E13-playlists-and-apple-music/index.md
               - F13.1 — Static playlists: specs/epics/E11-E20/E13-playlists-and-apple-music/F13.1-static-playlists.md

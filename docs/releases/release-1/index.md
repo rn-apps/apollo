@@ -56,7 +56,7 @@ release is cut.
 | [F4.4 — Job progress](../../specs/epics/E1-E10/E4-shared-domain-components/F4.4-job-progress.md) | E4 | Closed |
 | [F4.5 — Artwork picker](../../specs/epics/E1-E10/E4-shared-domain-components/F4.5-artwork-picker.md) | E4 | Closed |
 | [F4.6 — Facet view](../../specs/epics/E1-E10/E4-shared-domain-components/F4.6-facet-view.md) | E4 | Closed |
-| [F4.7 — Bulk edit panel](../../specs/epics/E1-E10/E4-shared-domain-components/F4.7-bulk-edit-panel.md) | E4 | Closed |
+| [F4.7 — Bulk edit panel](../../specs/epics/E1-E10/E4-shared-domain-components/F4.7-bulk-edit-panel.md) | E4 | Active |
 | [F4.8 — Formatting](../../specs/epics/E1-E10/E4-shared-domain-components/F4.8-formatting.md) | E4 | Closed |
 | [F4.9 — Details panel](../../specs/epics/E1-E10/E4-shared-domain-components/F4.9-details-panel.md) | E4 | Active |
 | [F5.1 — Songs grid](../../specs/epics/E1-E10/E5-library-browse/F5.1-songs-grid.md) | E5 | Active |
@@ -92,7 +92,7 @@ release is cut.
 | [F10.2 — Replace](../../specs/epics/E1-E10/E10-trim-and-replace/F10.2-replace.md) | E10 | Active |
 | [F11.1 — Track checks cache](../../specs/epics/E11-E20/E11-checks-and-relocation/F11.1-track-checks-cache.md) | E11 | Closed |
 | [F11.2 — Errors page](../../specs/epics/E11-E20/E11-checks-and-relocation/F11.2-errors-page.md) | E11 | Active |
-| [F11.3 — Recheck](../../specs/epics/E11-E20/E11-checks-and-relocation/F11.3-recheck.md) | E11 | Closed |
+| [F11.3 — Recheck](../../specs/epics/E11-E20/E11-checks-and-relocation/F11.3-recheck.md) | E11 | Active |
 | [F11.4 — Update tags from path](../../specs/epics/E11-E20/E11-checks-and-relocation/F11.4-update-tags-from-path.md) | E11 | Closed |
 | [F11.5 — Relocate plan and apply](../../specs/epics/E11-E20/E11-checks-and-relocation/F11.5-relocate-plan-apply.md) | E11 | Active |
 | [F12.1 — Home dashboard](../../specs/epics/E11-E20/E12-home-status-settings/F12.1-home-dashboard.md) | E12 | Active |
