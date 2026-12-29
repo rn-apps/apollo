@@ -59,6 +59,12 @@ export const appRoutes: Route[] = [
       import('./features/inbox/promote-page').then((m) => m.PromotePage),
   },
   {
+    path: 'inbox/parse',
+    providers: inboxEditorProviders(),
+    loadComponent: () =>
+      import('./features/inbox/parse-page').then((m) => m.ParsePage),
+  },
+  {
     path: 'errors',
     providers: [...trackEditorProviders(), provideCheckedDetails()],
     loadComponent: () =>

@@ -104,7 +104,7 @@ lazy-loaded from `features/<screen>`.
 | `/searches` | search: a query box over the track workspace |
 | `/playlists`, `/playlists/:id` | playlists, playlist detail |
 | `/errors` | rule filters, the workspace, the drawer's checks and recheck, update tags from path, relocate |
-| `/inbox` | staged media, parse, promote and proposal review, download |
+| `/inbox` | staged media, download, parse tags and promote |
 | `/jobs`, `/jobs/:id` | job list and detail |
 | `/history` | audit batches and undo |
 | `/apple` | Apple Music import, export and statistics |

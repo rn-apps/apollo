@@ -98,7 +98,13 @@ export class InboxPage {
       variant: 'primary',
       // Promotion needs what a tag write needs: `library_mutation`.
       capability: () => mediaCapabilities(this.live.status()).tags,
-      run: (targets, rows) => this.promote(targets, rows),
+      run: (targets, rows) => this.review('/inbox/promote', targets, rows),
+    },
+    {
+      id: 'parse',
+      label: () => 'Parse tags',
+      capability: () => ({ available: true }),
+      run: (targets, rows) => this.review('/inbox/parse', targets, rows),
     },
     {
       id: 'discard',
@@ -141,8 +147,9 @@ export class InboxPage {
     });
   }
 
-  /** Opens the review on the targets, in list order. */
-  private promote(
+  /** Opens a review page on the targets, in list order. */
+  private review(
+    url: string,
     targets: readonly MediaTarget[],
     rows: readonly MediaRow[],
   ): void {
@@ -154,7 +161,7 @@ export class InboxPage {
       ...listed.filter((path) => selected.includes(path)),
       ...selected.filter((path) => !listed.includes(path)),
     ]);
-    void this.router.navigate(['/inbox/promote']);
+    void this.router.navigate([url]);
   }
 
   protected downloadUrl(): void {
