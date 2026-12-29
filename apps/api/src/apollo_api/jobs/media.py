@@ -14,6 +14,7 @@ from rn_forge.sqlalchemy.jobs import JobContext
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from apollo_api.index.actor import LibraryActor
+from apollo_api.jobs.check import recheck_after
 from apollo_api.jobs.download import report_percent, run_cancellable
 from apollo_api.jobs.notes import progress_note
 from apollo_api.media.ytdlp import YtDlp, YtDlpError
@@ -43,6 +44,7 @@ async def artwork(ctx: JobContext) -> dict[str, Any]:
     upload = Path(ctx.payload["upload"])
     failed: list[dict[str, Any]] = []
     changed = 0
+    touched: list[int] = []
     try:
         data = await asyncio.to_thread(upload.read_bytes)
         async with AuditBatch(sessions, job_id=ctx.job_id) as batch:
@@ -54,6 +56,7 @@ async def artwork(ctx: JobContext) -> dict[str, Any]:
                         partial(plan_item_artwork, item_id=item_id, data=data, url=url)
                     )
                     if item is not None:
+                        touched.append(item_id)
                         error = await apply_item_artwork(
                             batch,
                             item,
@@ -70,6 +73,7 @@ async def artwork(ctx: JobContext) -> dict[str, Any]:
                     failed.append({"id": item_id, "reason": str(exc)})
                 await ctx.progress(done, len(ids), progress_note(done, len(ids)))
     finally:
+        await recheck_after(ctx, touched)
         await asyncio.to_thread(PathUtils.delete, upload)
     return {"batchId": batch.id, "changed": changed, "failed": failed}
 
@@ -130,6 +134,8 @@ async def trim(ctx: JobContext) -> dict[str, Any]:
             )
     finally:
         await asyncio.to_thread(PathUtils.delete, work)
+    if item_id is not None:
+        await recheck_after(ctx, [item_id])
     if error is not None:
         raise JobFailedError("{}", error)
     return {"batchId": batch.id, "path": shown}
@@ -177,6 +183,8 @@ async def replace(ctx: JobContext) -> dict[str, Any]:
                 library=library,
                 runner=runner,
             )
+        if item_id is not None:
+            await recheck_after(ctx, [item_id])
         if error is not None:
             raise JobFailedError("{}", error)
         suffix = source.suffix

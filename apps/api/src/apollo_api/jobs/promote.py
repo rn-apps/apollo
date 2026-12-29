@@ -11,6 +11,7 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from apollo_api.apple.music import MusicApp
 from apollo_api.index.actor import LibraryActor
+from apollo_api.jobs.check import recheck_after
 from apollo_api.jobs.notes import progress_note
 from apollo_api.platform.models import AuditOp
 from apollo_api.platform.settings import get_settings
@@ -32,32 +33,39 @@ async def inbox_promote(ctx: JobContext) -> dict[str, Any]:
     failed: list[dict[str, Any]] = []
     total = len(files)
     promoted = 0
-    async with AuditBatch(sessions, job_id=ctx.job_id) as batch:
-        for done, file in enumerate(files, start=1):
-            await ctx.checkpoint()
-            source = settings.inbox_path / file["path"]
-            destination = Path(file["destination"])
-            async with batch.step(
-                AuditOp.INBOX_PROMOTE,
-                path_before=str(source),
-                path_after=str(destination),
-            ) as step:
-                added = await library.run(
-                    partial(
-                        promote_file,
-                        source=source,
-                        destination=destination,
-                        mtime_ns=file["mtimeNs"],
-                        settings=settings,
-                        music=music,
+    added_ids: list[int] = []
+    try:
+        async with AuditBatch(sessions, job_id=ctx.job_id) as batch:
+            for done, file in enumerate(files, start=1):
+                await ctx.checkpoint()
+                source = settings.inbox_path / file["path"]
+                destination = Path(file["destination"])
+                async with batch.step(
+                    AuditOp.INBOX_PROMOTE,
+                    path_before=str(source),
+                    path_after=str(destination),
+                ) as step:
+                    added = await library.run(
+                        partial(
+                            promote_file,
+                            source=source,
+                            destination=destination,
+                            mtime_ns=file["mtimeNs"],
+                            settings=settings,
+                            music=music,
+                        )
                     )
-                )
-                step.updates["item_id"] = added.item_id
-                if added.music_id is not None:
-                    step.updates["tags_after"] = {"music_persistent_id": added.music_id}
-            if step.error is None:
-                promoted += 1
-            else:
-                failed.append({"path": file["path"], "reason": step.error})
-            await ctx.progress(done, total, progress_note(done, total))
+                    added_ids.append(added.item_id)
+                    step.updates["item_id"] = added.item_id
+                    if added.music_id is not None:
+                        step.updates["tags_after"] = {
+                            "music_persistent_id": added.music_id
+                        }
+                if step.error is None:
+                    promoted += 1
+                else:
+                    failed.append({"path": file["path"], "reason": step.error})
+                await ctx.progress(done, total, progress_note(done, total))
+    finally:
+        await recheck_after(ctx, added_ids)
     return {"batchId": batch.id, "promoted": promoted, "failed": failed}

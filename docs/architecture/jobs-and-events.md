@@ -61,9 +61,10 @@ declares whether it mutates the library, which decides snapshot invalidation
 subprocess, one URL per job, and cancel terminates it. A playlist URL is listed
 first and its entries are downloaded in order inside that job; one failed entry
 does not fail it, and more than 200 entries do. A `scan` also checks the files
-that changed, and a bulk edit, a relocation, a one-track edit and a tag clean
-recheck the tracks they touched; a failed recheck is logged and the change
-stands.
+that changed. Every job or request that changes an indexed track's tags, picture
+or file (bulk edit, relocation, one-track edit, tag clean, artwork, trim,
+replace, undo, promotion) rechecks it before it ends; a failed recheck is logged
+and the change stands.
 
 | Type | Handler module | Mutates library |
 | -- | -- | -- |

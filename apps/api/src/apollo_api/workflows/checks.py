@@ -132,6 +132,21 @@ async def _drop_orphans(
         await session.commit()
 
 
+async def _drop_gone(
+    sessions: async_sessionmaker[AsyncSession],
+    library: LibraryActor,
+    ids: Sequence[int],
+) -> None:
+    """Delete the rows of those ids that left the index."""
+    known = await library.run(lambda lib: {i.id for i in items_by_id(lib, ids)})
+    gone = [item_id for item_id in ids if item_id not in known]
+    if not gone:
+        return
+    async with sessions() as session:
+        await session.execute(delete(TrackCheck).where(TrackCheck.item_id.in_(gone)))
+        await session.commit()
+
+
 async def check_tracks(
     ids: Sequence[int] | None,
     *,
@@ -197,6 +212,7 @@ async def recheck(
             runner=runner,
             settings=settings,
         )
+        await _drop_gone(sessions, library, wanted)
     except Exception as exc:  # noqa: BLE001  # the change already stands
         _LOG.warning("recheck failed | tracks={} | error={}", len(wanted), str(exc))
 

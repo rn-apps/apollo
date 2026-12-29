@@ -11,6 +11,7 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from apollo_api.apple.music import MusicApp
 from apollo_api.index.actor import LibraryActor
+from apollo_api.jobs.check import recheck_after
 from apollo_api.platform.models import AuditEntry
 from apollo_api.platform.settings import get_settings
 from apollo_api.workflows.audit import undo
@@ -42,6 +43,15 @@ async def undo_job(ctx: JobContext) -> dict[str, Any]:
         job_id=ctx.job_id,
         music=cast(MusicApp, ctx.resources["music"]),
     )
+    async with sessions() as session:
+        touched = await session.scalars(
+            select(AuditEntry.item_id).where(
+                AuditEntry.batch_id == result.batch_id,
+                AuditEntry.item_id.is_not(None),
+            )
+        )
+        ids = [item_id for item_id in touched if item_id is not None]
+    await recheck_after(ctx, ids)
     reasons = await _reasons(sessions, result.failed)
     return {
         "batchId": result.batch_id,

@@ -304,6 +304,8 @@ async def _change_artwork(
                 library=library,
                 settings=get_settings(),
             )
+    if item:
+        await _recheck(request, track_id)
     invalidate_all()
     if error is not None:
         raise WriteFailedError("track {} could not be written", track_id)

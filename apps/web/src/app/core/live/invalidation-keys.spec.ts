@@ -36,6 +36,7 @@ describe('job invalidation table', () => {
       'facets',
       'inbox',
       'audit',
+      'errors',
     ]);
   });
 
@@ -45,5 +46,17 @@ describe('job invalidation table', () => {
 
   it('S11.3.2: list follows (bulk edit)', () => {
     expect(JOB_INVALIDATES.bulk_edit).toContain('errors');
+  });
+
+  it('S11.3.3: refreshes errors', () => {
+    for (const type of [
+      'undo',
+      'trim',
+      'replace',
+      'artwork',
+      'inbox_promote',
+    ] as const) {
+      expect(JOB_INVALIDATES[type]).toContain('errors');
+    }
   });
 });
