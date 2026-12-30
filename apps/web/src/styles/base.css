@@ -1,0 +1,225 @@
+@media (max-width: 820px) {
+  :root {
+    --apollo-row-h: 54px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition: none !important;
+    animation: none !important;
+  }
+}
+
+/* ngkit's [rnfControl] only wires ids and ARIA; text inputs get ngkit's input look here. */
+@layer components {
+  /* Text that names no size reads at the app's size, not the browser's 16px. */
+  body {
+    font-size: var(--rnf-text-sm);
+    line-height: 1.5;
+  }
+
+  input[rnfcontrol]:not([type='checkbox'], [type='radio']) {
+    box-sizing: border-box;
+    inline-size: 100%;
+    block-size: var(--rnf-control-md);
+    padding-inline: 0.5rem;
+    border: 1px solid var(--rnf-border-strong);
+    border-radius: var(--rnf-radius-control);
+    background-color: var(--rnf-surface-0);
+    color: var(--rnf-text);
+    font: inherit;
+    font-size: var(--rnf-text-sm);
+  }
+
+  input[rnfcontrol]:focus-visible {
+    outline: 2px solid var(--rnf-focus);
+  }
+
+  rnf-grid {
+    border: 1px solid var(--rnf-border);
+    border-radius: var(--rnf-radius);
+    background-color: var(--rnf-surface-1);
+    overflow: hidden;
+  }
+
+  /* The title carries a row; its other cells and the header step back. */
+  rnf-grid .rnf-grid-header {
+    font-size: var(--rnf-text-xs);
+    font-weight: 500;
+  }
+
+  rnf-grid .rnf-grid-row {
+    color: var(--rnf-text-muted);
+  }
+
+  app-player-bar .rnf-slider-thumb {
+    inline-size: 0.75rem;
+    block-size: 0.75rem;
+  }
+
+  /* The command palette: old apollo's framed panel, a bottom sheet in the tabs layout. */
+  rnf-command-palette-dialog.rnf-command-palette-dialog {
+    --palette-grab: 0px;
+    position: relative;
+    max-block-size: min(38rem, 100dvh - 2rem);
+    border: 1px solid
+      color-mix(in srgb, var(--rnf-accent) 38%, var(--rnf-border));
+    background-color: var(--rnf-surface-1);
+    overflow: hidden;
+  }
+
+  rnf-command-palette-dialog.rnf-command-palette-dialog::after {
+    content: 'query' / '';
+    position: absolute;
+    inset-block-start: calc(var(--palette-grab) + 0.625rem);
+    inset-inline-start: 0.75rem;
+    padding: 0 0.4375rem;
+    border-radius: 4px;
+    background-color: var(--apollo-nav-active-bg);
+    color: var(--rnf-accent);
+    font: 0.6875rem/1.25rem var(--rnf-font-data);
+    pointer-events: none;
+  }
+
+  rnf-command-palette-dialog .rnf-command-palette-input {
+    block-size: 2.5rem;
+    padding-inline-start: 4.25rem;
+    font-family: var(--rnf-font-data);
+  }
+
+  /* The field is the dialog's only tab stop, so its accent line replaces the ring. */
+  rnf-command-palette-dialog .rnf-command-palette-input:focus-visible {
+    outline: none;
+    border-block-end-color: var(--rnf-accent);
+  }
+
+  rnf-command-palette-dialog
+    .rnf-command-palette-group
+    + .rnf-command-palette-group {
+    margin-block-start: 0.25rem;
+    border-block-start: 1px solid var(--rnf-border);
+  }
+
+  /* The rail's section headings, so a heading never reads as a link. */
+  rnf-command-palette-dialog .rnf-command-palette-group-label {
+    color: var(--rnf-text-subtle);
+    font-size: 0.625rem;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+  }
+
+  rnf-command-palette-dialog .rnf-command-palette-option[data-active='true'] {
+    background-color: var(--apollo-nav-active-bg);
+    color: var(--rnf-accent);
+  }
+
+  rnf-command-palette-dialog .rnf-command-palette-option > svg {
+    color: var(--rnf-text-subtle);
+  }
+
+  rnf-command-palette-dialog
+    .rnf-command-palette-option[data-active='true']
+    > svg {
+    color: inherit;
+  }
+
+  /* Hover is fainter than the active row, which is the one Enter runs. */
+  @media (hover: hover) {
+    rnf-command-palette-dialog .rnf-command-palette-option:hover {
+      color: var(--rnf-accent);
+    }
+
+    rnf-command-palette-dialog
+      .rnf-command-palette-option:not([data-active='true']):hover {
+      background-color: color-mix(in srgb, var(--rnf-accent) 7%, transparent);
+    }
+
+    rnf-command-palette-dialog .rnf-command-palette-option:hover > svg {
+      color: inherit;
+    }
+  }
+
+  @media (width < 820px) {
+    .cdk-overlay-pane:has(rnf-command-palette-dialog) {
+      align-self: flex-end;
+    }
+
+    rnf-command-palette-dialog.rnf-command-palette-dialog {
+      --palette-grab: 0.8125rem;
+      inline-size: 100vw;
+      block-size: auto;
+      max-block-size: min(72dvh, 38rem);
+      padding-block-end: env(safe-area-inset-bottom);
+      border-width: 1px 0 0;
+      border-radius: 22px 22px 0 0;
+    }
+
+    rnf-command-palette-dialog.rnf-command-palette-dialog::before {
+      content: '';
+      flex: none;
+      align-self: center;
+      inline-size: 2.375rem;
+      block-size: 0.25rem;
+      margin-block-start: 0.5625rem;
+      border-radius: var(--rnf-radius-pill);
+      background-color: var(--rnf-border-strong);
+    }
+
+    /* iOS zooms the page when a focused input is below 16px. */
+    rnf-command-palette-dialog .rnf-command-palette-input {
+      font-size: 1rem;
+    }
+
+    rnf-command-palette-dialog .rnf-command-palette-option {
+      min-block-size: 2.625rem;
+    }
+  }
+
+  /* The grid's look for a short, static table. */
+  .apollo-table {
+    inline-size: 100%;
+    border-collapse: collapse;
+    font-size: var(--rnf-text-sm);
+    text-align: start;
+  }
+
+  .apollo-table th,
+  .apollo-table td {
+    block-size: var(--rnf-grid-row-height);
+    padding: 0.25rem 1rem;
+    text-align: start;
+    font-weight: 400;
+    overflow-wrap: anywhere;
+  }
+
+  .apollo-table thead th {
+    background-color: var(--rnf-grid-header-bg);
+    color: var(--rnf-text-muted);
+    font-weight: 600;
+    border-block-end: 1px solid var(--rnf-border-strong);
+  }
+
+  .apollo-table tbody tr + tr {
+    border-block-start: 1px solid var(--rnf-border);
+  }
+
+  .apollo-table tbody tr:hover {
+    background-color: var(--rnf-grid-row-hover);
+  }
+
+  .apollo-table th:first-child,
+  .apollo-table td:first-child {
+    inline-size: 30%;
+  }
+}
+
+/* Unlayered: the CDK adds its own layer at run time, after every layer here. */
+.cdk-global-overlay-wrapper:has(rnf-command-palette-dialog)
+  > .cdk-overlay-backdrop {
+  background: var(--apollo-scrim);
+  backdrop-filter: blur(2px);
+}

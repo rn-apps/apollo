@@ -1,0 +1,273 @@
+<app-page-hero title="Your library">
+  <span heroMeta>{{ meta() }}</span>
+  <div heroActions>
+    <app-scan-action (submitted)="scanStarted($event)" />
+    <a rnfButton routerLink="/inbox" [queryParams]="{ action: 'import' }"
+      >Import to inbox</a
+    >
+    <a rnfButton routerLink="/inbox" [queryParams]="{ action: 'download' }"
+      >Download</a
+    >
+    <button
+      type="button"
+      rnfButton
+      [disabled]="rechecking()"
+      (click)="recheck()">
+      Re-check errors
+    </button>
+  </div>
+</app-page-hero>
+
+<div class="flex flex-col gap-4 px-4 py-4 md:px-8 md:py-5">
+  @if (error()) {
+    <rnf-state-block tone="danger" live="assertive">
+      <h2 rnfStateHeading>Could not load the dashboard</h2>
+      <p>{{ message(error()) }}</p>
+      <button type="button" rnfButton variant="primary" (click)="retry()">
+        Retry
+      </button>
+    </rnf-state-block>
+  } @else if (data(); as d) {
+    <app-page-card heading="Vitals" [level]="2">
+      <div
+        class="grid grid-cols-[repeat(auto-fit,minmax(150px,1fr))] gap-3 px-4 pb-4">
+        @for (figure of vitals(); track figure.id) {
+          @if (figure.link) {
+            <a
+              class="block rounded-lg border border-border p-3 hover:border-muted"
+              [attr.data-testid]="'vital-' + figure.id"
+              [routerLink]="figure.link">
+              <span
+                class="block text-xs uppercase tracking-widest text-muted"
+                >{{ figure.label }}</span
+              >
+              <b class="block text-2xl">{{ figure.value }}</b>
+              <small class="block text-muted">{{ figure.detail }}</small>
+            </a>
+          } @else {
+            <div
+              class="rounded-lg border border-border p-3"
+              [attr.data-testid]="'vital-' + figure.id">
+              <span
+                class="block text-xs uppercase tracking-widest text-muted"
+                >{{ figure.label }}</span
+              >
+              <b class="block text-2xl">{{ figure.value }}</b>
+              <small class="block text-muted">{{ figure.detail }}</small>
+            </div>
+          }
+        }
+      </div>
+    </app-page-card>
+
+    <app-page-card
+      heading="Needs attention"
+      [level]="2"
+      data-testid="attention">
+      <div class="flex flex-col gap-3 px-4 pb-4">
+        <a class="self-end text-sm underline" routerLink="/errors">Errors →</a>
+        @if (d.attention.checkedAt === null) {
+          <p class="text-muted">
+            Not yet validated — run a scan to check tags and audio.
+          </p>
+        } @else if (cards().length === 0) {
+          <p class="text-muted">
+            All clear — no failing checks, empty inbox, nothing stale. Last
+            validated {{ relative(d.attention.checkedAt) }}.
+          </p>
+        } @else {
+          <div
+            class="grid grid-cols-[repeat(auto-fit,minmax(240px,1fr))] gap-3">
+            @for (card of cards(); track card.title) {
+              <a
+                data-testid="attention-card"
+                class="flex items-center gap-3 rounded-lg border p-3"
+                [class.border-border]="!card.hot"
+                [class.border-danger]="card.hot"
+                [routerLink]="card.link">
+                <span
+                  class="text-2xl font-bold"
+                  [class.text-danger]="card.hot"
+                  >{{ grouped(card.count) }}</span
+                >
+                <span class="min-w-0 flex-1">
+                  <b class="block">{{ card.title }}</b>
+                  <span class="text-sm text-muted">{{ card.detail }}</span>
+                </span>
+                <span class="text-sm font-semibold">{{ card.verb }}</span>
+              </a>
+            }
+          </div>
+        }
+      </div>
+    </app-page-card>
+
+    <div
+      class="grid grid-cols-1 items-start gap-4 min-[980px]:grid-cols-[minmax(0,1fr)_minmax(0,340px)]">
+      <div class="flex min-w-0 flex-col gap-4">
+        <app-page-card
+          heading="Recently added"
+          [level]="2"
+          data-testid="recent">
+          <div class="flex flex-col gap-3 px-4 pb-4">
+            <a
+              class="self-end text-sm underline"
+              routerLink="/library"
+              [queryParams]="{ sort: 'added-' }"
+              >Tracks →</a
+            >
+            @if (d.recentlyAdded.length) {
+              <ul
+                class="grid grid-cols-[repeat(auto-fill,minmax(120px,1fr))] gap-3">
+                @for (track of d.recentlyAdded; track track.id) {
+                  <li class="min-w-0">
+                    <a
+                      class="block"
+                      routerLink="/library"
+                      [queryParams]="{ item: item(track.id) }">
+                      <app-artwork
+                        class="aspect-square w-full"
+                        [url]="artwork(track.id, track.hasArtwork)"
+                        [size]="256" />
+                      <b class="mt-2 block truncate text-sm">{{
+                        track.title || 'Untitled'
+                      }}</b>
+                      <span class="block truncate text-xs text-muted">{{
+                        track.artist || 'Unknown artist'
+                      }}</span>
+                    </a>
+                  </li>
+                }
+              </ul>
+            } @else {
+              <p class="text-center">
+                <b class="block">Nothing indexed yet</b>
+                <span class="text-sm text-muted"
+                  >Run a scan to populate the library.</span
+                >
+              </p>
+            }
+          </div>
+        </app-page-card>
+
+        <app-page-card
+          heading="Distribution"
+          [level]="2"
+          data-testid="distribution">
+          <div class="px-4 pb-4">
+            @if (d.genres.length) {
+              <ul class="flex flex-col gap-2">
+                @for (genre of d.genres; track genre.value) {
+                  <li
+                    class="grid grid-cols-[minmax(0,8rem)_minmax(0,1fr)_4rem] items-center gap-3 text-sm">
+                    <a
+                      class="truncate hover:underline"
+                      routerLink="/library"
+                      [queryParams]="{ genre: genre.value }"
+                      >{{ genre.value }}</a
+                    >
+                    <span
+                      aria-hidden="true"
+                      class="h-2 overflow-hidden rounded-full bg-surface-3">
+                      <span
+                        data-testid="genre-bar"
+                        class="block h-full rounded-full bg-accent"
+                        [style.width.%]="
+                          (genre.count / genreMax()) * 100
+                        "></span>
+                    </span>
+                    <span class="text-right text-muted">{{
+                      grouped(genre.count)
+                    }}</span>
+                  </li>
+                }
+              </ul>
+            } @else {
+              <p class="text-muted">No genres indexed yet.</p>
+            }
+          </div>
+        </app-page-card>
+      </div>
+
+      <div class="flex min-w-0 flex-col gap-4">
+        <app-page-card heading="Activity" [level]="2" data-testid="activity">
+          <div class="flex flex-col gap-3 px-4 pb-4">
+            <a class="self-end text-sm underline" routerLink="/history"
+              >History →</a
+            >
+            @if (d.recentJobs.length || d.recentBatches.length) {
+              <ul class="flex flex-col gap-2 text-sm">
+                @for (job of d.recentJobs; track job.id) {
+                  <li class="flex flex-wrap items-center gap-3">
+                    <app-job-progress
+                      class="min-w-0 flex-1"
+                      variant="row"
+                      [job]="job"
+                      [link]="'/jobs/' + job.id" />
+                    <span class="text-xs text-muted">{{
+                      relative(job.createdAt)
+                    }}</span>
+                  </li>
+                }
+                @for (batch of d.recentBatches; track batch.batchId) {
+                  <li data-testid="batch" class="flex items-center gap-3">
+                    <span class="min-w-0 flex-1">
+                      {{ batch.op.split('_').join(' ') }} · {{ batch.count }}
+                    </span>
+                    <span class="text-xs text-muted">{{
+                      batch.undone ? 'undone' : 'undoable'
+                    }}</span>
+                    <span class="text-xs text-muted">{{
+                      relative(batch.at)
+                    }}</span>
+                  </li>
+                }
+              </ul>
+            } @else {
+              <p class="text-muted">No activity yet.</p>
+            }
+          </div>
+        </app-page-card>
+
+        @if (d.apple.importedAt === null) {
+          <div
+            data-testid="apple-empty"
+            class="flex flex-col items-center gap-2 rounded-lg border border-dashed border-border p-4 text-center">
+            <b>No Music.app export imported</b>
+            <span class="text-sm text-muted"
+              >Play counts and loved tracks come from a read-only export.</span
+            >
+            <a rnfButton routerLink="/apple">Set it up</a>
+          </div>
+        } @else {
+          @for (rank of ranks(); track rank.id) {
+            <app-page-card
+              [heading]="rank.heading"
+              [level]="2"
+              [attr.data-testid]="rank.id">
+              <div class="flex flex-col gap-2 px-4 pb-4">
+                <ol class="flex flex-col gap-1 text-sm">
+                  @for (row of rank.rows; track row.path) {
+                    <li class="flex items-center gap-3">
+                      <span class="w-5 text-right text-muted">{{
+                        $index + 1
+                      }}</span>
+                      <span class="min-w-0 flex-1 truncate">{{
+                        row.title
+                      }}</span>
+                      <span class="text-muted">{{ row.value }}</span>
+                    </li>
+                  }
+                </ol>
+                <p class="text-xs text-muted">
+                  Source: Music.app export · imported
+                  {{ relative(d.apple.importedAt) }}
+                </p>
+              </div>
+            </app-page-card>
+          }
+        }
+      </div>
+    </div>
+  }
+</div>

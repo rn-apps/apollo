@@ -5,9 +5,6 @@ version: "3"
 # compose. Everything here is `internal: true` — it exists to be called from a
 # wrapper, not run directly.
 
-vars:
-  DEVOPS: 'uvx --from "rn-forge-kiln @ git+https://github.com/rn-forge/kiln@feature/v1" kiln-devops'
-
 tasks:
   install:
     desc: Sync the workspace with the dev and docs dependency groups.
@@ -55,10 +52,26 @@ tasks:
         --deny 'AGPL'
         --deny 'AGPL-*'
         --deny 'UNKNOWN'
+        --ignore 'mutagen'
+        --ignore 'Unidecode'
         --ignore 'api'
         --ignore 'apollo'
         --ignore 'apollo-api'
         --ignore 'text-unidecode'
+
+  clean:
+    desc: Remove the Python tool caches, coverage.xml, every __pycache__ and the virtualenv.
+    internal: true
+    cmds:
+      - rm -rf .pytest_cache .ruff_cache .uv-cache .import_linter_cache coverage.xml .venv
+      - find . -type d -name __pycache__ -not -path './.venv/*' -exec rm -rf {} +
+
+  sync:
+    desc: Re-install exactly what uv.lock lists, then prune the repository's uv cache.
+    internal: true
+    cmds:
+      - task: install
+      - uv cache prune
 
   format:
     desc: Fix and format the API package in place with ruff.
@@ -112,8 +125,17 @@ tasks:
       - uv export --format cyclonedx1.5 --frozen --no-default-groups --package apollo-api -q -o dist/apollo-api.cdx.json
 
   version:
-    desc: Print the API package's version from pyproject.toml.
+    desc: Print the API package's version, or bump it, stamp its CHANGELOG.md [Unreleased] section and format it (pass -- patch|minor|major|x.y.z).
     internal: true
     silent: true
     cmds:
-      - uv version --short --package apollo-api
+      - |
+        if [ -n "{{.CLI_ARGS}}" ]; then
+          bump="{{.CLI_ARGS}}"
+          {{.DEVOPS}} bump "apps/api/CHANGELOG.md" "$bump" --package apollo-api || exit 1
+        else
+          uv version --short --package apollo-api
+
+        fi
+      - task: :quality:format:markdown
+        if: '[ -n "{{.CLI_ARGS}}" ]'

@@ -5,16 +5,39 @@ says what is next; the epic says how; its ADRs say why. The Releases and Backlog
 sections below are derived from the epic, feature and release pages by
 `task docs:generate`; never edit inside their fence.
 
+## Foundation sequence
+
+Build and validate one checkpoint at a time. At each checkpoint, run the
+targeted checks, walk through the result with the owner on synthetic data where
+needed, and review what the next checkpoint builds on before starting it. Only
+the first checkpoint is assigned to a release.
+
+| Checkpoint | Features in build order | What to verify before moving on |
+| -- | -- | -- |
+| 1. Connected home | [F2.1](epics/E1-E10/E2-frontend-foundation/F2.1-web-dependencies.md) → [F2.4](epics/E1-E10/E2-frontend-foundation/F2.4-theme.md) → [F2.7](epics/E1-E10/E2-frontend-foundation/F2.7-connected-home.md) | The branded home loads and Retry reconnects after an API restart. |
+| 2. Backend runtime | [F1.1](epics/E1-E10/E1-backend-foundation/F1.1-dependencies-and-entry.md) → [F1.2](epics/E1-E10/E1-backend-foundation/F1.2-settings-and-runtime.md) → [F1.3](epics/E1-E10/E1-backend-foundation/F1.3-api-contract.md) → [F1.9](epics/E1-E10/E1-backend-foundation/F1.9-harness-and-guardrails.md) | Start the API against a temporary state directory and inspect its runtime tree, log and problem responses. |
+| 3. Fixture library | [F1.4](epics/E1-E10/E1-backend-foundation/F1.4-apollo-db.md) → [F1.5](epics/E1-E10/E1-backend-foundation/F1.5-beets-actor.md) | Migrate an empty database and scan, query and page a generated library through the actor. |
+| 4. Jobs and status | [F1.6](epics/E1-E10/E1-backend-foundation/F1.6-jobs-and-events.md) → [F1.7](epics/E1-E10/E1-backend-foundation/F1.7-status-and-capabilities.md) → [F2.2](epics/E1-E10/E2-frontend-foundation/F2.2-generated-client.md) → [F2.3](epics/E1-E10/E2-frontend-foundation/F2.3-live-state.md) | Run a fixture scan job, observe its events, and verify that Angular can read typed status and consume the stream. |
+| 5. Reversible writes | [F1.8](epics/E1-E10/E1-backend-foundation/F1.8-audit-and-trash.md) | Audit and undo a tag write on a disposable fixture. |
+| 6. Navigation shell | [F2.6](epics/E1-E10/E2-frontend-foundation/F2.6-frontend-guardrails.md) → [F2.5](epics/E1-E10/E2-frontend-foundation/F2.5-shell-and-routes.md), after its ngkit prerequisites | Open empty routes by URL and from navigation, and see the live connection and job state in the shell. |
+
 <!-- BEGIN derived board -->
 
 ## Releases
 
 | Release | Status | Features |
 | -- | -- | -- |
+| [Release 1 — Connected home and backend runtime](../releases/release-1/index.md) | in progress | 37 Active · 1 New · 57 Closed |
 
 ## Backlog
 
-Every feature is on a release or Removed.
+Features with no Iteration, by State and epic.
+
+### Deferred
+
+| Epic | Features | Entry criteria |
+| -- | -- | -- |
+| [E12 — Home, status and settings](epics/E11-E20/E12-home-status-settings/index.md) | [F12.6](epics/E11-E20/E12-home-status-settings/F12.6-editable-settings.md) | Per feature; see the epic. |
 
 <!-- END derived board -->
 

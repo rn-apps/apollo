@@ -7,10 +7,7 @@ version: "3"
 # What the CI workflow calls for a single-package Python repo's per-package pipeline. These
 # are public tasks, not `internal`: a workflow step runs them from the command
 # line, which go-task refuses for an internal task. They are CI's, not a
-# developer's; the ten root verbs do not change.
-
-vars:
-  DEVOPS: 'uvx --from "rn-forge-kiln @ git+https://github.com/rn-forge/kiln@feature/v1" kiln-devops'
+# developer's; the eleven root verbs do not change.
 
 tasks:
   lint:workflows:
@@ -113,7 +110,7 @@ tasks:
   test:
     desc: "CI only: Run the repository's tests (the plan's one member)."
     cmds:
-      - task: :test
+      - task test
 
   integration:
     desc: "CI only: A member's tests against the service containers it declares (-- <package>)."
@@ -130,7 +127,9 @@ tasks:
   suites:
     desc: "CI only: Run one workspace-wide pytest suite."
     cmds:
-      - uv run pytest $SUITE_ARGS
+      - |
+        eval "set -- $SUITE_ARGS"
+        uv run pytest "$@"
 
   verify-release:
     desc: "CI only: Install the release from its git tag, outside the repository, and import it (-- <tag>)."
