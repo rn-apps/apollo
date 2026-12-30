@@ -5,6 +5,7 @@ import {
   inject,
   linkedSignal,
   signal,
+  OnInit,
 } from '@angular/core';
 import {
   RnfButton,
@@ -192,7 +193,7 @@ type CleanupPost = (body: {
     </div>
   `,
 })
-export class MaintenancePage {
+export class MaintenancePage implements OnInit {
   private readonly toasts = inject(RnfToasts);
   private readonly flow = inject(DryRunFlow);
 
@@ -221,7 +222,7 @@ export class MaintenancePage {
   protected readonly grouped = grouped;
   protected readonly json = json;
 
-  constructor() {
+  ngOnInit(): void {
     void this.reload();
   }
 

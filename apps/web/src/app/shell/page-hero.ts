@@ -23,6 +23,6 @@ export class PageHero {
   readonly context = input<TrailContext>({});
   private readonly url = currentUrl();
   protected readonly trail = computed(() =>
-    buildTrail(new URL(this.url(), 'http://apollo.local'), this.context()),
+    buildTrail(new URL(this.url(), 'https://apollo.local'), this.context()),
   );
 }

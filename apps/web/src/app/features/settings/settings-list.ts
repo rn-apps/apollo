@@ -3,6 +3,7 @@ import {
   Component,
   computed,
   signal,
+  OnInit,
 } from '@angular/core';
 import { RnfStateBlock, RnfStateHeading } from '@rn-forge/ng-tailwind';
 import { problemMessage } from '@rn-forge/ng/core';
@@ -117,7 +118,7 @@ const rows = (s: SettingsOut) =>
     </section>
   `,
 })
-export class SettingsList {
+export class SettingsList implements OnInit {
   protected readonly settings = signal<SettingsOut | null>(null);
   protected readonly error = signal<unknown>(null);
   protected readonly configured = computed(() => {
@@ -128,7 +129,7 @@ export class SettingsList {
   protected readonly message = problemMessage;
   protected readonly paths = PATHS;
 
-  constructor() {
+  ngOnInit(): void {
     void this.load();
   }
 

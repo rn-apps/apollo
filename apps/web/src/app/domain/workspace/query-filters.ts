@@ -124,7 +124,10 @@ function parse(
 
 /** The term for a value, or null when nothing is left to filter by. */
 function term(field: string, value: string): string | null {
-  const trimmed = value.trim().replace(/[\s,]+$/, '');
+  const text = value.trim();
+  let end = text.length;
+  while (end > 0 && /[\s,]/.test(text[end - 1])) end--;
+  const trimmed = text.slice(0, end);
   if (!trimmed) return null;
   const escaped = trimmed.replace(/\\:/g, '\\\\:');
   return escaped.includes("'")

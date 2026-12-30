@@ -41,7 +41,7 @@ function tagLines({ tagsBefore, tagsAfter }: AuditEntryOut): string[] {
     ...Object.keys(tagsAfter ?? {}),
   ]);
   return Array.from(fields)
-    .sort()
+    .sort((a, b) => a.localeCompare(b))
     .flatMap((field) => {
       const before = (tagsBefore?.[field] ?? null) as TagValue;
       const after = (tagsAfter?.[field] ?? null) as TagValue;

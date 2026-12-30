@@ -19,7 +19,7 @@ import { PageHero } from './page-hero';
 export class PlaceholderPage {
   private readonly url = currentUrl();
   protected readonly title = computed(() => {
-    const trail = buildTrail(new URL(this.url(), 'http://apollo.local'));
+    const trail = buildTrail(new URL(this.url(), 'https://apollo.local'));
     return trail[trail.length - 1]?.label ?? '';
   });
 }

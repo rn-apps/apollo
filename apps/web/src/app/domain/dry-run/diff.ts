@@ -14,7 +14,7 @@ export function changedFields(item: PlanItem): FieldChange[] {
     ...Object.keys(item.after),
   ]);
   return Array.from(fields)
-    .sort()
+    .sort((a, b) => a.localeCompare(b))
     .map((field) => ({
       field,
       before: item.before[field] ?? null,

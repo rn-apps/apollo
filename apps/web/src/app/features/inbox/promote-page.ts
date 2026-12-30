@@ -6,6 +6,7 @@ import {
   inject,
   signal,
   untracked,
+  OnInit,
 } from '@angular/core';
 import { toObservable, takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
@@ -260,7 +261,7 @@ const END = `${CELL} md:col-start-3 md:row-start-1`;
     </div>
   `,
 })
-export class PromotePage {
+export class PromotePage implements OnInit {
   private readonly promotion = inject(Promotion);
   private readonly flow = inject(DryRunFlow);
   private readonly editor = inject(MediaEditor);
@@ -323,8 +324,11 @@ export class PromotePage {
       : `Promote ${ready} of ${total}`;
   });
 
-  constructor() {
+  ngOnInit(): void {
     if (this.paths.length > 0) void this.load();
+  }
+
+  constructor() {
     toObservable(computed(() => this.invalidation.version('inbox')))
       .pipe(skip(1), takeUntilDestroyed())
       .subscribe(() => {

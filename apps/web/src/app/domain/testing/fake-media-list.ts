@@ -66,7 +66,7 @@ export function createFakeMediaList(
     calls,
     fetch(pageToken, pageSize, query, sort): Promise<CursorPage<MediaRow>> {
       calls.push({ pageToken, pageSize, query, sort });
-      if (options.error !== undefined) return Promise.reject(options.error);
+      if (options.error !== undefined) return Promise.reject(options.error); // NOSONAR: specs reject with plain problem objects, as the client does
       const start = pageToken === null ? 0 : Number(pageToken);
       const end = start + pageSize;
       return Promise.resolve({

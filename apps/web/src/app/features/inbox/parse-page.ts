@@ -5,6 +5,7 @@ import {
   DestroyRef,
   inject,
   signal,
+  OnInit,
 } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
@@ -246,7 +247,7 @@ const shown = (value: TagValue): string => {
     </div>
   `,
 })
-export class ParsePage {
+export class ParsePage implements OnInit {
   private readonly promotion = inject(Promotion);
   private readonly flow = inject(DryRunFlow);
   private readonly invalidation = injectInvalidation<ApolloKey>();
@@ -328,6 +329,9 @@ export class ParsePage {
 
   constructor() {
     inject(DestroyRef).onDestroy(() => this.drop());
+  }
+
+  ngOnInit(): void {
     if (this.paths.length > 0) void this.load();
   }
 

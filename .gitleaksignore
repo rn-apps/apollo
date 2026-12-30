@@ -1,0 +1,2 @@
+# A test fixture's album key ('jazz/miles/kind of blue'), not a secret.
+ceeef962d1e5350baecf371f5787eb3fccbc6761:apps/web/src/app/domain/details/album-details.spec.ts:generic-api-key:111

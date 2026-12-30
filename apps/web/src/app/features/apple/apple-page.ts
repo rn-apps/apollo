@@ -8,6 +8,7 @@ import {
   signal,
   untracked,
   viewChild,
+  OnInit,
 } from '@angular/core';
 import {
   RnfButton,
@@ -328,7 +329,7 @@ export class AppleStats {
     </div>
   `,
 })
-export class ApplePage {
+export class ApplePage implements OnInit {
   private readonly live = inject(LiveState);
   private readonly modals = inject(RnfModals);
   private readonly toasts = inject(RnfToasts);
@@ -346,8 +347,11 @@ export class ApplePage {
   private readonly job = signal<string | null>(null);
   private readonly playlistJob = signal<string | null>(null);
 
-  constructor() {
+  ngOnInit(): void {
     void this.loadStatus();
+  }
+
+  constructor() {
     effect(() => {
       const id = this.job();
       if (id === null) return;
